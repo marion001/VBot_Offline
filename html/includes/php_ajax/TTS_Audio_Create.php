@@ -219,7 +219,7 @@ if (isset($_POST['create_tts_audio'])) {
 	} else if ($source === 'tts_edge') {
 		$voiceName = trim(isset($_POST['voice_name']) ? $_POST['voice_name'] : '');
 		$speakingRate = (float) (isset($_POST['speaking_rate']) ? $_POST['speaking_rate'] : 1);
-		if (!preg_match('/^[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9]+Neural$/', $voiceName) || $speakingRate < 0.5 || $speakingRate > 2.0) {
+		if (!preg_match('/^[A-Za-z]{2,4}(?:-[A-Za-z0-9]{2,16})+Neural$/', $voiceName) || $speakingRate < 0.5 || $speakingRate > 2.0) {
 			vbotApiJsonResponse(['success' => false, 'error' => 'Thông số giọng Edge TTS không hợp lệ'], 400);
 		}
 		$ratePercent = (int) round(($speakingRate - 1) * 100);

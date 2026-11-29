@@ -1147,6 +1147,13 @@
                     "speaking_speed": 1.2,
                     "retry": 4
                 },
+                "tts_edge_ssml": {
+                    "voice_name": "vi-VN-HoaiMyNeural",
+                    "language_code": "vi-VN",
+                    "speaking_speed": 1,
+                    "ssml_enabled": true,
+                    "retry": 4
+                },
                 "tts_dev_customize": {
                     "active": false
                 },

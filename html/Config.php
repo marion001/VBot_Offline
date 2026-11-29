@@ -855,8 +855,33 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 
   #cập nhật giá trị trong tts tts_edge
   $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['speaking_speed'] = floatval($_POST['tts_edge_speaking_speed']);
-  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['voice_name'] = $_POST['tts_edge_voice_name'];
-  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['language_code'] = $_POST['tts_edge_language_code'];
+  $postedEdgeVoice = isset($_POST['tts_edge_voice_name']) ? trim((string)$_POST['tts_edge_voice_name']) : 'vi-VN-HoaiMyNeural';
+  $postedEdgeLang = isset($_POST['tts_edge_language_code']) ? trim((string)$_POST['tts_edge_language_code']) : 'vi-VN';
+  if ($postedEdgeLang === '' || $postedEdgeLang === 'ALL') {
+    $postedEdgeLang = preg_match('/^([A-Za-z]{2,4}-[A-Za-z0-9]{2,8})/', $postedEdgeVoice, $mEdgeL) ? $mEdgeL[1] : 'vi-VN';
+  }
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['voice_name'] = $postedEdgeVoice;
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['language_code'] = $postedEdgeLang;
+
+  #cập nhật giá trị trong tts tts_edge_ssml
+  if (!isset($Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']) || !is_array($Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml'])) {
+    $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml'] = [];
+  }
+  $edgeSsmlSpeed = isset($_POST['tts_edge_ssml_speaking_speed']) ? floatval($_POST['tts_edge_ssml_speaking_speed']) : 1.0;
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['speaking_speed'] = max(0.25, min(2.0, $edgeSsmlSpeed));
+  $postedEdgeSsmlVoice = isset($_POST['tts_edge_ssml_voice_name']) && trim((string)$_POST['tts_edge_ssml_voice_name']) !== '' ? trim((string)$_POST['tts_edge_ssml_voice_name']) : 'vi-VN-HoaiMyNeural';
+  $postedEdgeSsmlLang = isset($_POST['tts_edge_ssml_language_code']) && trim((string)$_POST['tts_edge_ssml_language_code']) !== '' ? trim((string)$_POST['tts_edge_ssml_language_code']) : 'vi-VN';
+  if ($postedEdgeSsmlLang === 'ALL') {
+    $postedEdgeSsmlLang = preg_match('/^([A-Za-z]{2,4}-[A-Za-z0-9]{2,8})/', $postedEdgeSsmlVoice, $mEdgeSL) ? $mEdgeSL[1] : 'vi-VN';
+  }
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['voice_name'] = $postedEdgeSsmlVoice;
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['language_code'] = $postedEdgeSsmlLang;
+  unset(
+    $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['pitch'],
+    $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['volume']
+  );
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['ssml_enabled'] = isset($_POST['tts_edge_ssml_enabled']) ? true : false;
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['retry'] = isset($Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['retry']) ? max(1, intval($Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['retry'])) : 4;
 
   #Cập nhật giá trị trong Google Cloud Drive
   $Config['backup_upgrade']['google_cloud_drive']['active'] = isset($_POST['google_cloud_drive_active']) ? true : false;
@@ -3562,6 +3587,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
 						'tts_ggcloud'   => '<font color=green>GCloud</font>',
 						'tts_viettel'   => '<font color=green>Viettel</font>',
 						'tts_edge'   => '<font color=green>Edge</font>',
+						'tts_edge_ssml'   => '<font color=green>Edge SSML</font>',
 						'tts_ggcloud_key'   => '<font color=green>GCloud Key</font>',
 						'tts_dev_customize'   => '<font color=green>DEV Custom</font>',
 						'tts_zalo'      => '<font color=green>Zalo</font>'
@@ -3602,6 +3628,8 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                             $replace_text_tts = "Viettel AI";
                           } else if ($GET_tts_select === "tts_edge") {
                             $replace_text_tts = "Microsoft edge";
+                          } else if ($GET_tts_select === "tts_edge_ssml") {
+                            $replace_text_tts = "Microsoft Edge SSML";
                           } else if ($GET_tts_select === "tts_ggcloud_key") {
                             $replace_text_tts = "Google Cloud Key";
                           } else if ($GET_tts_select === "tts_dev_customize") {
@@ -3637,7 +3665,11 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                             ],
                             'tts_edge' => [
                               'label' => 'TTS Microsoft Edge (Free) <font color=green>(Khuyến Khích Nên Sử Dụng)</font>',
-                              'help'  => 'TTS Microsoft edge Free',
+                              'help'  => 'TTS Microsoft edge Free (dùng thư viện pip edge-tts)',
+                            ],
+                            'tts_edge_ssml' => [
+                              'label' => 'TTS Microsoft Edge SSML (Direct Free) <font color=green>(Hỗ trợ SSML)</font>',
+                              'help'  => "Kết nối trực tiếp WebSocket Microsoft Edge Neural TTS kèm mã xác thực Sec-MS-GEC v2 (không phụ thuộc pip edge-tts).<br/>- Tự động biên dịch các thẻ SSML như <b>&lt;speak&gt;</b>, <b>&lt;voice name=...&gt;</b>, <b>&lt;prosody&gt;</b>, <b>&lt;break time=&#39;500ms&#39;/&gt;</b> mà không bị lỗi 1007 SSML invalid.",
                             ],
                             'tts_dev_customize' => [
                               'label' => 'TTS DEV Customize: Dev_TTS.py <font color=red>(Người Dùng Tự Code)</font>',
@@ -3900,26 +3932,102 @@ echo htmlspecialchars($textareaContent_tts_viettel);
                             </center>
                           </div>
                           <!-- ẩn hiện cấu hình select_tts_edge_html style="display: none;" -->
-                          <div id="select_tts_edge_html" class="col-12" style="display: none;">
+                          <?php
+                            $edgeVoicesJsonPath = 'includes/other_data/list_voices_tts_edge.json';
+                            $edgeVoices_TTS = is_file($edgeVoicesJsonPath) ? (json_decode(file_get_contents($edgeVoicesJsonPath), true) ?: []) : [];
+                            if (empty($edgeVoices_TTS)) {
+                              $edgeVoices_TTS = [
+                                ['language' => 'Vietnamese (Vietnam)', 'language_code' => 'vi-VN', 'name' => 'vi-VN-HoaiMyNeural', 'display_name' => 'HoaiMy', 'type' => 'Neural', 'gender' => 'FEMALE'],
+                                ['language' => 'Vietnamese (Vietnam)', 'language_code' => 'vi-VN', 'name' => 'vi-VN-NamMinhNeural', 'display_name' => 'NamMinh', 'type' => 'Neural', 'gender' => 'MALE'],
+                              ];
+                            }
+                            $languages_EdgeTTS = [];
+                            foreach ($edgeVoices_TTS as $vEdgeItem) {
+                              $eCode = $vEdgeItem['language_code'] ?? '';
+                              $eLang = $vEdgeItem['language'] ?? $eCode;
+                              if ($eCode !== '' && !isset($languages_EdgeTTS[$eCode])) {
+                                $languages_EdgeTTS[$eCode] = $eLang . ' (' . $eCode . ')';
+                              }
+                            }
+                            uksort($languages_EdgeTTS, function ($a, $b) use ($languages_EdgeTTS) {
+                              if ($a === 'vi-VN') return -1;
+                              if ($b === 'vi-VN') return 1;
+                              return strcmp($languages_EdgeTTS[$a], $languages_EdgeTTS[$b]);
+                            });
+                            $currentEdgeLang = $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['language_code'] ?? 'vi-VN';
+                            $currentEdgeVoice = $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['voice_name'] ?? 'vi-VN-HoaiMyNeural';
+                            $edgeSsmlCfg = $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml'] ?? [];
+                            $edgeSsmlVoice = $edgeSsmlCfg['voice_name'] ?? 'vi-VN-HoaiMyNeural';
+                            $edgeSsmlLang = $edgeSsmlCfg['language_code'] ?? 'vi-VN';
+                            $edgeSsmlSpeedVal = $edgeSsmlCfg['speaking_speed'] ?? 1.0;
+                            $edgeSsmlEnabledVal = isset($edgeSsmlCfg['ssml_enabled']) ? (bool)$edgeSsmlCfg['ssml_enabled'] : true;
+                          ?>
+                          <div id="select_tts_edge_html" class="col-12" style="display: <?php echo ($GET_tts_select === 'tts_edge') ? 'block' : 'none'; ?>;">
                             <h4 class="card-title" title="Chuyển giọng nói thành văn bản">
                               <center>
                                 <font color=red>TTS Microsoft Edge Azure</font>
                               </center>
                             </h4>
                             <div class="form-floating mb-3">
+                              <select name="tts_edge_language_code" id="tts_edge_language_code" class="form-select border-success">
+                                <option value="ALL" <?php echo ($currentEdgeLang === 'ALL') ? 'selected' : ''; ?>>Tất cả ngôn ngữ (<?php echo count($edgeVoices_TTS); ?> giọng đọc)</option>
+                                <?php foreach ($languages_EdgeTTS as $code_ETTS => $name_ETTS): ?>
+                                  <option value="<?php echo htmlspecialchars($code_ETTS); ?>" <?php echo ($code_ETTS === $currentEdgeLang) ? 'selected' : ''; ?>><?php echo htmlspecialchars($name_ETTS); ?></option>
+                                <?php endforeach; ?>
+                              </select>
+                              <label for="tts_edge_language_code" class="form-label">Ngôn Ngữ (<?php echo count($languages_EdgeTTS); ?> khu vực):</label>
+                            </div>
+                            <div class="input-group mb-3">
+                              <div class="form-floating">
+                                <select name="tts_edge_voice_name" id="tts_edge_voice_name" class="form-select border-success" aria-label="Giọng đọc Edge TTS">
+                                  <option value="<?php echo htmlspecialchars($currentEdgeVoice); ?>" selected><?php echo htmlspecialchars($currentEdgeVoice); ?></option>
+                                </select>
+                                <label for="tts_edge_voice_name">Giọng đọc Neural:</label>
+                              </div>
+                              <button type="button" class="btn btn-primary" onclick="load_list_EdgeVoices_tts('tts_edge', true)" title="Tải lại danh sách giọng đọc theo ngôn ngữ"><i class="bi bi-list-ul"></i></button>
+                              <button type="button" class="btn btn-info" onclick="voice_name_edge_get()" title="Cập nhật danh sách giọng đọc mới nhất từ Microsoft Edge"><i class="bi bi-cloud-download"></i> <i class="bi bi-arrow-repeat"></i></button>
+                            </div>
+                            <div class="form-floating mb-3">
                               <input type="number" min="0.1" step="0.1" max="1.9" class="form-control border-success" name="tts_edge_speaking_speed" id="tts_edge_speaking_speed" value="<?php echo $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['speaking_speed']; ?>">
                               <label for="tts_edge_speaking_speed" class="form-label">Tốc độ đọc:</label>
                             </div>
+                          </div>
+                          <!-- ẩn hiện cấu hình select_tts_edge_ssml_html -->
+                          <div id="select_tts_edge_ssml_html" class="col-12" style="display: <?php echo ($GET_tts_select === 'tts_edge_ssml') ? 'block' : 'none'; ?>;">
+                            <h4 class="card-title" title="TTS Microsoft Edge SSML Direct">
+                              <center>
+                                <font color=red>TTS Microsoft Edge SSML</font>
+                              </center>
+                            </h4>
                             <div class="form-floating mb-3">
-                              <select name="tts_edge_voice_name" id="tts_edge_voice_name" class="form-select border-success" aria-label="Default select example">
-                                <option value="vi-VN-HoaiMyNeural" <?php echo $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['voice_name'] === 'vi-VN-HoaiMyNeural' ? 'selected' : ''; ?>>Giọng Nữ, vi-VN-HoaiMyNeural</option>
-                                <option value="vi-VN-NamMinhNeural" <?php echo $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['voice_name'] === 'vi-VN-NamMinhNeural' ? 'selected' : ''; ?>>Giọng Nam, vi-VN-NamMinhNeural</option>
+                              <select name="tts_edge_ssml_language_code" id="tts_edge_ssml_language_code" class="form-select border-success">
+                                <option value="ALL" <?php echo ($edgeSsmlLang === 'ALL') ? 'selected' : ''; ?>>Tất cả ngôn ngữ (<?php echo count($edgeVoices_TTS); ?> giọng đọc)</option>
+                                <?php foreach ($languages_EdgeTTS as $code_ETTS => $name_ETTS): ?>
+                                  <option value="<?php echo htmlspecialchars($code_ETTS); ?>" <?php echo ($code_ETTS === $edgeSsmlLang) ? 'selected' : ''; ?>><?php echo htmlspecialchars($name_ETTS); ?></option>
+                                <?php endforeach; ?>
                               </select>
-                              <label for="tts_edge_voice_name">Giọng đọc:</label>
+                              <label for="tts_edge_ssml_language_code" class="form-label">Ngôn Ngữ (<?php echo count($languages_EdgeTTS); ?> khu vực):</label>
+                            </div>
+                            <div class="input-group mb-3">
+                              <div class="form-floating">
+                                <select name="tts_edge_ssml_voice_name" id="tts_edge_ssml_voice_name" class="form-select border-success" aria-label="Giọng đọc Edge SSML">
+                                  <option value="<?php echo htmlspecialchars($edgeSsmlVoice); ?>" selected><?php echo htmlspecialchars($edgeSsmlVoice); ?></option>
+                                </select>
+                                <label for="tts_edge_ssml_voice_name">Giọng đọc Neural:</label>
+                              </div>
+                              <button type="button" class="btn btn-primary" onclick="load_list_EdgeVoices_tts('tts_edge_ssml', true)" title="Tải lại danh sách giọng đọc theo ngôn ngữ"><i class="bi bi-list-ul"></i></button>
+                              <button type="button" class="btn btn-info" onclick="voice_name_edge_get()" title="Cập nhật danh sách giọng đọc mới nhất từ Microsoft Edge"><i class="bi bi-cloud-download"></i> <i class="bi bi-arrow-repeat"></i></button>
                             </div>
                             <div class="form-floating mb-3">
-                              <input type="text" class="form-control border-danger" name="tts_edge_language_code" id="tts_edge_language_code" value="<?php echo $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge']['language_code']; ?>">
-                              <label for="tts_edge_language_code" class="form-label">Ngôn Ngữ:</label>
+                              <input type="number" min="0.25" step="0.05" max="2.0" class="form-control border-success" name="tts_edge_ssml_speaking_speed" id="tts_edge_ssml_speaking_speed" value="<?php echo htmlspecialchars((string)$edgeSsmlSpeedVal); ?>">
+                              <label for="tts_edge_ssml_speaking_speed" class="form-label">Tốc độ đọc (0.25 - 2.0):</label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                              <input class="form-check-input border-success" type="checkbox" name="tts_edge_ssml_enabled" id="tts_edge_ssml_enabled" <?php echo $edgeSsmlEnabledVal ? 'checked' : ''; ?>>
+                              <label class="form-check-label" for="tts_edge_ssml_enabled">
+                                Tự động phân tích thẻ SSML trong văn bản (<code>&lt;speak&gt;</code>, <code>&lt;prosody&gt;</code>, <code>&lt;voice&gt;</code>, <code>&lt;break&gt;</code>)
+                                <i class="bi bi-question-circle-fill" onclick="show_message('Khi bật: Nếu văn bản truyền vào có thẻ SSML như:<br/><code>&amp;lt;speak&amp;gt;&amp;lt;prosody pitch=&amp;#39;+5Hz&amp;#39;&amp;gt;Xin chào&amp;lt;/prosody&amp;gt; &amp;lt;break time=&amp;#39;500ms&amp;#39;/&amp;gt; &amp;lt;voice name=&amp;#39;vi-VN-NamMinhNeural&amp;#39;&amp;gt;Tôi là Nam Minh&amp;lt;/voice&amp;gt;&amp;lt;/speak&amp;gt;</code><br/>Hệ thống sẽ tự động tách đoạn theo từng giọng/cao độ/tốc độ và chèn khoảng nghỉ MP3 chuẩn xác mà không bị Microsoft chặn lỗi 1007 SSML invalid.')"></i>
+                              </label>
                             </div>
                           </div>
                           <!-- ẩn hiện cấu hình select_tts_ggcloud_key style="display: none;" -->
@@ -7484,6 +7592,57 @@ document.getElementById('hass-refresh-states').addEventListener('click', async f
   </script>
 <script>
 const gcloudVoices = <?= json_encode($gcloudVoices_TTS, JSON_UNESCAPED_UNICODE); ?>;
+window.edgeVoices = <?= json_encode($edgeVoices_TTS, JSON_UNESCAPED_UNICODE); ?>;
+
+function load_list_EdgeVoices_tts(select_tts_edge, notifyUser) {
+    let selectVoice, selectLanguage, configuredVoice;
+    if (select_tts_edge === "tts_edge") {
+        selectVoice = document.getElementById("tts_edge_voice_name");
+        selectLanguage = document.getElementById("tts_edge_language_code");
+        configuredVoice = <?= json_encode($currentEdgeVoice, JSON_UNESCAPED_UNICODE); ?>;
+    } else if (select_tts_edge === "tts_edge_ssml") {
+        selectVoice = document.getElementById("tts_edge_ssml_voice_name");
+        selectLanguage = document.getElementById("tts_edge_ssml_language_code");
+        configuredVoice = <?= json_encode($edgeSsmlVoice, JSON_UNESCAPED_UNICODE); ?>;
+    }
+    if (!selectVoice || !selectLanguage || !Array.isArray(window.edgeVoices)) {
+        return;
+    }
+    const previousVal = selectVoice.value || configuredVoice;
+    let lang = selectLanguage.value;
+    if (!notifyUser && lang !== "ALL" && previousVal) {
+        const matchedSaved = window.edgeVoices.find(v => v.name === previousVal);
+        if (matchedSaved && matchedSaved.language_code && matchedSaved.language_code !== lang) {
+            selectLanguage.value = matchedSaved.language_code;
+            lang = matchedSaved.language_code;
+        }
+    }
+    const filtered = (lang === "ALL")
+        ? window.edgeVoices.slice()
+        : window.edgeVoices.filter(v => v.language_code === lang);
+    selectVoice.innerHTML = "";
+    filtered.forEach(v => {
+        const option = document.createElement("option");
+        option.value = v.name;
+        const genderVi = v.gender === "FEMALE" ? "Nữ" : (v.gender === "MALE" ? "Nam" : v.gender);
+        const prefix = (lang === "ALL") ? ("[" + v.language_code + "] ") : "";
+        option.textContent = prefix + v.name + " (" + genderVi + (v.display_name ? " - " + v.display_name : "") + ")";
+        if (v.name === previousVal) {
+            option.selected = true;
+        }
+        selectVoice.appendChild(option);
+    });
+    if (selectVoice.options.length === 0 && previousVal) {
+        const fallbackOpt = document.createElement("option");
+        fallbackOpt.value = previousVal;
+        fallbackOpt.textContent = previousVal;
+        fallbackOpt.selected = true;
+        selectVoice.appendChild(fallbackOpt);
+    }
+    if (notifyUser && typeof showMessagePHP === "function") {
+        showMessagePHP("Đã tải " + selectVoice.options.length + " giọng đọc Microsoft Edge", 3);
+    }
+}
 
 function load_list_GoogleVoices_tts(select_tts_gcloud) {
     let selectVoice;
@@ -7521,6 +7680,12 @@ document.getElementById("tts_ggcloud_language_code").addEventListener("change", 
 document.getElementById("tts_ggcloud_key_language_code").addEventListener("change", function () {
     load_list_GoogleVoices_tts("tts_ggcloud_key");
 });
+document.getElementById("tts_edge_language_code").addEventListener("change", function () {
+    load_list_EdgeVoices_tts("tts_edge", true);
+});
+document.getElementById("tts_edge_ssml_language_code").addEventListener("change", function () {
+    load_list_EdgeVoices_tts("tts_edge_ssml", true);
+});
 
 document.getElementById("hotword_select_wakeup").addEventListener("change", function () {
 	selectHotwordWakeup();
@@ -7532,6 +7697,8 @@ document.addEventListener("DOMContentLoaded", function(){
   selectHotwordWakeup();
   load_list_GoogleVoices_tts("tts_ggcloud");
   load_list_GoogleVoices_tts("tts_ggcloud_key");
+  load_list_EdgeVoices_tts("tts_edge", false);
+  load_list_EdgeVoices_tts("tts_edge_ssml", false);
 });
 </script>
 <script>

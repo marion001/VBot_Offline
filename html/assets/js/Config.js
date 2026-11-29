@@ -128,6 +128,7 @@ document.querySelectorAll('input[name="tts_select"]').forEach(radio => {
         const div_select_tts_ggcloud_html = document.getElementById('select_tts_ggcloud_html');
         const div_select_tts_default_html = document.getElementById('select_tts_default_html');
         const div_select_tts_edge_html = document.getElementById('select_tts_edge_html');
+        const div_select_tts_edge_ssml_html = document.getElementById('select_tts_edge_ssml_html');
         const div_select_tts_ggcloud_key = document.getElementById('select_tts_ggcloud_key');
         const div_select_tts_zalo_html = document.getElementById('select_tts_zalo_html');
         const div_select_tts_viettel_html = document.getElementById('select_tts_viettel_html');
@@ -158,10 +159,24 @@ document.querySelectorAll('input[name="tts_select"]').forEach(radio => {
             div_select_tts_viettel_html.style.display = 'none';
         }
         if (document.getElementById('tts_edge').checked) {
+            if (typeof load_list_EdgeVoices_tts === 'function') {
+                load_list_EdgeVoices_tts('tts_edge', false);
+            }
             div_select_tts_edge_html.style.display = 'block';
             document.getElementById("tts_dev_customize_active").checked = false;
         } else {
             div_select_tts_edge_html.style.display = 'none';
+        }
+        if (div_select_tts_edge_ssml_html) {
+            if (document.getElementById('tts_edge_ssml') && document.getElementById('tts_edge_ssml').checked) {
+                if (typeof load_list_EdgeVoices_tts === 'function') {
+                    load_list_EdgeVoices_tts('tts_edge_ssml', false);
+                }
+                div_select_tts_edge_ssml_html.style.display = 'block';
+                document.getElementById("tts_dev_customize_active").checked = false;
+            } else {
+                div_select_tts_edge_ssml_html.style.display = 'none';
+            }
         }
         if (document.getElementById('tts_ggcloud_key').checked) {
             load_list_GoogleVoices_tts('tts_ggcloud_key');
@@ -817,6 +832,18 @@ function handleAudioReplyType() {
             ' <button type="button" class="btn btn-success rounded-pill" id="add_use_this_wakeup_reply_sound" onclick="use_this_wakeup_reply_sound(\'\')" title="Sử Dụng Âm Thanh Này"> Sử Dụng Âm Thanh Này</button> ' +
             '</center>';
     } else if (type === "wakeup_reply_tts_edge") {
+        let edgeWakeupOptionsHtml = '';
+        if (Array.isArray(window.edgeVoices) && window.edgeVoices.length > 0) {
+            window.edgeVoices.forEach(function (v) {
+                const genderVi = v.gender === "FEMALE" ? "Nữ" : (v.gender === "MALE" ? "Nam" : v.gender);
+                const selectedAttr = (v.name === "vi-VN-HoaiMyNeural") ? " selected" : "";
+                edgeWakeupOptionsHtml += '<option value="' + vbotEscapeHtml(v.name) + '"' + selectedAttr + '>[' + vbotEscapeHtml(v.language_code) + '] ' + vbotEscapeHtml(v.name) + ' (' + vbotEscapeHtml(genderVi) + ')</option>';
+            });
+        } else {
+            edgeWakeupOptionsHtml =
+                '<option value="vi-VN-HoaiMyNeural" selected>Giọng nữ - Hoài My</option>' +
+                '<option value="vi-VN-NamMinhNeural">Giọng nam - Nam Minh</option>';
+        }
         contentDiv.innerHTML =
             '<div class="form-floating mb-3">' +
             '<input type="number" min="0.5" step="0.1" max="2.0" class="form-control border-success" id="create_tts_edge_WakeUP_Reply_speed" value="1.0">' +
@@ -824,8 +851,7 @@ function handleAudioReplyType() {
             '</div>' +
             '<div class="form-floating mb-3">' +
             '<select id="create_tts_edge_WakeUP_Reply_voice_name" class="form-select border-success">' +
-            '<option value="vi-VN-HoaiMyNeural" selected>Giọng nữ - Hoài My</option>' +
-            '<option value="vi-VN-NamMinhNeural">Giọng nam - Nam Minh</option>' +
+            edgeWakeupOptionsHtml +
             '</select>' +
             '<label for="create_tts_edge_WakeUP_Reply_voice_name">Giọng đọc Edge TTS:</label>' +
             '</div>' +
@@ -1154,6 +1180,99 @@ function voice_name_gcloud_get() {
             } catch (e) {
 				loading('hide');
                 show_message(e);
+            }
+        }
+    };
+    xhr.send();
+}
+
+//Cập nhật lại dropdown Ngôn ngữ + Giọng đọc Edge TTS ngay bằng JavaScript (không reload trang)
+function refresh_EdgeLanguageAndVoiceUI(voicesList) {
+    if (!Array.isArray(voicesList) || voicesList.length === 0) {
+        return;
+    }
+    window.edgeVoices = voicesList;
+    const langMap = {};
+    voicesList.forEach(function (item) {
+        const code = item.language_code || '';
+        const lang = item.language || code;
+        if (code && !langMap[code]) {
+            langMap[code] = lang + ' (' + code + ')';
+        }
+    });
+    const sortedCodes = Object.keys(langMap).sort(function (a, b) {
+        if (a === 'vi-VN') return -1;
+        if (b === 'vi-VN') return 1;
+        return langMap[a].localeCompare(langMap[b]);
+    });
+
+    ['tts_edge_language_code', 'tts_edge_ssml_language_code'].forEach(function (selectId) {
+        const sel = document.getElementById(selectId);
+        if (!sel) return;
+        const prevLang = sel.value || 'vi-VN';
+        sel.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = 'ALL';
+        allOpt.textContent = 'Tất cả ngôn ngữ (' + voicesList.length + ' giọng đọc)';
+        if (prevLang === 'ALL') allOpt.selected = true;
+        sel.appendChild(allOpt);
+
+        sortedCodes.forEach(function (code) {
+            const opt = document.createElement('option');
+            opt.value = code;
+            opt.textContent = langMap[code];
+            if (code === prevLang) opt.selected = true;
+            sel.appendChild(opt);
+        });
+        if (!sel.value) {
+            sel.value = sortedCodes.indexOf('vi-VN') !== -1 ? 'vi-VN' : 'ALL';
+        }
+        const lbl = document.querySelector('label[for="' + selectId + '"]');
+        if (lbl) {
+            lbl.textContent = 'Ngôn Ngữ (' + sortedCodes.length + ' khu vực):';
+        }
+    });
+
+    if (typeof load_list_EdgeVoices_tts === 'function') {
+        load_list_EdgeVoices_tts('tts_edge', false);
+        load_list_EdgeVoices_tts('tts_edge_ssml', false);
+    }
+}
+
+//Cập nhật danh sách giọng đọc Microsoft Edge TTS từ máy chủ Microsoft
+function voice_name_edge_get() {
+    loading('show');
+    const xhr = vbotCreateXhr();
+    xhr.open('GET', 'includes/php_ajax/Check_Connection.php?get_edge_voice_name', true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+            loading('hide');
+            if (xhr.status === 200) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        if (Array.isArray(response.voices) && response.voices.length > 0) {
+                            refresh_EdgeLanguageAndVoiceUI(response.voices);
+                            showMessagePHP(response.message, 5);
+                        } else {
+                            fetch('includes/other_data/list_voices_tts_edge.json?t=' + Date.now(), { cache: 'no-store' })
+                                .then(function (r) { return r.json(); })
+                                .then(function (freshVoices) {
+                                    refresh_EdgeLanguageAndVoiceUI(freshVoices);
+                                    showMessagePHP(response.message, 5);
+                                })
+                                .catch(function () {
+                                    showMessagePHP(response.message, 5);
+                                });
+                        }
+                    } else {
+                        show_message(response.message || 'Không thể cập nhật danh sách giọng Edge TTS');
+                    }
+                } catch (e) {
+                    show_message(e);
+                }
+            } else {
+                show_message('Lỗi HTTP ' + xhr.status + ' khi cập nhật danh sách giọng Edge TTS');
             }
         }
     };

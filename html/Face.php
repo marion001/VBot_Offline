@@ -1064,6 +1064,21 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       letter-spacing: 0.04em;
     }
     .speaking-pill.active { display: inline-flex; }
+
+    .mic-muted-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.20);
+      border: 1px solid rgba(248, 113, 113, 0.48);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fecaca;
+      letter-spacing: 0.03em;
+    }
+    .mic-muted-pill.active { display: inline-flex; }
   </style>
 </head>
 <body>
@@ -1077,6 +1092,7 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
             <span id="emotionEmoji">😶</span>
             <code id="emotionCode">neutral</code>
             <span class="speaking-pill" id="speakingPill"><i class="bi bi-volume-up-fill"></i> đang nói</span>
+            <span class="mic-muted-pill" id="micMutedPill"><i class="bi bi-mic-mute-fill"></i> đã tắt mic</span>
           </div>
         </div>
         <div class="clock-time" id="clockTime">--:--</div>
@@ -1249,11 +1265,13 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       confident:   { emoji: '😏', c1: '#c4b5fd', c2: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.36)' },
       sleepy:      { emoji: '😴', c1: '#a5b4fc', c2: '#4f46e5', glow: 'rgba(79, 70, 229, 0.25)' },
       silly:       { emoji: '😜', c1: '#f0abfc', c2: '#d946ef', glow: 'rgba(217, 70, 239, 0.36)' },
-      confused:    { emoji: '🙄', c1: '#cbd5e1', c2: '#64748b', glow: 'rgba(148, 163, 184, 0.30)' }
+      confused:    { emoji: '🙄', c1: '#cbd5e1', c2: '#64748b', glow: 'rgba(148, 163, 184, 0.30)' },
+      muted:       { emoji: '🔇', c1: '#fda4af', c2: '#ef4444', glow: 'rgba(239, 68, 68, 0.36)' }
     };
 
     var currentEmotion = 'neutral';
     var isSpeaking = false;
+    var isMicMuted = false;
     var subtitleTimer = null;
     var idleFaceTimer = null;
     var hudDimTimer = null;
@@ -1397,6 +1415,24 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
         html += '<rect class="eye-group eye-right" x="232" y="64" width="80" height="88" rx="36" fill="' + fill + '"/>';
         html += '<circle class="eye-pupil" cx="122" cy="98" r="12" fill="#ffffff" opacity="0.92"/>';
         html += '<circle class="eye-pupil" cx="266" cy="98" r="12" fill="#ffffff" opacity="0.92"/>';
+      } else if (emotion === 'muted') {
+        // Mắt dịu tĩnh lặng + miệng khóa kéo chữ X + biểu tượng tắt mic góc trên
+        html += '<rect class="eye-group eye-left" x="92" y="76" width="74" height="62" rx="28" fill="' + fill + '" opacity="0.92"/>';
+        html += '<rect class="eye-group eye-right" x="234" y="76" width="74" height="62" rx="28" fill="' + fill + '" opacity="0.92"/>';
+        html += '<circle class="eye-pupil" cx="126" cy="104" r="9" fill="#ffffff" opacity="0.86"/>';
+        html += '<circle class="eye-pupil" cx="268" cy="104" r="9" fill="#ffffff" opacity="0.86"/>';
+        html += '<g class="static-mouth">';
+        html += '<line x1="168" y1="162" x2="232" y2="162" stroke="' + stroke + '" stroke-width="6" stroke-linecap="round" opacity="0.85"/>';
+        html += '<line x1="189" y1="150" x2="211" y2="174" stroke="#ef4444" stroke-width="6.5" stroke-linecap="round"/>';
+        html += '<line x1="211" y1="150" x2="189" y2="174" stroke="#ef4444" stroke-width="6.5" stroke-linecap="round"/>';
+        html += '</g>';
+        html += '<g transform="translate(344, 48)">';
+        html += '<circle cx="0" cy="0" r="21" fill="rgba(239, 68, 68, 0.16)" stroke="' + stroke + '" stroke-width="3"/>';
+        html += '<rect x="-5" y="-11" width="10" height="15" rx="5" fill="' + fill + '"/>';
+        html += '<path d="M -10 -2 A 10 10 0 0 0 10 -2" fill="none" stroke="' + stroke + '" stroke-width="2.8" stroke-linecap="round"/>';
+        html += '<line x1="0" y1="8" x2="0" y2="13" stroke="' + stroke + '" stroke-width="2.8" stroke-linecap="round"/>';
+        html += '<line x1="-13" y1="-13" x2="13" y2="13" stroke="#ef4444" stroke-width="3.6" stroke-linecap="round"/>';
+        html += '</g>';
       } else {
         // neutral default
         html += '<rect class="eye-group eye-left" x="92" y="68" width="74" height="80" rx="34" fill="' + fill + '"/>';
@@ -1434,7 +1470,8 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       confident: 'anim-cool',
       sleepy: 'anim-sleepy',
       silly: 'anim-shy',
-      confused: 'anim-think'
+      confused: 'anim-think',
+      muted: 'anim-relax'
     };
     var morphSwapTimer = null;
 
@@ -1517,16 +1554,35 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       }
     }
 
+    function applyMicMuted(muted) {
+      isMicMuted = Boolean(muted);
+      var pill = document.getElementById('micMutedPill');
+      if (pill) pill.classList.toggle('active', isMicMuted);
+    }
+
     function applyStatePayload(data) {
       if (!data || typeof data !== 'object') return;
-      applyEmotion(data.emotion || 'neutral', data.emoji);
-      applySpeaking(Boolean(data.speaking));
+      var speakingNow = Boolean(data.speaking);
+      var mutedNow = Boolean(data.mic_muted);
+      applyMicMuted(mutedNow);
+
+      var rawEmo = String(data.emotion || 'neutral').trim().toLowerCase();
+      var rawEmoji = data.emoji;
+      if (mutedNow && !speakingNow && (rawEmo === 'neutral' || rawEmo === 'listening')) {
+        applyEmotion('muted', '🔇');
+      } else if (!mutedNow && currentEmotion === 'muted' && rawEmo === 'neutral') {
+        applyEmotion('neutral', rawEmoji);
+      } else {
+        applyEmotion(rawEmo || (mutedNow ? 'muted' : 'neutral'), rawEmoji);
+      }
+      applySpeaking(speakingNow);
 
       if (idleFaceTimer) clearTimeout(idleFaceTimer);
-      if (!isSpeaking && currentEmotion !== 'neutral' && currentEmotion !== 'listening' && currentEmotion !== 'thinking') {
+      var restingEmo = isMicMuted ? 'muted' : 'neutral';
+      if (!isSpeaking && currentEmotion !== restingEmo && currentEmotion !== 'listening' && currentEmotion !== 'thinking') {
         idleFaceTimer = setTimeout(function () {
           if (!isSpeaking && currentEmotion !== 'listening' && currentEmotion !== 'thinking') {
-            applyEmotion('neutral');
+            applyEmotion(isMicMuted ? 'muted' : 'neutral');
           }
         }, 15000);
       }
@@ -1641,7 +1697,7 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       var delay = 2600 + Math.random() * 3400;
       setTimeout(function () {
         var wrap = document.getElementById('faceWrap');
-        if (wrap && ['neutral', 'listening', 'sad', 'embarrassed', 'confident', 'surprised'].indexOf(currentEmotion) !== -1) {
+        if (wrap && ['neutral', 'listening', 'muted', 'sad', 'embarrassed', 'confident', 'surprised'].indexOf(currentEmotion) !== -1) {
           wrap.classList.add('blinking');
           setTimeout(function () { wrap.classList.remove('blinking'); }, 140);
         }
@@ -1679,7 +1735,7 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
           } else if (currentEmotion === 'sad' || currentEmotion === 'crying' || currentEmotion === 'embarrassed') {
             dx = (Math.random() - 0.5) * 20;
             dy = 5 + Math.random() * 6;
-          } else if (['neutral', 'listening', 'happy', 'confident', 'winking', 'cool', 'surprised'].indexOf(currentEmotion) !== -1) {
+          } else if (['neutral', 'listening', 'muted', 'happy', 'confident', 'winking', 'cool', 'surprised'].indexOf(currentEmotion) !== -1) {
             var r = Math.random();
             if (r < 0.35) {
               dx = 0; dy = 0;

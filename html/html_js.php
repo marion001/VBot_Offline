@@ -1103,7 +1103,7 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
 		var fileListDiv = document.getElementById('show_list_Link_URL');
 		if (!fileListDiv) {
 			fileListDiv = document.getElementById('tableContainer');
-			document.getElementById('tableContainer').style.cssText = "height: auto; overflow-y: hidden;";
+			document.getElementById('tableContainer').style.cssText = "height: auto; max-height: 600px; overflow-y: auto;";
 		}
 		try {
 			fileListDiv.innerHTML = '';

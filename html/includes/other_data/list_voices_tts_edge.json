@@ -1,0 +1,2546 @@
+[
+  {
+    "language": "Vietnamese (Vietnam)",
+    "language_code": "vi-VN",
+    "name": "vi-VN-HoaiMyNeural",
+    "display_name": "HoaiMy",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Vietnamese (Vietnam)",
+    "language_code": "vi-VN",
+    "name": "vi-VN-NamMinhNeural",
+    "display_name": "NamMinh",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Afrikaans (South Africa)",
+    "language_code": "af-ZA",
+    "name": "af-ZA-AdriNeural",
+    "display_name": "Adri",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Afrikaans (South Africa)",
+    "language_code": "af-ZA",
+    "name": "af-ZA-WillemNeural",
+    "display_name": "Willem",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Albanian (Albania)",
+    "language_code": "sq-AL",
+    "name": "sq-AL-AnilaNeural",
+    "display_name": "Anila",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Albanian (Albania)",
+    "language_code": "sq-AL",
+    "name": "sq-AL-IlirNeural",
+    "display_name": "Ilir",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Amharic (Ethiopia)",
+    "language_code": "am-ET",
+    "name": "am-ET-AmehaNeural",
+    "display_name": "Ameha",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Amharic (Ethiopia)",
+    "language_code": "am-ET",
+    "name": "am-ET-MekdesNeural",
+    "display_name": "Mekdes",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Algeria)",
+    "language_code": "ar-DZ",
+    "name": "ar-DZ-AminaNeural",
+    "display_name": "Amina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Algeria)",
+    "language_code": "ar-DZ",
+    "name": "ar-DZ-IsmaelNeural",
+    "display_name": "Ismael",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Bahrain)",
+    "language_code": "ar-BH",
+    "name": "ar-BH-AliNeural",
+    "display_name": "Ali",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Bahrain)",
+    "language_code": "ar-BH",
+    "name": "ar-BH-LailaNeural",
+    "display_name": "Laila",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Egypt)",
+    "language_code": "ar-EG",
+    "name": "ar-EG-SalmaNeural",
+    "display_name": "Salma",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Egypt)",
+    "language_code": "ar-EG",
+    "name": "ar-EG-ShakirNeural",
+    "display_name": "Shakir",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Iraq)",
+    "language_code": "ar-IQ",
+    "name": "ar-IQ-BasselNeural",
+    "display_name": "Bassel",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Iraq)",
+    "language_code": "ar-IQ",
+    "name": "ar-IQ-RanaNeural",
+    "display_name": "Rana",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Jordan)",
+    "language_code": "ar-JO",
+    "name": "ar-JO-SanaNeural",
+    "display_name": "Sana",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Jordan)",
+    "language_code": "ar-JO",
+    "name": "ar-JO-TaimNeural",
+    "display_name": "Taim",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Kuwait)",
+    "language_code": "ar-KW",
+    "name": "ar-KW-FahedNeural",
+    "display_name": "Fahed",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Kuwait)",
+    "language_code": "ar-KW",
+    "name": "ar-KW-NouraNeural",
+    "display_name": "Noura",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Lebanon)",
+    "language_code": "ar-LB",
+    "name": "ar-LB-LaylaNeural",
+    "display_name": "Layla",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Lebanon)",
+    "language_code": "ar-LB",
+    "name": "ar-LB-RamiNeural",
+    "display_name": "Rami",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Libya)",
+    "language_code": "ar-LY",
+    "name": "ar-LY-ImanNeural",
+    "display_name": "Iman",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Libya)",
+    "language_code": "ar-LY",
+    "name": "ar-LY-OmarNeural",
+    "display_name": "Omar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Morocco)",
+    "language_code": "ar-MA",
+    "name": "ar-MA-JamalNeural",
+    "display_name": "Jamal",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Morocco)",
+    "language_code": "ar-MA",
+    "name": "ar-MA-MounaNeural",
+    "display_name": "Mouna",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Oman)",
+    "language_code": "ar-OM",
+    "name": "ar-OM-AbdullahNeural",
+    "display_name": "Abdullah",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Oman)",
+    "language_code": "ar-OM",
+    "name": "ar-OM-AyshaNeural",
+    "display_name": "Aysha",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Qatar)",
+    "language_code": "ar-QA",
+    "name": "ar-QA-AmalNeural",
+    "display_name": "Amal",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Qatar)",
+    "language_code": "ar-QA",
+    "name": "ar-QA-MoazNeural",
+    "display_name": "Moaz",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Saudi Arabia)",
+    "language_code": "ar-SA",
+    "name": "ar-SA-HamedNeural",
+    "display_name": "Hamed",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Saudi Arabia)",
+    "language_code": "ar-SA",
+    "name": "ar-SA-ZariyahNeural",
+    "display_name": "Zariyah",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Syria)",
+    "language_code": "ar-SY",
+    "name": "ar-SY-AmanyNeural",
+    "display_name": "Amany",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Syria)",
+    "language_code": "ar-SY",
+    "name": "ar-SY-LaithNeural",
+    "display_name": "Laith",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Tunisia)",
+    "language_code": "ar-TN",
+    "name": "ar-TN-HediNeural",
+    "display_name": "Hedi",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Tunisia)",
+    "language_code": "ar-TN",
+    "name": "ar-TN-ReemNeural",
+    "display_name": "Reem",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (United Arab Emirates)",
+    "language_code": "ar-AE",
+    "name": "ar-AE-FatimaNeural",
+    "display_name": "Fatima",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (United Arab Emirates)",
+    "language_code": "ar-AE",
+    "name": "ar-AE-HamdanNeural",
+    "display_name": "Hamdan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Arabic (Yemen)",
+    "language_code": "ar-YE",
+    "name": "ar-YE-MaryamNeural",
+    "display_name": "Maryam",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Arabic (Yemen)",
+    "language_code": "ar-YE",
+    "name": "ar-YE-SalehNeural",
+    "display_name": "Saleh",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Azerbaijani (Latin, Azerbaijan)",
+    "language_code": "az-AZ",
+    "name": "az-AZ-BabekNeural",
+    "display_name": "Babek",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Azerbaijani (Latin, Azerbaijan)",
+    "language_code": "az-AZ",
+    "name": "az-AZ-BanuNeural",
+    "display_name": "Banu",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Bangla (Bangladesh)",
+    "language_code": "bn-BD",
+    "name": "bn-BD-NabanitaNeural",
+    "display_name": "Nabanita",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Bangla (Bangladesh)",
+    "language_code": "bn-BD",
+    "name": "bn-BD-PradeepNeural",
+    "display_name": "Pradeep",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Bengali (India)",
+    "language_code": "bn-IN",
+    "name": "bn-IN-BashkarNeural",
+    "display_name": "Bashkar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Bengali (India)",
+    "language_code": "bn-IN",
+    "name": "bn-IN-TanishaaNeural",
+    "display_name": "Tanishaa",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Bosnian (Bosnia and Herzegovina)",
+    "language_code": "bs-BA",
+    "name": "bs-BA-GoranNeural",
+    "display_name": "Goran",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Bosnian (Bosnia and Herzegovina)",
+    "language_code": "bs-BA",
+    "name": "bs-BA-VesnaNeural",
+    "display_name": "Vesna",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Bulgarian (Bulgaria)",
+    "language_code": "bg-BG",
+    "name": "bg-BG-BorislavNeural",
+    "display_name": "Borislav",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Bulgarian (Bulgaria)",
+    "language_code": "bg-BG",
+    "name": "bg-BG-KalinaNeural",
+    "display_name": "Kalina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Burmese (Myanmar)",
+    "language_code": "my-MM",
+    "name": "my-MM-NilarNeural",
+    "display_name": "Nilar",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Burmese (Myanmar)",
+    "language_code": "my-MM",
+    "name": "my-MM-ThihaNeural",
+    "display_name": "Thiha",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Catalan",
+    "language_code": "ca-ES",
+    "name": "ca-ES-EnricNeural",
+    "display_name": "Enric",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Catalan",
+    "language_code": "ca-ES",
+    "name": "ca-ES-JoanaNeural",
+    "display_name": "Joana",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Cantonese, Traditional)",
+    "language_code": "zh-HK",
+    "name": "zh-HK-HiuGaaiNeural",
+    "display_name": "HiuGaai",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Cantonese, Traditional)",
+    "language_code": "zh-HK",
+    "name": "zh-HK-HiuMaanNeural",
+    "display_name": "HiuMaan",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Cantonese, Traditional)",
+    "language_code": "zh-HK",
+    "name": "zh-HK-WanLungNeural",
+    "display_name": "WanLung",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Chinese (Mandarin, Simplified)",
+    "language_code": "zh-CN",
+    "name": "zh-CN-XiaoxiaoNeural",
+    "display_name": "Xiaoxiao",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Mandarin, Simplified)",
+    "language_code": "zh-CN",
+    "name": "zh-CN-XiaoyiNeural",
+    "display_name": "Xiaoyi",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Mandarin, Simplified)",
+    "language_code": "zh-CN",
+    "name": "zh-CN-YunjianNeural",
+    "display_name": "Yunjian",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Chinese (Mandarin, Simplified)",
+    "language_code": "zh-CN",
+    "name": "zh-CN-YunxiNeural",
+    "display_name": "Yunxi",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Chinese (Mandarin, Simplified)",
+    "language_code": "zh-CN",
+    "name": "zh-CN-YunxiaNeural",
+    "display_name": "Yunxia",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Chinese (Mandarin, Simplified)",
+    "language_code": "zh-CN",
+    "name": "zh-CN-YunyangNeural",
+    "display_name": "Yunyang",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Chinese (Northeastern Mandarin, Simplified)",
+    "language_code": "zh-CN-liaoning",
+    "name": "zh-CN-liaoning-XiaobeiNeural",
+    "display_name": "Xiaobei",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Taiwanese Mandarin, Traditional)",
+    "language_code": "zh-TW",
+    "name": "zh-TW-HsiaoChenNeural",
+    "display_name": "HsiaoChen",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Taiwanese Mandarin, Traditional)",
+    "language_code": "zh-TW",
+    "name": "zh-TW-HsiaoYuNeural",
+    "display_name": "HsiaoYu",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Chinese (Taiwanese Mandarin, Traditional)",
+    "language_code": "zh-TW",
+    "name": "zh-TW-YunJheNeural",
+    "display_name": "YunJhe",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Chinese (Zhongyuan Mandarin Shaanxi, Simplified)",
+    "language_code": "zh-CN-shaanxi",
+    "name": "zh-CN-shaanxi-XiaoniNeural",
+    "display_name": "Xiaoni",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Croatian (Croatia)",
+    "language_code": "hr-HR",
+    "name": "hr-HR-GabrijelaNeural",
+    "display_name": "Gabrijela",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Croatian (Croatia)",
+    "language_code": "hr-HR",
+    "name": "hr-HR-SreckoNeural",
+    "display_name": "Srecko",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Czech (Czechia)",
+    "language_code": "cs-CZ",
+    "name": "cs-CZ-AntoninNeural",
+    "display_name": "Antonin",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Czech (Czechia)",
+    "language_code": "cs-CZ",
+    "name": "cs-CZ-VlastaNeural",
+    "display_name": "Vlasta",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Danish (Denmark)",
+    "language_code": "da-DK",
+    "name": "da-DK-ChristelNeural",
+    "display_name": "Christel",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Danish (Denmark)",
+    "language_code": "da-DK",
+    "name": "da-DK-JeppeNeural",
+    "display_name": "Jeppe",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Dutch (Belgium)",
+    "language_code": "nl-BE",
+    "name": "nl-BE-ArnaudNeural",
+    "display_name": "Arnaud",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Dutch (Belgium)",
+    "language_code": "nl-BE",
+    "name": "nl-BE-DenaNeural",
+    "display_name": "Dena",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Dutch (Netherlands)",
+    "language_code": "nl-NL",
+    "name": "nl-NL-ColetteNeural",
+    "display_name": "Colette",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Dutch (Netherlands)",
+    "language_code": "nl-NL",
+    "name": "nl-NL-FennaNeural",
+    "display_name": "Fenna",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Dutch (Netherlands)",
+    "language_code": "nl-NL",
+    "name": "nl-NL-MaartenNeural",
+    "display_name": "Maarten",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Australia)",
+    "language_code": "en-AU",
+    "name": "en-AU-NatashaNeural",
+    "display_name": "Natasha",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Australia)",
+    "language_code": "en-AU",
+    "name": "en-AU-WilliamMultilingualNeural",
+    "display_name": "WilliamMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Canada)",
+    "language_code": "en-CA",
+    "name": "en-CA-ClaraNeural",
+    "display_name": "Clara",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Canada)",
+    "language_code": "en-CA",
+    "name": "en-CA-LiamNeural",
+    "display_name": "Liam",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Hong Kong SAR)",
+    "language_code": "en-HK",
+    "name": "en-HK-SamNeural",
+    "display_name": "Sam",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Hong Kong SAR)",
+    "language_code": "en-HK",
+    "name": "en-HK-YanNeural",
+    "display_name": "Yan",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (India)",
+    "language_code": "en-IN",
+    "name": "en-IN-NeerjaExpressiveNeural",
+    "display_name": "Neerja",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (India)",
+    "language_code": "en-IN",
+    "name": "en-IN-NeerjaNeural",
+    "display_name": "Neerja",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (India)",
+    "language_code": "en-IN",
+    "name": "en-IN-PrabhatNeural",
+    "display_name": "Prabhat",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Ireland)",
+    "language_code": "en-IE",
+    "name": "en-IE-ConnorNeural",
+    "display_name": "Connor",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Ireland)",
+    "language_code": "en-IE",
+    "name": "en-IE-EmilyNeural",
+    "display_name": "Emily",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Kenya)",
+    "language_code": "en-KE",
+    "name": "en-KE-AsiliaNeural",
+    "display_name": "Asilia",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Kenya)",
+    "language_code": "en-KE",
+    "name": "en-KE-ChilembaNeural",
+    "display_name": "Chilemba",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (New Zealand)",
+    "language_code": "en-NZ",
+    "name": "en-NZ-MitchellNeural",
+    "display_name": "Mitchell",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (New Zealand)",
+    "language_code": "en-NZ",
+    "name": "en-NZ-MollyNeural",
+    "display_name": "Molly",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Nigeria)",
+    "language_code": "en-NG",
+    "name": "en-NG-AbeoNeural",
+    "display_name": "Abeo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Nigeria)",
+    "language_code": "en-NG",
+    "name": "en-NG-EzinneNeural",
+    "display_name": "Ezinne",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Philippines)",
+    "language_code": "en-PH",
+    "name": "en-PH-JamesNeural",
+    "display_name": "James",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Philippines)",
+    "language_code": "en-PH",
+    "name": "en-PH-RosaNeural",
+    "display_name": "Rosa",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Singapore)",
+    "language_code": "en-SG",
+    "name": "en-SG-LunaNeural",
+    "display_name": "Luna",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (Singapore)",
+    "language_code": "en-SG",
+    "name": "en-SG-WayneNeural",
+    "display_name": "Wayne",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (South Africa)",
+    "language_code": "en-ZA",
+    "name": "en-ZA-LeahNeural",
+    "display_name": "Leah",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (South Africa)",
+    "language_code": "en-ZA",
+    "name": "en-ZA-LukeNeural",
+    "display_name": "Luke",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Tanzania)",
+    "language_code": "en-TZ",
+    "name": "en-TZ-ElimuNeural",
+    "display_name": "Elimu",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (Tanzania)",
+    "language_code": "en-TZ",
+    "name": "en-TZ-ImaniNeural",
+    "display_name": "Imani",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United Kingdom)",
+    "language_code": "en-GB",
+    "name": "en-GB-LibbyNeural",
+    "display_name": "Libby",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United Kingdom)",
+    "language_code": "en-GB",
+    "name": "en-GB-MaisieNeural",
+    "display_name": "Maisie",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United Kingdom)",
+    "language_code": "en-GB",
+    "name": "en-GB-RyanNeural",
+    "display_name": "Ryan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United Kingdom)",
+    "language_code": "en-GB",
+    "name": "en-GB-SoniaNeural",
+    "display_name": "Sonia",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United Kingdom)",
+    "language_code": "en-GB",
+    "name": "en-GB-ThomasNeural",
+    "display_name": "Thomas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-AnaNeural",
+    "display_name": "Ana",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-AndrewMultilingualNeural",
+    "display_name": "AndrewMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-AndrewNeural",
+    "display_name": "Andrew",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-AriaNeural",
+    "display_name": "Aria",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-AvaMultilingualNeural",
+    "display_name": "AvaMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-AvaNeural",
+    "display_name": "Ava",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-BrianMultilingualNeural",
+    "display_name": "BrianMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-BrianNeural",
+    "display_name": "Brian",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-ChristopherNeural",
+    "display_name": "Christopher",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-EmmaMultilingualNeural",
+    "display_name": "EmmaMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-EmmaNeural",
+    "display_name": "Emma",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-EricNeural",
+    "display_name": "Eric",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-GuyNeural",
+    "display_name": "Guy",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-JennyNeural",
+    "display_name": "Jenny",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-MichelleNeural",
+    "display_name": "Michelle",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-RogerNeural",
+    "display_name": "Roger",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "English (United States)",
+    "language_code": "en-US",
+    "name": "en-US-SteffanNeural",
+    "display_name": "Steffan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Estonian (Estonia)",
+    "language_code": "et-EE",
+    "name": "et-EE-AnuNeural",
+    "display_name": "Anu",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Estonian (Estonia)",
+    "language_code": "et-EE",
+    "name": "et-EE-KertNeural",
+    "display_name": "Kert",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Filipino (Philippines)",
+    "language_code": "fil-PH",
+    "name": "fil-PH-AngeloNeural",
+    "display_name": "Angelo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Filipino (Philippines)",
+    "language_code": "fil-PH",
+    "name": "fil-PH-BlessicaNeural",
+    "display_name": "Blessica",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Finnish (Finland)",
+    "language_code": "fi-FI",
+    "name": "fi-FI-HarriNeural",
+    "display_name": "Harri",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Finnish (Finland)",
+    "language_code": "fi-FI",
+    "name": "fi-FI-NooraNeural",
+    "display_name": "Noora",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (Belgium)",
+    "language_code": "fr-BE",
+    "name": "fr-BE-CharlineNeural",
+    "display_name": "Charline",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (Belgium)",
+    "language_code": "fr-BE",
+    "name": "fr-BE-GerardNeural",
+    "display_name": "Gerard",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "French (Canada)",
+    "language_code": "fr-CA",
+    "name": "fr-CA-AntoineNeural",
+    "display_name": "Antoine",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "French (Canada)",
+    "language_code": "fr-CA",
+    "name": "fr-CA-JeanNeural",
+    "display_name": "Jean",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "French (Canada)",
+    "language_code": "fr-CA",
+    "name": "fr-CA-SylvieNeural",
+    "display_name": "Sylvie",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (Canada)",
+    "language_code": "fr-CA",
+    "name": "fr-CA-ThierryNeural",
+    "display_name": "Thierry",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "French (France)",
+    "language_code": "fr-FR",
+    "name": "fr-FR-DeniseNeural",
+    "display_name": "Denise",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (France)",
+    "language_code": "fr-FR",
+    "name": "fr-FR-EloiseNeural",
+    "display_name": "Eloise",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (France)",
+    "language_code": "fr-FR",
+    "name": "fr-FR-HenriNeural",
+    "display_name": "Henri",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "French (France)",
+    "language_code": "fr-FR",
+    "name": "fr-FR-RemyMultilingualNeural",
+    "display_name": "RemyMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "French (France)",
+    "language_code": "fr-FR",
+    "name": "fr-FR-VivienneMultilingualNeural",
+    "display_name": "VivienneMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (Switzerland)",
+    "language_code": "fr-CH",
+    "name": "fr-CH-ArianeNeural",
+    "display_name": "Ariane",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "French (Switzerland)",
+    "language_code": "fr-CH",
+    "name": "fr-CH-FabriceNeural",
+    "display_name": "Fabrice",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Galician",
+    "language_code": "gl-ES",
+    "name": "gl-ES-RoiNeural",
+    "display_name": "Roi",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Galician",
+    "language_code": "gl-ES",
+    "name": "gl-ES-SabelaNeural",
+    "display_name": "Sabela",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Georgian (Georgia)",
+    "language_code": "ka-GE",
+    "name": "ka-GE-EkaNeural",
+    "display_name": "Eka",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Georgian (Georgia)",
+    "language_code": "ka-GE",
+    "name": "ka-GE-GiorgiNeural",
+    "display_name": "Giorgi",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "German (Austria)",
+    "language_code": "de-AT",
+    "name": "de-AT-IngridNeural",
+    "display_name": "Ingrid",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "German (Austria)",
+    "language_code": "de-AT",
+    "name": "de-AT-JonasNeural",
+    "display_name": "Jonas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "German (Germany)",
+    "language_code": "de-DE",
+    "name": "de-DE-ChristophNeural",
+    "display_name": "Christoph",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "German (Germany)",
+    "language_code": "de-DE",
+    "name": "de-DE-TanjaNeural",
+    "display_name": "Tanja",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "German (Switzerland)",
+    "language_code": "de-CH",
+    "name": "de-CH-JanNeural",
+    "display_name": "Jan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "German (Switzerland)",
+    "language_code": "de-CH",
+    "name": "de-CH-LeniNeural",
+    "display_name": "Leni",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Greek (Greece)",
+    "language_code": "el-GR",
+    "name": "el-GR-AthinaNeural",
+    "display_name": "Athina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Greek (Greece)",
+    "language_code": "el-GR",
+    "name": "el-GR-NestorasNeural",
+    "display_name": "Nestoras",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Gujarati (India)",
+    "language_code": "gu-IN",
+    "name": "gu-IN-DhwaniNeural",
+    "display_name": "Dhwani",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Gujarati (India)",
+    "language_code": "gu-IN",
+    "name": "gu-IN-NiranjanNeural",
+    "display_name": "Niranjan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Hebrew (Israel)",
+    "language_code": "he-IL",
+    "name": "he-IL-AvriNeural",
+    "display_name": "Avri",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Hebrew (Israel)",
+    "language_code": "he-IL",
+    "name": "he-IL-HilaNeural",
+    "display_name": "Hila",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Hindi (India)",
+    "language_code": "hi-IN",
+    "name": "hi-IN-MadhurNeural",
+    "display_name": "Madhur",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Hindi (India)",
+    "language_code": "hi-IN",
+    "name": "hi-IN-SwaraNeural",
+    "display_name": "Swara",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Hungarian (Hungary)",
+    "language_code": "hu-HU",
+    "name": "hu-HU-NoemiNeural",
+    "display_name": "Noemi",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Hungarian (Hungary)",
+    "language_code": "hu-HU",
+    "name": "hu-HU-TamasNeural",
+    "display_name": "Tamas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Icelandic (Iceland)",
+    "language_code": "is-IS",
+    "name": "is-IS-GudrunNeural",
+    "display_name": "Gudrun",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Icelandic (Iceland)",
+    "language_code": "is-IS",
+    "name": "is-IS-GunnarNeural",
+    "display_name": "Gunnar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Indonesian (Indonesia)",
+    "language_code": "id-ID",
+    "name": "id-ID-ArdiNeural",
+    "display_name": "Ardi",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Indonesian (Indonesia)",
+    "language_code": "id-ID",
+    "name": "id-ID-GadisNeural",
+    "display_name": "Gadis",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Inuktitut (Latin, Canada)",
+    "language_code": "iu-Latn-CA",
+    "name": "iu-Latn-CA-SiqiniqNeural",
+    "display_name": "Siqiniq",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Inuktitut (Latin, Canada)",
+    "language_code": "iu-Latn-CA",
+    "name": "iu-Latn-CA-TaqqiqNeural",
+    "display_name": "Taqqiq",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Inuktitut (Syllabics, Canada)",
+    "language_code": "iu-Cans-CA",
+    "name": "iu-Cans-CA-SiqiniqNeural",
+    "display_name": "Siqiniq",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Inuktitut (Syllabics, Canada)",
+    "language_code": "iu-Cans-CA",
+    "name": "iu-Cans-CA-TaqqiqNeural",
+    "display_name": "Taqqiq",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Irish (Ireland)",
+    "language_code": "ga-IE",
+    "name": "ga-IE-ColmNeural",
+    "display_name": "Colm",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Irish (Ireland)",
+    "language_code": "ga-IE",
+    "name": "ga-IE-OrlaNeural",
+    "display_name": "Orla",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Italian (Italy)",
+    "language_code": "it-IT",
+    "name": "it-IT-DiegoNeural",
+    "display_name": "Diego",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Italian (Italy)",
+    "language_code": "it-IT",
+    "name": "it-IT-ElsaNeural",
+    "display_name": "Elsa",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Italian (Italy)",
+    "language_code": "it-IT",
+    "name": "it-IT-GiuseppeMultilingualNeural",
+    "display_name": "GiuseppeMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Italian (Italy)",
+    "language_code": "it-IT",
+    "name": "it-IT-IsabellaNeural",
+    "display_name": "Isabella",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Japanese (Japan)",
+    "language_code": "ja-JP",
+    "name": "ja-JP-KeitaNeural",
+    "display_name": "Keita",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Japanese (Japan)",
+    "language_code": "ja-JP",
+    "name": "ja-JP-NanamiNeural",
+    "display_name": "Nanami",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Javanese (Latin, Indonesia)",
+    "language_code": "jv-ID",
+    "name": "jv-ID-DimasNeural",
+    "display_name": "Dimas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Javanese (Latin, Indonesia)",
+    "language_code": "jv-ID",
+    "name": "jv-ID-SitiNeural",
+    "display_name": "Siti",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Kannada (India)",
+    "language_code": "kn-IN",
+    "name": "kn-IN-GaganNeural",
+    "display_name": "Gagan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Kannada (India)",
+    "language_code": "kn-IN",
+    "name": "kn-IN-SapnaNeural",
+    "display_name": "Sapna",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Kazakh (Kazakhstan)",
+    "language_code": "kk-KZ",
+    "name": "kk-KZ-AigulNeural",
+    "display_name": "Aigul",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Kazakh (Kazakhstan)",
+    "language_code": "kk-KZ",
+    "name": "kk-KZ-DauletNeural",
+    "display_name": "Daulet",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Khmer (Cambodia)",
+    "language_code": "km-KH",
+    "name": "km-KH-PisethNeural",
+    "display_name": "Piseth",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Khmer (Cambodia)",
+    "language_code": "km-KH",
+    "name": "km-KH-SreymomNeural",
+    "display_name": "Sreymom",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Korean (Korea)",
+    "language_code": "ko-KR",
+    "name": "ko-KR-HyunsuMultilingualNeural",
+    "display_name": "HyunsuMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Korean (Korea)",
+    "language_code": "ko-KR",
+    "name": "ko-KR-InJoonNeural",
+    "display_name": "InJoon",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Korean (Korea)",
+    "language_code": "ko-KR",
+    "name": "ko-KR-SunHiNeural",
+    "display_name": "SunHi",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Lao (Laos)",
+    "language_code": "lo-LA",
+    "name": "lo-LA-ChanthavongNeural",
+    "display_name": "Chanthavong",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Lao (Laos)",
+    "language_code": "lo-LA",
+    "name": "lo-LA-KeomanyNeural",
+    "display_name": "Keomany",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Latvian (Latvia)",
+    "language_code": "lv-LV",
+    "name": "lv-LV-EveritaNeural",
+    "display_name": "Everita",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Latvian (Latvia)",
+    "language_code": "lv-LV",
+    "name": "lv-LV-NilsNeural",
+    "display_name": "Nils",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Lithuanian (Lithuania)",
+    "language_code": "lt-LT",
+    "name": "lt-LT-LeonasNeural",
+    "display_name": "Leonas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Lithuanian (Lithuania)",
+    "language_code": "lt-LT",
+    "name": "lt-LT-OnaNeural",
+    "display_name": "Ona",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Macedonian (North Macedonia)",
+    "language_code": "mk-MK",
+    "name": "mk-MK-AleksandarNeural",
+    "display_name": "Aleksandar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Macedonian (North Macedonia)",
+    "language_code": "mk-MK",
+    "name": "mk-MK-MarijaNeural",
+    "display_name": "Marija",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Malay (Malaysia)",
+    "language_code": "ms-MY",
+    "name": "ms-MY-OsmanNeural",
+    "display_name": "Osman",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Malay (Malaysia)",
+    "language_code": "ms-MY",
+    "name": "ms-MY-YasminNeural",
+    "display_name": "Yasmin",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Malayalam (India)",
+    "language_code": "ml-IN",
+    "name": "ml-IN-MidhunNeural",
+    "display_name": "Midhun",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Malayalam (India)",
+    "language_code": "ml-IN",
+    "name": "ml-IN-SobhanaNeural",
+    "display_name": "Sobhana",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Maltese (Malta)",
+    "language_code": "mt-MT",
+    "name": "mt-MT-GraceNeural",
+    "display_name": "Grace",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Maltese (Malta)",
+    "language_code": "mt-MT",
+    "name": "mt-MT-JosephNeural",
+    "display_name": "Joseph",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Marathi (India)",
+    "language_code": "mr-IN",
+    "name": "mr-IN-AarohiNeural",
+    "display_name": "Aarohi",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Marathi (India)",
+    "language_code": "mr-IN",
+    "name": "mr-IN-ManoharNeural",
+    "display_name": "Manohar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Mongolian (Mongolia)",
+    "language_code": "mn-MN",
+    "name": "mn-MN-BataaNeural",
+    "display_name": "Bataa",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Mongolian (Mongolia)",
+    "language_code": "mn-MN",
+    "name": "mn-MN-YesuiNeural",
+    "display_name": "Yesui",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Nepali (Nepal)",
+    "language_code": "ne-NP",
+    "name": "ne-NP-HemkalaNeural",
+    "display_name": "Hemkala",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Nepali (Nepal)",
+    "language_code": "ne-NP",
+    "name": "ne-NP-SagarNeural",
+    "display_name": "Sagar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Norwegian Bokmål (Norway)",
+    "language_code": "nb-NO",
+    "name": "nb-NO-FinnNeural",
+    "display_name": "Finn",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Norwegian Bokmål (Norway)",
+    "language_code": "nb-NO",
+    "name": "nb-NO-PernilleNeural",
+    "display_name": "Pernille",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Pashto (Afghanistan)",
+    "language_code": "ps-AF",
+    "name": "ps-AF-GulNawazNeural",
+    "display_name": "GulNawaz",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Pashto (Afghanistan)",
+    "language_code": "ps-AF",
+    "name": "ps-AF-LatifaNeural",
+    "display_name": "Latifa",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Persian (Iran)",
+    "language_code": "fa-IR",
+    "name": "fa-IR-DilaraNeural",
+    "display_name": "Dilara",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Persian (Iran)",
+    "language_code": "fa-IR",
+    "name": "fa-IR-FaridNeural",
+    "display_name": "Farid",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Polish (Poland)",
+    "language_code": "pl-PL",
+    "name": "pl-PL-MarekNeural",
+    "display_name": "Marek",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Polish (Poland)",
+    "language_code": "pl-PL",
+    "name": "pl-PL-ZofiaNeural",
+    "display_name": "Zofia",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Portuguese (Brazil)",
+    "language_code": "pt-BR",
+    "name": "pt-BR-AntonioNeural",
+    "display_name": "Antonio",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Portuguese (Brazil)",
+    "language_code": "pt-BR",
+    "name": "pt-BR-FranciscaNeural",
+    "display_name": "Francisca",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Portuguese (Brazil)",
+    "language_code": "pt-BR",
+    "name": "pt-BR-ThalitaMultilingualNeural",
+    "display_name": "ThalitaMultilingual",
+    "type": "Multilingual Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Portuguese (Portugal)",
+    "language_code": "pt-PT",
+    "name": "pt-PT-DuarteNeural",
+    "display_name": "Duarte",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Portuguese (Portugal)",
+    "language_code": "pt-PT",
+    "name": "pt-PT-RaquelNeural",
+    "display_name": "Raquel",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Romanian (Romania)",
+    "language_code": "ro-RO",
+    "name": "ro-RO-AlinaNeural",
+    "display_name": "Alina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Romanian (Romania)",
+    "language_code": "ro-RO",
+    "name": "ro-RO-EmilNeural",
+    "display_name": "Emil",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Russian (Russia)",
+    "language_code": "ru-RU",
+    "name": "ru-RU-DmitryNeural",
+    "display_name": "Dmitry",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Russian (Russia)",
+    "language_code": "ru-RU",
+    "name": "ru-RU-SvetlanaNeural",
+    "display_name": "Svetlana",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Serbian (Cyrillic, Serbia)",
+    "language_code": "sr-RS",
+    "name": "sr-RS-NicholasNeural",
+    "display_name": "Nicholas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Serbian (Cyrillic, Serbia)",
+    "language_code": "sr-RS",
+    "name": "sr-RS-SophieNeural",
+    "display_name": "Sophie",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Sinhala (Sri Lanka)",
+    "language_code": "si-LK",
+    "name": "si-LK-SameeraNeural",
+    "display_name": "Sameera",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Sinhala (Sri Lanka)",
+    "language_code": "si-LK",
+    "name": "si-LK-ThiliniNeural",
+    "display_name": "Thilini",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Slovak (Slovakia)",
+    "language_code": "sk-SK",
+    "name": "sk-SK-LukasNeural",
+    "display_name": "Lukas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Slovak (Slovakia)",
+    "language_code": "sk-SK",
+    "name": "sk-SK-ViktoriaNeural",
+    "display_name": "Viktoria",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Slovenian (Slovenia)",
+    "language_code": "sl-SI",
+    "name": "sl-SI-PetraNeural",
+    "display_name": "Petra",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Slovenian (Slovenia)",
+    "language_code": "sl-SI",
+    "name": "sl-SI-RokNeural",
+    "display_name": "Rok",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Somali (Somalia)",
+    "language_code": "so-SO",
+    "name": "so-SO-MuuseNeural",
+    "display_name": "Muuse",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Somali (Somalia)",
+    "language_code": "so-SO",
+    "name": "so-SO-UbaxNeural",
+    "display_name": "Ubax",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Argentina)",
+    "language_code": "es-AR",
+    "name": "es-AR-ElenaNeural",
+    "display_name": "Elena",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Argentina)",
+    "language_code": "es-AR",
+    "name": "es-AR-TomasNeural",
+    "display_name": "Tomas",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Bolivia)",
+    "language_code": "es-BO",
+    "name": "es-BO-MarceloNeural",
+    "display_name": "Marcelo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Bolivia)",
+    "language_code": "es-BO",
+    "name": "es-BO-SofiaNeural",
+    "display_name": "Sofia",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Chile)",
+    "language_code": "es-CL",
+    "name": "es-CL-CatalinaNeural",
+    "display_name": "Catalina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Chile)",
+    "language_code": "es-CL",
+    "name": "es-CL-LorenzoNeural",
+    "display_name": "Lorenzo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Colombia)",
+    "language_code": "es-CO",
+    "name": "es-CO-GonzaloNeural",
+    "display_name": "Gonzalo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Colombia)",
+    "language_code": "es-CO",
+    "name": "es-CO-SalomeNeural",
+    "display_name": "Salome",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Costa Rica)",
+    "language_code": "es-CR",
+    "name": "es-CR-JuanNeural",
+    "display_name": "Juan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Costa Rica)",
+    "language_code": "es-CR",
+    "name": "es-CR-MariaNeural",
+    "display_name": "Maria",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Cuba)",
+    "language_code": "es-CU",
+    "name": "es-CU-BelkysNeural",
+    "display_name": "Belkys",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Cuba)",
+    "language_code": "es-CU",
+    "name": "es-CU-ManuelNeural",
+    "display_name": "Manuel",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Dominican Republic)",
+    "language_code": "es-DO",
+    "name": "es-DO-EmilioNeural",
+    "display_name": "Emilio",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Dominican Republic)",
+    "language_code": "es-DO",
+    "name": "es-DO-RamonaNeural",
+    "display_name": "Ramona",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Ecuador)",
+    "language_code": "es-EC",
+    "name": "es-EC-AndreaNeural",
+    "display_name": "Andrea",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Ecuador)",
+    "language_code": "es-EC",
+    "name": "es-EC-LuisNeural",
+    "display_name": "Luis",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (El Salvador)",
+    "language_code": "es-SV",
+    "name": "es-SV-LorenaNeural",
+    "display_name": "Lorena",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (El Salvador)",
+    "language_code": "es-SV",
+    "name": "es-SV-RodrigoNeural",
+    "display_name": "Rodrigo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Equatorial Guinea)",
+    "language_code": "es-GQ",
+    "name": "es-GQ-JavierNeural",
+    "display_name": "Javier",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Equatorial Guinea)",
+    "language_code": "es-GQ",
+    "name": "es-GQ-TeresaNeural",
+    "display_name": "Teresa",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Guatemala)",
+    "language_code": "es-GT",
+    "name": "es-GT-AndresNeural",
+    "display_name": "Andres",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Guatemala)",
+    "language_code": "es-GT",
+    "name": "es-GT-MartaNeural",
+    "display_name": "Marta",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Honduras)",
+    "language_code": "es-HN",
+    "name": "es-HN-CarlosNeural",
+    "display_name": "Carlos",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Honduras)",
+    "language_code": "es-HN",
+    "name": "es-HN-KarlaNeural",
+    "display_name": "Karla",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Mexico)",
+    "language_code": "es-MX",
+    "name": "es-MX-DaliaNeural",
+    "display_name": "Dalia",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Mexico)",
+    "language_code": "es-MX",
+    "name": "es-MX-JorgeNeural",
+    "display_name": "Jorge",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Nicaragua)",
+    "language_code": "es-NI",
+    "name": "es-NI-FedericoNeural",
+    "display_name": "Federico",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Nicaragua)",
+    "language_code": "es-NI",
+    "name": "es-NI-YolandaNeural",
+    "display_name": "Yolanda",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Panama)",
+    "language_code": "es-PA",
+    "name": "es-PA-MargaritaNeural",
+    "display_name": "Margarita",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Panama)",
+    "language_code": "es-PA",
+    "name": "es-PA-RobertoNeural",
+    "display_name": "Roberto",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Paraguay)",
+    "language_code": "es-PY",
+    "name": "es-PY-MarioNeural",
+    "display_name": "Mario",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Paraguay)",
+    "language_code": "es-PY",
+    "name": "es-PY-TaniaNeural",
+    "display_name": "Tania",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Peru)",
+    "language_code": "es-PE",
+    "name": "es-PE-AlexNeural",
+    "display_name": "Alex",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Peru)",
+    "language_code": "es-PE",
+    "name": "es-PE-CamilaNeural",
+    "display_name": "Camila",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Puerto Rico)",
+    "language_code": "es-PR",
+    "name": "es-PR-KarinaNeural",
+    "display_name": "Karina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Puerto Rico)",
+    "language_code": "es-PR",
+    "name": "es-PR-VictorNeural",
+    "display_name": "Victor",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Spain)",
+    "language_code": "es-ES",
+    "name": "es-ES-AlvaroNeural",
+    "display_name": "Alvaro",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Spain)",
+    "language_code": "es-ES",
+    "name": "es-ES-ElviraNeural",
+    "display_name": "Elvira",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Spain)",
+    "language_code": "es-ES",
+    "name": "es-ES-XimenaNeural",
+    "display_name": "Ximena",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (United States)",
+    "language_code": "es-US",
+    "name": "es-US-AlonsoNeural",
+    "display_name": "Alonso",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (United States)",
+    "language_code": "es-US",
+    "name": "es-US-PalomaNeural",
+    "display_name": "Paloma",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Uruguay)",
+    "language_code": "es-UY",
+    "name": "es-UY-MateoNeural",
+    "display_name": "Mateo",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Spanish (Uruguay)",
+    "language_code": "es-UY",
+    "name": "es-UY-ValentinaNeural",
+    "display_name": "Valentina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Venezuela)",
+    "language_code": "es-VE",
+    "name": "es-VE-PaolaNeural",
+    "display_name": "Paola",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Spanish (Venezuela)",
+    "language_code": "es-VE",
+    "name": "es-VE-SebastianNeural",
+    "display_name": "Sebastian",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Sundanese (Indonesia)",
+    "language_code": "su-ID",
+    "name": "su-ID-JajangNeural",
+    "display_name": "Jajang",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Sundanese (Indonesia)",
+    "language_code": "su-ID",
+    "name": "su-ID-TutiNeural",
+    "display_name": "Tuti",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Swahili (Kenya)",
+    "language_code": "sw-KE",
+    "name": "sw-KE-RafikiNeural",
+    "display_name": "Rafiki",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Swahili (Kenya)",
+    "language_code": "sw-KE",
+    "name": "sw-KE-ZuriNeural",
+    "display_name": "Zuri",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Swahili (Tanzania)",
+    "language_code": "sw-TZ",
+    "name": "sw-TZ-DaudiNeural",
+    "display_name": "Daudi",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Swahili (Tanzania)",
+    "language_code": "sw-TZ",
+    "name": "sw-TZ-RehemaNeural",
+    "display_name": "Rehema",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Swedish (Sweden)",
+    "language_code": "sv-SE",
+    "name": "sv-SE-MattiasNeural",
+    "display_name": "Mattias",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Swedish (Sweden)",
+    "language_code": "sv-SE",
+    "name": "sv-SE-SofieNeural",
+    "display_name": "Sofie",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Tamil (India)",
+    "language_code": "ta-IN",
+    "name": "ta-IN-PallaviNeural",
+    "display_name": "Pallavi",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Tamil (India)",
+    "language_code": "ta-IN",
+    "name": "ta-IN-ValluvarNeural",
+    "display_name": "Valluvar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Tamil (Malaysia)",
+    "language_code": "ta-MY",
+    "name": "ta-MY-KaniNeural",
+    "display_name": "Kani",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Tamil (Malaysia)",
+    "language_code": "ta-MY",
+    "name": "ta-MY-SuryaNeural",
+    "display_name": "Surya",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Tamil (Singapore)",
+    "language_code": "ta-SG",
+    "name": "ta-SG-AnbuNeural",
+    "display_name": "Anbu",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Tamil (Singapore)",
+    "language_code": "ta-SG",
+    "name": "ta-SG-VenbaNeural",
+    "display_name": "Venba",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Tamil (Sri Lanka)",
+    "language_code": "ta-LK",
+    "name": "ta-LK-KumarNeural",
+    "display_name": "Kumar",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Tamil (Sri Lanka)",
+    "language_code": "ta-LK",
+    "name": "ta-LK-SaranyaNeural",
+    "display_name": "Saranya",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Telugu (India)",
+    "language_code": "te-IN",
+    "name": "te-IN-MohanNeural",
+    "display_name": "Mohan",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Telugu (India)",
+    "language_code": "te-IN",
+    "name": "te-IN-ShrutiNeural",
+    "display_name": "Shruti",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Thai (Thailand)",
+    "language_code": "th-TH",
+    "name": "th-TH-NiwatNeural",
+    "display_name": "Niwat",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Thai (Thailand)",
+    "language_code": "th-TH",
+    "name": "th-TH-PremwadeeNeural",
+    "display_name": "Premwadee",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Turkish (Türkiye)",
+    "language_code": "tr-TR",
+    "name": "tr-TR-AhmetNeural",
+    "display_name": "Ahmet",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Turkish (Türkiye)",
+    "language_code": "tr-TR",
+    "name": "tr-TR-EmelNeural",
+    "display_name": "Emel",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Ukrainian (Ukraine)",
+    "language_code": "uk-UA",
+    "name": "uk-UA-OstapNeural",
+    "display_name": "Ostap",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Ukrainian (Ukraine)",
+    "language_code": "uk-UA",
+    "name": "uk-UA-PolinaNeural",
+    "display_name": "Polina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Urdu (India)",
+    "language_code": "ur-IN",
+    "name": "ur-IN-GulNeural",
+    "display_name": "Gul",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Urdu (India)",
+    "language_code": "ur-IN",
+    "name": "ur-IN-SalmanNeural",
+    "display_name": "Salman",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Urdu (Pakistan)",
+    "language_code": "ur-PK",
+    "name": "ur-PK-AsadNeural",
+    "display_name": "Asad",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Urdu (Pakistan)",
+    "language_code": "ur-PK",
+    "name": "ur-PK-UzmaNeural",
+    "display_name": "Uzma",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Uzbek (Latin, Uzbekistan)",
+    "language_code": "uz-UZ",
+    "name": "uz-UZ-MadinaNeural",
+    "display_name": "Madina",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Uzbek (Latin, Uzbekistan)",
+    "language_code": "uz-UZ",
+    "name": "uz-UZ-SardorNeural",
+    "display_name": "Sardor",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Welsh (United Kingdom)",
+    "language_code": "cy-GB",
+    "name": "cy-GB-AledNeural",
+    "display_name": "Aled",
+    "type": "Neural",
+    "gender": "MALE"
+  },
+  {
+    "language": "Welsh (United Kingdom)",
+    "language_code": "cy-GB",
+    "name": "cy-GB-NiaNeural",
+    "display_name": "Nia",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Zulu (South Africa)",
+    "language_code": "zu-ZA",
+    "name": "zu-ZA-ThandoNeural",
+    "display_name": "Thando",
+    "type": "Neural",
+    "gender": "FEMALE"
+  },
+  {
+    "language": "Zulu (South Africa)",
+    "language_code": "zu-ZA",
+    "name": "zu-ZA-ThembaNeural",
+    "display_name": "Themba",
+    "type": "Neural",
+    "gender": "MALE"
+  }
+]

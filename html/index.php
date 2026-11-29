@@ -73,12 +73,35 @@ include 'html_head.php';
     #tableContainer:not(:empty) {
       width: 100%;
       max-width: 100%;
+      max-height: 600px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
       margin-top: 12px;
       padding: 16px;
       border: 1px solid rgba(13, 110, 253, 0.28);
       border-radius: 12px;
       background: rgba(248, 249, 250, 0.82);
       box-shadow: 0 2px 10px rgba(33, 37, 41, 0.06);
+    }
+
+    #tableContainer::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #tableContainer::-webkit-scrollbar-track {
+      background: rgba(13, 110, 253, 0.06);
+      border-radius: 8px;
+    }
+
+    #tableContainer::-webkit-scrollbar-thumb {
+      background: rgba(13, 110, 253, 0.35);
+      border-radius: 8px;
+    }
+
+    #tableContainer::-webkit-scrollbar-thumb:hover {
+      background: rgba(13, 110, 253, 0.58);
     }
 
     .playlist-control-panel {
@@ -3800,6 +3823,10 @@ function update_index_data(data){
         '</tbody>' +
         '</table>';
       tableContainer.innerHTML = tableHTML;
+      tableContainer.style.height = 'auto';
+      tableContainer.style.maxHeight = '600px';
+      tableContainer.style.overflowY = 'auto';
+      tableContainer.scrollTop = 0;
       var table = document.getElementById('playlistTable');
       var tableBody = document.getElementById('playlistTableBody');
       var xhr = vbotCreateXhr();

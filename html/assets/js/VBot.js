@@ -316,6 +316,7 @@ function processZingMP3Data(data_media_ZingMP3) {
             fileInfo += '</div></div>';
             fileListDiv.innerHTML += fileInfo;
         });
+        adjustContainerStyle_tableContainer();
     }
 }
 
@@ -354,6 +355,7 @@ function processNhacCuaTuiData(data_media_NhacCuaTui) {
             fileInfo += '</div></div>';
             fileListDiv.innerHTML += fileInfo;
         });
+        adjustContainerStyle_tableContainer();
     }
 }
 
@@ -397,6 +399,7 @@ function processYoutubeData(data_media_Youtube) {
         fileInfo += '</div></div>';
         fileListDiv.innerHTML += fileInfo;
     });
+    adjustContainerStyle_tableContainer();
 }
 
 //Xử lý dữ liệu tìm kiếm PodCast
@@ -435,6 +438,7 @@ function processPodCastData(data_media_PodCast) {
         fileInfo += '</div></div>';
         fileListDiv.innerHTML += fileInfo;
     });
+    adjustContainerStyle_tableContainer();
 }
 
 //Hàm xử lý dữ liệu tìm kiếm nhạc Local
@@ -826,14 +830,9 @@ updateMicIcon();
 function adjustContainerStyle_tableContainer() {
     var container = document.getElementById('tableContainer');
     if (container) {
-        var contentHeight = container.scrollHeight;
-        if (contentHeight > 600) {
-            container.style.height = '600px';
-            container.style.overflowY = 'auto';
-        } else {
-            container.style.height = 'auto';
-            container.style.overflowY = 'hidden';
-        }
+        container.style.height = 'auto';
+        container.style.maxHeight = '600px';
+        container.style.overflowY = 'auto';
     }
 }
 

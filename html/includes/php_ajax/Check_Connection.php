@@ -1005,6 +1005,48 @@ if (isset($_GET['get_ggcloud_voice_name'])) {
     vbotApiJsonResponse($voiceData);
 }
 
+//Lấy danh sách giọng đọc của Microsoft Edge TTS
+if (isset($_GET['get_edge_voice_name'])) {
+    $voiceScript = rtrim((string)$Config['web_interface']['path'], '/\\') . '/includes/php_ajax/Get_Voice_Name_Edge.py';
+    $CMD = 'python3 ' . escapeshellarg($voiceScript);
+    $connection = ssh2_connect($ssh_host, $ssh_port);
+    if (!$connection) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Không thể kết nối SSH'
+        ], 502);
+    }
+    if (!ssh2_auth_password($connection, $ssh_user, $ssh_password)) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Xác thực SSH thất bại'
+        ], 401);
+    }
+    $stream = ssh2_exec($connection, $CMD);
+    stream_set_blocking($stream, true);
+    $output = stream_get_contents(
+        ssh2_fetch_stream($stream, SSH2_STREAM_STDIO)
+    );
+    $voiceData = json_decode(trim($output), true);
+    if (!is_array($voiceData)) {
+        error_log('Edge TTS voice script returned invalid JSON: '.substr(trim($output), 0, 2000));
+        vbotApiJsonResponse(['success' => false, 'message' => 'Danh sách giọng Microsoft Edge không hợp lệ'], 502);
+    }
+    if (!empty($voiceData['success'])) {
+        $edgeJsonFile = rtrim((string)$Config['web_interface']['path'], '/\\') . '/includes/other_data/list_voices_tts_edge.json';
+        if (!is_file($edgeJsonFile)) {
+            $edgeJsonFile = __DIR__ . '/../other_data/list_voices_tts_edge.json';
+        }
+        if (is_file($edgeJsonFile)) {
+            $freshEdgeVoices = json_decode((string)file_get_contents($edgeJsonFile), true);
+            if (is_array($freshEdgeVoices)) {
+                $voiceData['voices'] = $freshEdgeVoices;
+            }
+        }
+    }
+    vbotApiJsonResponse($voiceData);
+}
+
 //Lấy danh sách model trợ lý Google Gemini. API key chỉ nhận qua POST để
 //không xuất hiện trong URL, lịch sử trình duyệt hoặc access log của WebUI.
 if (isset($_POST['get_model_gemini'])) {
