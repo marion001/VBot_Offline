@@ -561,6 +561,7 @@ let latest = {
   zaloAssistant: false, difyAi: false, devAssistant: false, processing: false,
 };
 let lastError = "";
+const activeErrorSignatures = new Set();
 let sseConnected = null;
 let remoteStateLatch = null;
 const REMOTE_STATE_LATCH_MS = 4000;
@@ -572,9 +573,32 @@ function mediaValue(state, target = false) {
   return type.STOP;
 }
 
+function isVbotConnectionError(error) {
+  if (!error) return false;
+  const code = String(error.code || (error.cause && error.cause.code) || "").toUpperCase();
+  if (["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "EPIPE"].includes(code)) {
+    return true;
+  }
+  const msg = String(error.message || "").toLowerCase();
+  return (
+    msg.includes("econnrefused")
+    || msg.includes("fetch failed")
+    || msg.includes("socket hang up")
+    || msg.includes("connect timeout")
+  );
+}
+
 function logError(context, error) {
-  const signature = `${context}:${error.message}`;
-  if (signature !== lastError) console.error(`[VBot_HomeKit_Node] ${context}:`, error.message);
+  const errMsg = (error && error.message) ? String(error.message) : String(error || "Unknown error");
+  // Gộp chung các lỗi mất kết nối (ECONNREFUSED từ SSE và 'fetch failed' từ REST poll) thành 1 chữ ký duy nhất
+  // để tránh 2 luồng luân phiên đổi signature gây spam Vbot_error.log liên tục khi VBot chưa chạy.
+  const offlineConn = isVbotConnectionError(error);
+  const signature = offlineConn ? `${context}:vbot_api_unreachable` : `${context}:${errMsg}`;
+  if (signature !== lastError && !activeErrorSignatures.has(signature)) {
+    activeErrorSignatures.add(signature);
+    if (activeErrorSignatures.size > 32) activeErrorSignatures.clear();
+    console.error(`[VBot_HomeKit_Node] ${context}:`, offlineConn ? `${errMsg} (tạm ẩn log lặp lại cho tới khi VBot API hoạt động trở lại)` : errMsg);
+  }
   lastError = signature;
 }
 
@@ -841,16 +865,23 @@ client.on("multiroomState", snapshot => {
     );
   }
 });
-client.on("online", online => onlineSensor.updateCharacteristic(
-  Characteristic.OccupancyDetected,
-  online ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
-));
+client.on("online", online => {
+  if (online) {
+    lastError = "";
+    activeErrorSignatures.clear();
+  }
+  onlineSensor.updateCharacteristic(
+    Characteristic.OccupancyDetected,
+    online ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
+  );
+});
 client.on("clientError", error => logError("Yêu cầu VBot API chưa hoàn tất", error));
 client.on("sse", connected => {
   if (connected === sseConnected) return;
   sseConnected = connected;
   if (connected) {
     lastError = "";
+    activeErrorSignatures.clear();
     console.log("[VBot_HomeKit_Node] Đã kết nối luồng trạng thái SSE của chương trình VBot");
   } else console.warn("[VBot_HomeKit_Node] Mất kết nối SSE, sẽ tự kết nối lại");
 });
