@@ -2,23 +2,23 @@
 	"radio": [
 		{
 			"name": "VOV 1",
-			"link": "https://stream.vovmedia.vn/vov-1"
+			"link": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV 2",
-			"link": "https://stream.vovmedia.vn/vov-2"
+			"link": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV 3",
-			"link": "https://stream.vovmedia.vn/vov-3"
+			"link": "https://str.vov.gov.vn/vovlive/vov3.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV 5",
-			"link": "https://stream.vovmedia.vn/vov5"
+			"link": "https://str.vov.gov.vn/vovlive/vov5.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV Giao Thông Hà Nội",
-			"link": "https://stream.vovmedia.vn/vovgt-hn"
+			"link": "https://str.vov.gov.vn/vovlive/vovGTHN.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV 247",
@@ -26,7 +26,7 @@
 		},
 		{
 			"name": "VOV MeKong",
-			"link": "https://stream.vovmedia.vn/vovmekong"
+			"link": "https://str.vov.gov.vn/vovlive/vovgtMeKong.sdp_aac/chunklist_w1338501805.m3u8"
 		},
 		{
 			"name": "VOV Miền Trung",
@@ -42,7 +42,7 @@
 		},
 		{
 			"name": "VOV Tây Nguyên",
-			"link": "https://stream.vovmedia.vn/vov4tn"
+			"link": "https://str.vov.gov.vn/vovlive/vov4.TayNguyen.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV Đồng Bằng Sông Cửu Long",
@@ -50,7 +50,7 @@
 		},
 		{
 			"name": "VOV Giao Thông Hồ Chí Minh",
-			"link": "https://stream.vovmedia.vn/vovgt-hcm"
+			"link": "https://str.vov.gov.vn/vovlive/vovGTHCM.sdp_aac/playlist.m3u8"
 		},
 		{
 			"name": "VOV Dyên Hải",
