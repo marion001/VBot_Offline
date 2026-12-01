@@ -25,8 +25,8 @@ function vbotSpeakerLocationSwitch(array $config): void {
     $help='Khi bật, câu gọi chỉ nêu loại thiết bị sẽ dùng phòng đặt loa đã cấu hình. Ví dụ loa đặt ở <strong>Phòng ngủ</strong>: nói <strong>“bật đèn”</strong>, <strong>“tắt đèn”</strong> hoặc <strong>“bật quạt”</strong> để tìm thiết bị tương ứng trong phòng ngủ. Nếu có một thiết bị phù hợp, VBot thực hiện ngay; nếu có nhiều thiết bị, VBot hỏi lại để bạn nói tên cụ thể hoặc hủy trong phiên hiện tại.<br><br>'
       .'Nếu nói rõ phòng khác, như <strong>“bật đèn phòng khách”</strong>, hoặc nhập Entity ID, VBot ưu tiên đích được chỉ rõ. Câu gọi có tên thiết bị cụ thể, như <strong>“bật đèn bàn”</strong>, vẫn tìm theo tên thiết bị. Cần gán thiết bị vào Area tương ứng trong Home Assistant; nếu không xác định được phòng hoặc thiết bị hợp lệ, VBot không tự chọn thiết bị ở phòng khác. Khi tắt, VBot tìm kiếm theo cách thông thường. Lưu và khởi động lại VBot sau khi thay đổi.';
     $helpArgument=htmlspecialchars(json_encode($help,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT),ENT_QUOTES,'UTF-8');
-    echo '<div class="row mb-3 align-items-center"><label class="col-sm-3 col-form-label" for="speaker_location_active">Sử dụng phòng đặt loa: <i class="bi bi-question-circle-fill" role="button" tabindex="0" title="Hướng dẫn sử dụng phòng đặt loa" onclick="event.preventDefault();show_message('.$helpArgument.')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"></i></label>
-      <div class="col-sm-9"><div class="form-check form-switch"><input class="form-check-input border-success" type="checkbox" name="speaker_location_active" id="speaker_location_active" '.$checked.'><label class="form-check-label" for="speaker_location_active">Ưu tiên thiết bị Home Assistant trong phòng đặt loa</label></div></div></div>';
+    echo '<div class="row mb-3 align-items-center"><label class="col-sm-3 col-form-label">Sử dụng phòng đặt loa: <i class="bi bi-question-circle-fill" role="button" tabindex="0" title="Hướng dẫn sử dụng phòng đặt loa" onclick="event.preventDefault();show_message('.$helpArgument.')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"></i></label>
+      <div class="col-sm-9"><div class="form-check form-switch"><input class="form-check-input border-success" type="checkbox" name="speaker_location_active" id="speaker_location_active" '.$checked.'><label class="form-check-label">Ưu tiên thiết bị Home Assistant trong phòng đặt loa</label></div></div></div>';
 }
 function vbotSpeakerLocationFields(array $config, bool $showSwitch=true): void {
     $location=$config['speaker_location']??[];
@@ -734,6 +734,9 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['home_assistant']['long_token'] = $_POST['hass_long_token'];
   $Config['home_assistant']['active'] = isset($_POST['hass_active']) ? true : false;
   $Config['home_assistant']['auto_refresh_on_startup'] = isset($_POST['hass_auto_refresh_on_startup']);
+  $Config['home_assistant']['realtime_state_ws'] = isset($_POST['hass_realtime_state_ws']);
+  $hassWsUrlMode = trim((string)($_POST['hass_realtime_state_ws_url_mode'] ?? 'auto'));
+  $Config['home_assistant']['realtime_state_ws_url_mode'] = in_array($hassWsUrlMode, ['auto', 'internal', 'external'], true) ? $hassWsUrlMode : 'auto';
   $Config['home_assistant']['custom_commands']['active'] = isset($_POST['hass_custom_commands_active']) ? true : false;
   $Config['home_assistant']['custom_commands']['minimum_threshold'] = floatval($_POST['hass_custom_commands_threshold']);
 
@@ -4239,6 +4242,22 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                         <button type="button" class="btn btn-outline-primary btn-sm" onclick="readJSON_file_path(<?php echo htmlspecialchars(json_encode($VBot_Offline.'resource/hass/Home_Assistant.json', JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8'); ?>)"><i class="bi bi-eye"></i> Xem D&#7919; Li&#7879;u Json</button>
                       </div>
                       <div id="hass-refresh-states-status" class="small mt-2" role="status"></div>
+                    </div>
+                  </div>
+                  <div class="row mb-3">
+                    <label class="col-sm-3 col-form-label">Đồng Bộ Thời Gian Thực (HomeAssistant Socket) <i class="bi bi-question-circle-fill" onclick="show_message('<b>Đồng Bộ Thời Gian Thực (Home Assistant WS):</b><br/>- Khi <b>BẬT</b>: VBot giữ 1 kết nối WebSocket nền tới Home Assistant để nhận trạng thái thiết bị (<i>state_changed</i>), danh sách phòng/Area, alias theo thời gian thực và ưu tiên gửi lệnh điều khiển (<i>call_service</i>) trực tiếp qua socket đang mở (0 lượt HTTP GET, phản hồi gần như tức thì).<br/>- Khi socket bị mất kết nối hoặc lỗi: VBot tự động chuyển dự phòng sang HTTP để điều khiển không bị gián đoạn và tự kết nối lại nền.<br/>- Khi <b>TẮT</b>: VBot không giữ socket nền, quay về dùng HTTP truyền thống (cache 4 giây) và tự mở WS riêng lấy Area mỗi 5 phút.<br/><br/><b>Chế độ URL kết nối Home Assistant WS:</b><br/>- <b>Tự Động</b>: Ưu tiên <i>URL nội bộ</i>, nếu lỗi chuyển sang <i>URL bên ngoài</i>, nếu tiếp tục lỗi sẽ lặp lại.<br/>- <b>Chỉ Kết Nối URL Nội Bộ Local</b>: Chỉ dùng <i>internal_url</i>.<br/>- <b>Chỉ Kết Nối URL Bên Ngoài</b>: Chỉ dùng <i>external_url</i>.<br/><br/><i>Lưu ý: Cần khởi động lại VBot sau khi lưu cấu hình để áp dụng.</i>')"></i> :</label>
+                    <div class="col-sm-9">
+                      <div class="form-check form-switch mb-2">
+                        <input class="form-check-input border-success" type="checkbox" name="hass_realtime_state_ws" id="hass_realtime_state_ws" <?php echo ($Config['home_assistant']['realtime_state_ws'] ?? true) !== false ? 'checked' : ''; ?>>
+                      </div>
+                      <?php $hassWsMode = (string)($Config['home_assistant']['realtime_state_ws_url_mode'] ?? 'auto'); ?>
+                      <label class="form-label small fw-bold mb-1" for="hass_realtime_state_ws_url_mode">Cơ Chế URL kết nối</label>
+                      <select class="form-select border-success" name="hass_realtime_state_ws_url_mode" id="hass_realtime_state_ws_url_mode">
+                        <option value="auto" <?php echo $hassWsMode === 'auto' ? 'selected' : ''; ?>>Tự Động</option>
+                        <option value="internal" <?php echo $hassWsMode === 'internal' ? 'selected' : ''; ?>>Chỉ Dùng Kết Nối URL Nội Bộ Local</option>
+                        <option value="external" <?php echo $hassWsMode === 'external' ? 'selected' : ''; ?>>Chỉ Dùng Kết Nối URL Bên Ngoài</option>
+                      </select>
+                      <a class="btn btn-outline-success btn-sm mt-2" href="HASS_WS_Monitor.php"><i class="bi bi-activity"></i> Mở trang theo dõi HomeAssistant Socket & độ trễ</a>
                     </div>
                   </div>
                   <?php

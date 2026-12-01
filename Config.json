@@ -393,7 +393,9 @@
             "active": false,
             "minimum_threshold": 0.9,
             "custom_command_file": "resource/hass/Home_Assistant_Custom.json"
-        }
+        },
+        "realtime_state_ws": true,
+        "realtime_state_ws_url_mode": "auto"
     },
     "local_tuya": {
         "active": false,

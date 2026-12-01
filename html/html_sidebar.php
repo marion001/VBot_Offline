@@ -56,6 +56,11 @@
             <i class="bi bi-circle"></i><span>Home Assistant Customize Command</span>
           </a>
         </li>
+        <li title="Theo dõi trạng thái kết nối Home Assistant WebSocket và độ trễ lệnh điều khiển" onclick="loading('show')">
+          <a href="HASS_WS_Monitor.php">
+            <i class="bi bi-circle"></i><span>Theo dõi HomeAssistant Socket</span>
+          </a>
+        </li>
 
 
 <li class="nav-item" onclick="loading('show')" title="Gọi điện giữa các loa VBot trong LAN">

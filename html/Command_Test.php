@@ -14,16 +14,17 @@ if (!empty($Config['contact_info']['user_login']['active']) &&
 if ($isAnalysisPost) {
     vbotApiVerifyCsrf();
     $refresh = ($_POST['action'] ?? '') === 'refresh_hass';
+    $wsDiag = ($_POST['action'] ?? '') === 'hass_ws_diagnostics';
     $reset = ($_POST['action'] ?? '') === 'reset_dialogue';
     $text = $_POST['text'] ?? '';
-    if (!$refresh && (!is_string($text) || (!$reset && trim($text) === '') || strlen($text) > 8192)) {
+    if (!$refresh && !$wsDiag && (!is_string($text) || (!$reset && trim($text) === '') || strlen($text) > 8192)) {
         vbotApiJsonResponse(['success'=>false, 'message'=>'Nhập câu lệnh từ 1 đến 2048 ký tự.'], 400);
     }
     $lookup = ($_POST['lookup_devices'] ?? '0') === '1';
     $execute = ($_POST['execute'] ?? '0') === '1';
     if ($execute && $lookup) vbotApiJsonResponse(['success'=>false, 'message'=>'Chỉ chọn một chế độ đọc thiết bị hoặc thực thi.'], 400);
     $analysisPayload = ['text'=>$text, 'lookup_devices'=>$lookup, 'execute'=>$execute];
-    if (!$refresh) {
+    if (!$refresh && !$wsDiag) {
         $tabId = $_POST['tab_id'] ?? '';
         if (!is_string($tabId) || !preg_match('/^[a-f0-9]{32}$/D', $tabId)) {
             vbotApiJsonResponse(['success'=>false, 'message'=>'Phiên kiểm tra không hợp lệ; hãy tải lại trang.'], 400);
@@ -33,13 +34,14 @@ if ($isAnalysisPost) {
         $analysisPayload['operation'] = $reset ? 'reset' : 'analyze';
     }
     // The endpoint is fixed to the local VBot; neither URL nor API key comes from the browser.
-    $url = 'http://127.0.0.1:'.intval($Port_API).($refresh ? '/home-assistant/refresh' : '/commands/analyze');
+    $apiPath = $wsDiag ? '/home-assistant/ws-diagnostics' : ($refresh ? '/home-assistant/refresh' : '/commands/analyze');
+    $url = 'http://127.0.0.1:'.intval($Port_API).$apiPath;
     $curl = curl_init($url);
     curl_setopt_array($curl, [
         CURLOPT_POST=>true, CURLOPT_RETURNTRANSFER=>true,
-        CURLOPT_CONNECTTIMEOUT=>3, CURLOPT_TIMEOUT=>$execute ? 120 : 45,
+        CURLOPT_CONNECTTIMEOUT=>3, CURLOPT_TIMEOUT=>$wsDiag ? 10 : ($execute ? 120 : 45),
         CURLOPT_HTTPHEADER=>['Content-Type: application/json', 'VBot-API-Key: '.$API_AUTH_KEY],
-        CURLOPT_POSTFIELDS=>json_encode($refresh ? [] : $analysisPayload, JSON_UNESCAPED_UNICODE),
+        CURLOPT_POSTFIELDS=>json_encode(($refresh || $wsDiag) ? [] : $analysisPayload, JSON_UNESCAPED_UNICODE),
     ]);
     // Do not hold the PHP session lock while waiting for device lookup.
     session_write_close();
