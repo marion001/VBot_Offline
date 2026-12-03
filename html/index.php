@@ -1,4 +1,7 @@
 <?php
+if (PHP_SAPI !== 'cli' && !headers_sent() && extension_loaded('zlib') && !ini_get('zlib.output_compression') && ob_get_level() === 0) {
+    @ob_start('ob_gzhandler');
+}
 #Code By: Vũ Tuyển
 #Designed by: BootstrapMade
 #GitHub VBot: https://github.com/marion001/VBot_Offline.git
@@ -1399,7 +1402,7 @@ include 'html_head.php';
     function startMultiroomDiscoveryMonitor() {
       stopMultiroomDiscoveryMonitor();
       multiroomDiscoveryTimer = setInterval(function () {
-        if(document.getElementById('multiroomModal')?.classList.contains('show')) {
+        if(!document.hidden && document.getElementById('multiroomModal')?.classList.contains('show')) {
           multiroomRefresh(true, false, true);
         }
       }, 20000);

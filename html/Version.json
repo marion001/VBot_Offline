@@ -1,20 +1,20 @@
 {
     "version": "1.4.9",
     "projectName": "WebUI VBot Offline",
-    "description": "Ra mắt Hệ thống AI xử lý dữ liệu, trang quản lý Kho Tri Thức AI Cục Bộ (AI_Knowledge.php) với Knowledge Catalog, lập chỉ mục FTS5 & Vector từng tệp, xem trực tiếp bảng kb_chunks/kb_vectors, Search Playground kiểm thử truy vấn, nạp/cập nhật URL Website, AI tự phân loại & tóm tắt, sao lưu/khôi phục .tar.gz tự động xoay vòng 5 bản; nâng cấp Face.php cuộn phụ đề TTS dài mượt mà và nút điều khiển nguồn.",
-    "releaseDate": "02/12/2026",
+    "description": "Ra mắt 3 trang WebUI mới đồng bộ Light/Dark Mode và 100% AJAX không tải lại trang: Giám sát Home Assistant WebSocket Realtime (HASS_WS_Monitor.php), Điểm Giờ chẵn 00h–23h (Hourly_Chime.php) và Lịch Âm - Dương Việt Nam, Giờ Hoàng Đạo & Nhắc Rằm / Mùng 1 (Lunar_Calendar.php); bổ sung cấu hình Google Translate TTS (pip gTTS) trong Config.php và tối ưu tốc độ tải giao diện.",
+    "releaseDate": "03/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Cần cài bổ sung thư viện sau: [python3 -m pip install --user pypdf xlrd openpyxl] và có Trang Kho Tri Thức AI (AI_Knowledge.php): Quản lý 27 định dạng & ảnh, nạp/cập nhật từ URL Website, nút lập chỉ mục riêng từng tệp (có hỏi xác nhận tránh tốn quota Gemini), Modal xem trực tiếp bảng chỉ mục FTS5 (kb_chunks) & bảng vector (kb_vectors), ô Kiểm Thử Truy Vấn (Search Playground) cuộn mượt, AI tự phân loại & gắn tags, cảnh báo file trùng SHA-256, đếm lượt tra cứu, và Sao lưu/Khôi phục .tar.gz tại html/Backup_Upgrade/Backup_AI_Knowledge (tối đa 5 bản tự xóa bản cũ nhất, chmod 0777)."
+            "description": "Thêm trang Điểm Giờ (Hourly_Chime.php) với thao tác AJAX lưu cấu hình/tải lên/nghe thử/tải xuống/xóa nhạc chuông (lưu riêng tại Media/Bell_Sound/), hiển thị thời lượng âm thanh, chọn 24 khung giờ và phát thử ngay trên loa; thêm trang Lịch Âm - Dương (Lunar_Calendar.php) hiển thị ngày Âm - Dương, Can Chi, 24 Tiết khí, 6 khung Giờ Hoàng Đạo (đánh dấu khung hiện tại), 4 mốc Mùng 1 / Ngày Rằm sắp tới, chế độ tự đọc (Chỉ Dương / Chỉ Âm / Cả hai) và hẹn giờ nhắc riêng biệt; thêm trang Giám sát HASS WebSocket (HASS_WS_Monitor.php); bổ sung cấu hình Google Translate TTS (pip gTTS) & Ngôn ngữ Google TTS vào Config.php, Hourly_Chime.php và Lunar_Calendar.php."
         },
         {
             "type": "fix",
-            "description": "Khắc phục lỗi PHP proc_close trả mã -1 trên Linux, lỗi escapeshellarg làm mất dấu tên tệp tiếng Việt khi locale=C bằng truyền tham số Base64 UTF-8, lỗi cắt tên tệp tiếng Việt dài theo byte; sửa lỗi phụ đề TTS dài bị tràn khung trên Face.php."
+            "description": "Chuyển toàn bộ thông báo thao tác ở Hourly_Chime.php và Lunar_Calendar.php sang thông báo nổi showMessagePHP; chỉ cập nhật badge trạng thái sau khi AJAX lưu thành công; bổ sung session_write_close() và tăng cURL timeout tránh treo phiên khi phát thử âm thanh/TTS dài; hỗ trợ HTTP Range 206 khi nghe thử nhạc chuông."
         },
         {
             "type": "improvement",
-            "description": "Bố cục AI_Knowledge.php rộng toàn màn hình với icon loading đồng bộ mọi thao tác; thêm công tắc Tìm kiếm ngữ nghĩa Hybrid Vector trong Config.php kèm ghi chú cấu hình Gemini Key; Face.php hỗ trợ tự cuộn phụ đề TTS dài kiểu teleprompter, menu nguồn (Start/Stop/Restart/Reboot) và khóa thanh cảnh báo mất kết nối ở đáy màn hình."
+            "description": "Tối ưu tốc độ tải WebUI: bật nén Gzip cho index.php & Config.php, loại bỏ 4 lệnh shell_exec thừa trong Config.php, tạm dừng polling nền khi ẩn tab trình duyệt (document.hidden) và bổ sung cấu hình HASS WebSocket 3 chế độ (Tự động / Nội bộ / Ngoại mạng) trong Config.php."
         }
     ],
     "author": "Vũ Tuyển",

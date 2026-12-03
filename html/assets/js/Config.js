@@ -129,6 +129,7 @@ document.querySelectorAll('input[name="tts_select"]').forEach(radio => {
         const div_select_tts_default_html = document.getElementById('select_tts_default_html');
         const div_select_tts_edge_html = document.getElementById('select_tts_edge_html');
         const div_select_tts_edge_ssml_html = document.getElementById('select_tts_edge_ssml_html');
+        const div_select_tts_ggtranslate_html = document.getElementById('select_tts_ggtranslate_html');
         const div_select_tts_ggcloud_key = document.getElementById('select_tts_ggcloud_key');
         const div_select_tts_zalo_html = document.getElementById('select_tts_zalo_html');
         const div_select_tts_viettel_html = document.getElementById('select_tts_viettel_html');
@@ -176,6 +177,14 @@ document.querySelectorAll('input[name="tts_select"]').forEach(radio => {
                 document.getElementById("tts_dev_customize_active").checked = false;
             } else {
                 div_select_tts_edge_ssml_html.style.display = 'none';
+            }
+        }
+        if (div_select_tts_ggtranslate_html) {
+            if (document.getElementById('tts_ggtranslate') && document.getElementById('tts_ggtranslate').checked) {
+                div_select_tts_ggtranslate_html.style.display = 'block';
+                document.getElementById("tts_dev_customize_active").checked = false;
+            } else {
+                div_select_tts_ggtranslate_html.style.display = 'none';
             }
         }
         if (document.getElementById('tts_ggcloud_key').checked) {
@@ -667,16 +676,18 @@ function play_tts_sample_gcloud(id_html) {
 }
 
 //Cập nhật bảng mã màu vào thẻ input
-//Thiết lập giá trị ban đầu cho các thẻ input khi tải trang
-window.onload = function () {
+//Thiết lập giá trị ban đầu cho các thẻ input khi DOM sẵn sàng (không phải chờ toàn bộ tài nguyên trang)
+document.addEventListener('DOMContentLoaded', function () {
     setColorPickerValue('color_led_think', 'led_think');
     setColorPickerValue('color_led_mutex', 'led_mute');
-};
+});
 
 //Hàm thiết lập màu cho các thẻ colorPicker dựa trên giá trị colorCodeInput
 function setColorPickerValue(colorPickerId, colorCodeInputId) {
-    const initialColor = document.getElementById(colorCodeInputId).value;
-    document.getElementById(colorPickerId).value = '#' + initialColor;
+    const colorInputEl = document.getElementById(colorCodeInputId);
+    const colorPickerEl = document.getElementById(colorPickerId);
+    if (!colorInputEl || !colorPickerEl) return;
+    colorPickerEl.value = '#' + colorInputEl.value;
 }
 
 //Hàm cập nhật mã màu vào thẻ input

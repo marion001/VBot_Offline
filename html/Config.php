@@ -1,4 +1,7 @@
 <?php
+if (PHP_SAPI !== 'cli' && !headers_sent() && extension_loaded('zlib') && !ini_get('zlib.output_compression') && ob_get_level() === 0) {
+    @ob_start('ob_gzhandler');
+}
 require_once __DIR__.'/includes/AEC3Settings.php';
 $aec3ConfigError='';
 #Code By: Vũ Tuyển
@@ -885,6 +888,18 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   );
   $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['ssml_enabled'] = isset($_POST['tts_edge_ssml_enabled']) ? true : false;
   $Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['retry'] = isset($Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['retry']) ? max(1, intval($Config['smart_config']['smart_answer']['text_to_speak']['tts_edge_ssml']['retry'])) : 4;
+
+  #cập nhật giá trị trong tts tts_ggtranslate (Google Translate TTS Tiêu chuẩn)
+  if (!isset($Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate']) || !is_array($Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate'])) {
+    $Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate'] = [];
+  }
+  $postedGgTransLang = isset($_POST['tts_ggtranslate_language_code']) ? trim((string)$_POST['tts_ggtranslate_language_code']) : 'vi-VN';
+  if (!preg_match('/^[A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?$/', $postedGgTransLang)) {
+    $postedGgTransLang = 'vi-VN';
+  }
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate']['language_code'] = $postedGgTransLang;
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate']['slow'] = isset($_POST['tts_ggtranslate_slow']) ? true : false;
+  $Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate']['retry'] = isset($Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate']['retry']) ? max(1, intval($Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate']['retry'])) : 3;
 
   #Cập nhật giá trị trong Google Cloud Drive
   $Config['backup_upgrade']['google_cloud_drive']['active'] = isset($_POST['google_cloud_drive_active']) ? true : false;
@@ -2280,15 +2295,20 @@ include 'html_head.php';
                           <input type="text" class="form-control border-success" name="processing_pipeline_ai_vision_usb_device" id="processing_pipeline_ai_vision_usb_device" value="<?php echo htmlspecialchars($vbotPipelineAiVisionUsbDevice, ENT_QUOTES, 'UTF-8'); ?>" placeholder="/dev/video0">
                         </div>
                         <?php
-                          //Kiểm tra nhanh công cụ chụp ảnh USB/Pi Camera có sẵn trên hệ thống (chỉ đọc, không mở camera)
+                          //Kiểm tra nhanh công cụ chụp ảnh USB/Pi Camera có sẵn trên hệ thống (chỉ kiểm tra PATH bằng is_executable, 0 fork shell)
                           $visionToolStatus = [];
-                          $visionDisabledFns = array_map('trim', explode(',', (string)ini_get('disable_functions')));
-                          $visionCanShell = function_exists('shell_exec') && !in_array('shell_exec', $visionDisabledFns, true);
+                          $visionSearchDirs = array_values(array_unique(array_filter(array_merge(
+                            explode(PATH_SEPARATOR, (string)(getenv('PATH') ?: '')),
+                            ['/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin']
+                          ))));
                           foreach (['ffmpeg', 'fswebcam', 'rpicam-still', 'libcamera-still'] as $visionTool) {
                             $visionFound = false;
-                            if ($visionCanShell) {
-                              $visionOut = @shell_exec('command -v ' . escapeshellarg($visionTool) . ' 2>/dev/null');
-                              $visionFound = is_string($visionOut) && trim($visionOut) !== '';
+                            foreach ($visionSearchDirs as $vDir) {
+                              $candidateBin = rtrim($vDir, '/\\') . DIRECTORY_SEPARATOR . $visionTool;
+                              if (@is_file($candidateBin) && @is_executable($candidateBin)) {
+                                $visionFound = true;
+                                break;
+                              }
                             }
                             $visionToolStatus[$visionTool] = $visionFound;
                           }
@@ -3591,6 +3611,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
 						'tts_viettel'   => '<font color=green>Viettel</font>',
 						'tts_edge'   => '<font color=green>Edge</font>',
 						'tts_edge_ssml'   => '<font color=green>Edge SSML</font>',
+						'tts_ggtranslate' => '<font color=green>Google Translate TTS</font>',
 						'tts_ggcloud_key'   => '<font color=green>GCloud Key</font>',
 						'tts_dev_customize'   => '<font color=green>DEV Custom</font>',
 						'tts_zalo'      => '<font color=green>Zalo</font>'
@@ -3633,6 +3654,8 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                             $replace_text_tts = "Microsoft edge";
                           } else if ($GET_tts_select === "tts_edge_ssml") {
                             $replace_text_tts = "Microsoft Edge SSML";
+                          } else if ($GET_tts_select === "tts_ggtranslate") {
+                            $replace_text_tts = "Google Translate TTS (Tiêu chuẩn)";
                           } else if ($GET_tts_select === "tts_ggcloud_key") {
                             $replace_text_tts = "Google Cloud Key";
                           } else if ($GET_tts_select === "tts_dev_customize") {
@@ -3673,6 +3696,10 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                             'tts_edge_ssml' => [
                               'label' => 'TTS Microsoft Edge SSML (Direct Free) <font color=green>(Hỗ trợ SSML)</font>',
                               'help'  => "Kết nối trực tiếp WebSocket Microsoft Edge Neural TTS kèm mã xác thực Sec-MS-GEC v2 (không phụ thuộc pip edge-tts).<br/>- Tự động biên dịch các thẻ SSML như <b>&lt;speak&gt;</b>, <b>&lt;voice name=...&gt;</b>, <b>&lt;prosody&gt;</b>, <b>&lt;break time=&#39;500ms&#39;/&gt;</b> mà không bị lỗi 1007 SSML invalid.",
+                            ],
+                            'tts_ggtranslate' => [
+                              'label' => 'Google Translate TTS (Tiêu chuẩn - pip gTTS) <font color=green>(Miễn phí, không cần Key)</font>',
+                              'help'  => "Sử dụng thư viện Python pip <b>gTTS</b> (<code>pip install gTTS</code>) ổn định, miễn phí, không cần API Key.<br/>- Tự động tách văn bản dài theo câu và từ nguyên vẹn (tối đa 180 ký tự/đoạn), ghép thành MP3 và hỗ trợ Cache TTS.",
                             ],
                             'tts_dev_customize' => [
                               'label' => 'TTS DEV Customize: Dev_TTS.py <font color=red>(Người Dùng Tự Code)</font>',
@@ -4031,6 +4058,55 @@ echo htmlspecialchars($textareaContent_tts_viettel);
                                 Tự động phân tích thẻ SSML trong văn bản (<code>&lt;speak&gt;</code>, <code>&lt;prosody&gt;</code>, <code>&lt;voice&gt;</code>, <code>&lt;break&gt;</code>)
                                 <i class="bi bi-question-circle-fill" onclick="show_message('Khi bật: Nếu văn bản truyền vào có thẻ SSML như:<br/><code>&amp;lt;speak&amp;gt;&amp;lt;prosody pitch=&amp;#39;+5Hz&amp;#39;&amp;gt;Xin chào&amp;lt;/prosody&amp;gt; &amp;lt;break time=&amp;#39;500ms&amp;#39;/&amp;gt; &amp;lt;voice name=&amp;#39;vi-VN-NamMinhNeural&amp;#39;&amp;gt;Tôi là Nam Minh&amp;lt;/voice&amp;gt;&amp;lt;/speak&amp;gt;</code><br/>Hệ thống sẽ tự động tách đoạn theo từng giọng/cao độ/tốc độ và chèn khoảng nghỉ MP3 chuẩn xác mà không bị Microsoft chặn lỗi 1007 SSML invalid.')"></i>
                               </label>
+                            </div>
+                          </div>
+                          <?php
+                            $ggTransCfg = $Config['smart_config']['smart_answer']['text_to_speak']['tts_ggtranslate'] ?? [];
+                            $ggTransLang = trim((string)($ggTransCfg['language_code'] ?? 'vi-VN'));
+                            $ggTransShortMap = ['vi'=>'vi-VN','en'=>'en-US','zh'=>'zh-CN','ja'=>'ja-JP','ko'=>'ko-KR','fr'=>'fr-FR','de'=>'de-DE','es'=>'es-ES','th'=>'th-TH','ru'=>'ru-RU','id'=>'id-ID','it'=>'it-IT','pt'=>'pt-BR','ms'=>'ms-MY'];
+                            if (isset($ggTransShortMap[strtolower($ggTransLang)])) $ggTransLang = $ggTransShortMap[strtolower($ggTransLang)];
+                            if ($ggTransLang === '') $ggTransLang = 'vi-VN';
+                            $ggTransSlow = !empty($ggTransCfg['slow']);
+                            $ggTransLanguages = [
+                              'vi-VN' => 'Tiếng Việt (vi-VN)',
+                              'en-US' => 'Tiếng Anh - Mỹ (en-US)',
+                              'en-GB' => 'Tiếng Anh - Anh (en-GB)',
+                              'zh-CN' => 'Tiếng Trung - Giản thể (zh-CN)',
+                              'zh-TW' => 'Tiếng Trung - Phồn thể (zh-TW)',
+                              'ja-JP' => 'Tiếng Nhật (ja-JP)',
+                              'ko-KR' => 'Tiếng Hàn (ko-KR)',
+                              'fr-FR' => 'Tiếng Pháp (fr-FR)',
+                              'de-DE' => 'Tiếng Đức (de-DE)',
+                              'es-ES' => 'Tiếng Tây Ban Nha (es-ES)',
+                              'th-TH' => 'Tiếng Thái (th-TH)',
+                              'ru-RU' => 'Tiếng Nga (ru-RU)',
+                              'id-ID' => 'Tiếng Indonesia (id-ID)',
+                              'it-IT' => 'Tiếng Ý (it-IT)',
+                              'pt-BR' => 'Tiếng Bồ Đào Nha (pt-BR)',
+                              'ms-MY' => 'Tiếng Mã Lai (ms-MY)',
+                            ];
+                          ?>
+                          <!-- ẩn hiện cấu hình select_tts_ggtranslate_html -->
+                          <div id="select_tts_ggtranslate_html" class="col-12" style="display: <?php echo ($GET_tts_select === 'tts_ggtranslate') ? 'block' : 'none'; ?>;">
+                            <h4 class="card-title" title="Google Translate TTS (Tiêu chuẩn)">
+                              <center>
+                                <font color=red>Google Translate TTS (Tiêu chuẩn)</font>
+                              </center>
+                            </h4>
+                            <div class="form-floating mb-3">
+                              <select name="tts_ggtranslate_language_code" id="tts_ggtranslate_language_code" class="form-select border-success">
+                                <?php foreach ($ggTransLanguages as $gCode => $gLabel): ?>
+                                  <option value="<?php echo htmlspecialchars($gCode, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($gCode === $ggTransLang) ? 'selected' : ''; ?>><?php echo htmlspecialchars($gLabel, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php endforeach; ?>
+                              </select>
+                              <label for="tts_ggtranslate_language_code" class="form-label">Ngôn ngữ Google TTS:</label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                              <input class="form-check-input border-success" type="checkbox" name="tts_ggtranslate_slow" id="tts_ggtranslate_slow" <?php echo $ggTransSlow ? 'checked' : ''; ?>>
+                              <label class="form-check-label" for="tts_ggtranslate_slow">Đọc chậm hơn (chế độ đọc rõ từng từ)</label>
+                            </div>
+                            <div class="small text-muted">
+                              Sử dụng thư viện pip <code>gTTS</code> (ổn định, không cần API Key); tự động tách đoạn văn bản dài theo câu và từ (≤ 180 ký tự/đoạn) và hỗ trợ Cache TTS.
                             </div>
                           </div>
                           <!-- ẩn hiện cấu hình select_tts_ggcloud_key style="display: none;" -->

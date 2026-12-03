@@ -123,6 +123,18 @@
       <span>Tạo Lịch: Báo Thức, Lời Nhắc, Thông Báo, Tác Vụ Hệ Thống</span>
     </a>
   </li>
+  <li class="nav-item" onclick="loading('show')" title="Điểm giờ chẵn 00h-23h kèm chuông báo và đọc giờ">
+    <a class="nav-link collapsed" href="Hourly_Chime.php">
+      <i class="bi bi-circle"></i>
+      <span>Điểm Giờ: Chuông Báo &amp; Đọc Giờ Chẵn (00h–23h)</span>
+    </a>
+  </li>
+  <li class="nav-item" onclick="loading('show')" title="Lịch Âm - Dương Việt Nam, Giờ Hoàng Đạo &amp; Nhắc Rằm / Mùng 1">
+    <a class="nav-link collapsed" href="Lunar_Calendar.php">
+      <i class="bi bi-circle"></i>
+      <span>Lịch Âm - Dương, Giờ Hoàng Đạo &amp; Nhắc Rằm / Mùng 1</span>
+    </a>
+  </li>
 
   <li class="nav-item" onclick="loading('show')" title="Quản lý lịch Sự Kiện, Events, Ngày Lễ, Kỉ Niệm">
     <a class="nav-link collapsed" href="Calendar_Events.php">

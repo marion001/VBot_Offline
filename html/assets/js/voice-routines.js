@@ -464,7 +464,7 @@
             if (runningTest) return notice('Đang chờ kết quả chạy thử.',false);
             runningTest=true; notice('Đang chạy thử '+routine.name+'…');
             const endLoading=beginLoading();
-            const poll=setInterval(()=>refreshStatus(false),1500);
+            const poll=setInterval(()=>{ if (!document.hidden) refreshStatus(false); },1500);
             try { const result=await api({action:'run',id:routine.id}); notice(result.message); }
             catch (error) { notice(error.message+'. Xem trạng thái trước khi chạy lại.',false); }
             finally { clearInterval(poll); runningTest=false; try {await refreshStatus(false);await refreshHistory(false);} finally {endLoading();} }

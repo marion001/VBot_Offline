@@ -344,6 +344,8 @@
     "home_assistant": {
         "active": false,
         "auto_refresh_on_startup": true,
+        "realtime_state_ws": true,
+        "realtime_state_ws_url_mode": "auto",
         "search_sources": {
             "friendly_name": true,
             "entity_id": false,
@@ -393,9 +395,7 @@
             "active": false,
             "minimum_threshold": 0.9,
             "custom_command_file": "resource/hass/Home_Assistant_Custom.json"
-        },
-        "realtime_state_ws": true,
-        "realtime_state_ws_url_mode": "auto"
+        }
     },
     "local_tuya": {
         "active": false,
@@ -1155,6 +1155,11 @@
                     "speaking_speed": 1,
                     "ssml_enabled": true,
                     "retry": 4
+                },
+                "tts_ggtranslate": {
+                    "language_code": "vi-VN",
+                    "slow": false,
+                    "retry": 3
                 },
                 "tts_dev_customize": {
                     "active": false
