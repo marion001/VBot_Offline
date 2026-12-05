@@ -188,26 +188,33 @@ $: <b>sudo raspi-config</b><br/>
                 $totalCpuUsage += floatval($fields[2]);
               }
             }
-            // Lấy thông tin CPU từ tệp /proc/cpuinfo
-            $cpuInfo = shell_exec('cat /proc/cpuinfo');
+            // Lấy thông tin CPU trực tiếp từ tệp /proc/cpuinfo (không fork shell)
+            $cpuInfo = (string)@file_get_contents('/proc/cpuinfo');
             // Chuyển đổi kết quả thành mảng dòng
             $lines = explode("\n", trim($cpuInfo));
             $modelName = '';
             $cpuCores = 0;
             $cpuMHz = 0;
+            $cpuSerial = '';
             foreach ($lines as $line) {
               if (strpos($line, 'model name') !== false) {
-                $modelName = trim(explode(':', $line)[1]);
+                $parts_line = explode(':', $line, 2);
+                $modelName = trim($parts_line[1] ?? '');
               }
               if (strpos($line, 'processor') !== false) {
                 $cpuCores++;
               }
               if (strpos($line, 'BogoMIPS') !== false) {
-                $cpuMHz = trim(explode(':', $line)[1]);
+                $parts_line = explode(':', $line, 2);
+                $cpuMHz = trim($parts_line[1] ?? '');
+              }
+              if (strpos($line, 'Serial') !== false && $cpuSerial === '') {
+                $parts_line = explode(':', $line, 2);
+                $cpuSerial = trim($parts_line[1] ?? '');
               }
             }
-            // Đọc nhiệt độ từ tập tin hệ thống
-            $temperature = shell_exec("cat /sys/class/thermal/thermal_zone0/temp");
+            // Đọc nhiệt độ trực tiếp từ sysfs (không fork shell)
+            $temperature = (string)@file_get_contents("/sys/class/thermal/thermal_zone0/temp");
             // Chuyển đổi từ mili độ C sang độ C
             $temperatureCelsius = intval($temperature) / 1000;
 			//Xử lý trạng thái nhiệt độ theo thực tế Raspberry Pi Zero 2W
@@ -299,19 +306,24 @@ $: <b>sudo raspi-config</b><br/>
                       <th>available</th>
                     </tr>
                     <?php
-                    // Lấy thông tin RAM từ hệ thống
-                    $ramInfo1 = shell_exec('free -h');
-                    $ramLines1 = explode("\n", trim($ramInfo1));
+                    // Tái sử dụng dữ liệu $ramInfo từ 'free -k' (không gọi lại shell_exec('free -h'))
+                    $formatKbHuman = function ($kbVal) {
+                      $kb = (float)$kbVal;
+                      if ($kb >= 1048576) { return number_format($kb / 1048576, 1) . 'Gi'; }
+                      if ($kb >= 1024) { return number_format($kb / 1024, 0) . 'Mi'; }
+                      return number_format($kb, 0) . 'Ki';
+                    };
+                    $ramLines1 = explode("\n", trim((string)$ramInfo));
 
                     // Hiển thị các dòng thông tin RAM (Mem và Swap)
                     for ($i = 1; $i < count($ramLines1); $i++) {
                       echo '<tr>';
-                      $columns1 = preg_split('/\s+/', $ramLines1[$i]);
-                      echo '<td>' . $columns1[0] . '</td>';
+                      $columns1 = preg_split('/\s+/', trim($ramLines1[$i]));
+                      echo '<td>' . ($columns1[0] ?? '') . '</td>';
                       for ($j = 1; $j < count($columns1); $j++) {
-                        echo '<td>' . $columns1[$j] . '</td>';
+                        echo '<td>' . (is_numeric($columns1[$j]) ? $formatKbHuman($columns1[$j]) : $columns1[$j]) . '</td>';
                       }
-                      if ($columns1[0] === "Swap:") {
+                      if (($columns1[0] ?? '') === "Swap:") {
                         echo '<td colspan="3"></td>';
                       }
                       echo '</tr>';
@@ -344,19 +356,50 @@ $: <b>sudo raspi-config</b><br/>
           }
           return implode(', ', $result);
         }
-        // Lấy thời gian khởi động hệ thống
-        $uptime = shell_exec('uptime -p');
-        // Chuyển đổi thời gian khởi động thành tiếng Việt
-        $uptimeVietnamese = convertUptimeToVietnamese(trim($uptime));
-        // Lấy thông tin về bo mạch (board)
-        $boardInfo = shell_exec('cat /proc/device-tree/model');
+        // Đọc uptime trực tiếp từ /proc/uptime (không fork shell)
+        $uptimeRaw = @file_get_contents('/proc/uptime');
+        if (is_string($uptimeRaw) && trim($uptimeRaw) !== '') {
+          $upSec = (int)floor((float)explode(' ', trim($uptimeRaw))[0]);
+          $upDays = intdiv($upSec, 86400);
+          $upHours = intdiv($upSec % 86400, 3600);
+          $upMins = intdiv($upSec % 3600, 60);
+          $upParts = [];
+          if ($upDays > 0) { $upParts[] = $upDays . ' ngày'; }
+          if ($upHours > 0) { $upParts[] = $upHours . ' giờ'; }
+          $upParts[] = $upMins . ' phút';
+          $uptimeVietnamese = implode(', ', $upParts);
+        } else {
+          $uptime = shell_exec('uptime -p');
+          $uptimeVietnamese = convertUptimeToVietnamese(trim((string)$uptime));
+        }
+        // Đọc thông tin bo mạch trực tiếp (không fork shell)
+        $boardInfo = trim((string)str_replace("\0", '', (string)@file_get_contents('/proc/device-tree/model')));
         // Lấy phiên bản PHP
         $phpVersion = phpversion();
-        // Lấy phiên bản Python
-        $pythonVersion = shell_exec('python3 --version 2>&1');
-        // Lấy phiên bản Apache
-        $apacheVersion = shell_exec('apache2 -v | grep "Server version"');
-        $os_img_Version = @trim(file_get_contents('/os_image_created.txt')) ?: 'N/A';
+        // Cache thông tin tĩnh (Python, Apache, lscpu) trong /tmp (TTL 1 giờ) để tránh boot Python mỗi lần mở trang
+        $sysStaticCacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_sysinfo_static.json';
+        $sysStatic = null;
+        if (is_file($sysStaticCacheFile) && (time() - (int)@filemtime($sysStaticCacheFile)) < 3600) {
+          $decodedStatic = json_decode((string)@file_get_contents($sysStaticCacheFile), true);
+          if (is_array($decodedStatic) && isset($decodedStatic['python'], $decodedStatic['apache'], $decodedStatic['lscpu'])) {
+            $sysStatic = $decodedStatic;
+          }
+        }
+        if ($sysStatic === null) {
+          $sysStatic = [
+            'python' => trim((string)shell_exec('python3 --version 2>&1')),
+            'apache' => trim((string)shell_exec('apache2 -v | grep "Server version"')),
+            'lscpu'  => (string)shell_exec('lscpu'),
+          ];
+          $encodedStatic = json_encode($sysStatic, JSON_UNESCAPED_UNICODE);
+          if (is_string($encodedStatic)) {
+            @file_put_contents($sysStaticCacheFile, $encodedStatic, LOCK_EX);
+            @chmod($sysStaticCacheFile, 0666);
+          }
+        }
+        $pythonVersion = $sysStatic['python'];
+        $apacheVersion = $sysStatic['apache'];
+        $os_img_Version = @trim((string)file_get_contents('/os_image_created.txt')) ?: 'N/A';
         ?>
         <div class="col-lg-4">
           <div class="card">
@@ -426,8 +469,8 @@ $: <b>sudo raspi-config</b><br/>
               <h5 class="card-title">Thông tin CPU</span></h5>
               <div class="activity">
                 <?php
-                // Lấy thông tin CPU từ lệnh lscpu
-                $cpuInfo1 = shell_exec('lscpu');
+                // Dùng kết quả lscpu đã cache (tránh fork mỗi lần tải trang)
+                $cpuInfo1 = (string)($sysStatic['lscpu'] ?? '');
                 // Chuyển đổi dữ liệu thành mảng các dòng
                 $cpuLines1 = explode("\n", trim($cpuInfo1));
                 // Danh sách các thông tin cần hiển thị
@@ -462,7 +505,6 @@ $: <b>sudo raspi-config</b><br/>
                     }
                   }
                 }
-                $cpuSerial = shell_exec('cat /proc/cpuinfo | grep Serial | awk \'{print $3}\'');
                 ?>
                 <div class="activity-item d-flex">
                   <div class="activite-label text-success">Seri CPU:</div>

@@ -345,7 +345,11 @@ if (isset($_GET['Get_Password_Wifi'])) {
 if (isset($_GET['Show_Wifi_List'])) {
     putenv("LANG=C.UTF-8");
     putenv("LC_ALL=C.UTF-8");
-    $result = shell_exec("LANG=C.UTF-8 LC_ALL=C.UTF-8 nmcli --escape yes -t -f NAME,UUID,TYPE,DEVICE con show");
+    // Lấy toàn bộ cột trong 1 lệnh nmcli duy nhất (tránh N+1 subprocess fork)
+    $result = shell_exec("LANG=C.UTF-8 LC_ALL=C.UTF-8 nmcli --escape yes -t -f NAME,UUID,TYPE,DEVICE,AUTOCONNECT,AUTOCONNECT-PRIORITY con show");
+    if ($result === null || trim($result) === '') {
+        $result = shell_exec("LANG=C.UTF-8 LC_ALL=C.UTF-8 nmcli --escape yes -t -f NAME,UUID,TYPE,DEVICE con show");
+    }
     if ($result !== null) {
         //Nếu chuỗi không phải UTF-8 thì chuyển sang UTF-8
         if (!mb_check_encoding($result, "UTF-8")) {
@@ -357,12 +361,19 @@ if (isset($_GET['Show_Wifi_List'])) {
             $uuid = $parts[1] ?? '';
             $type = $parts[2] ?? '';
             if (!vbotWifiValidUuid($uuid) || !in_array($type, ['802-11-wireless', 'wifi'], true)) return null;
+            $hasInlineMeta = count($parts) >= 6;
+            $autoconnect = $hasInlineMeta
+                ? (strtolower(trim((string)$parts[4])) === 'yes')
+                : (trim((string)shell_exec('LC_ALL=C.UTF-8 nmcli -g connection.autoconnect connection show uuid '.escapeshellarg($uuid))) === 'yes');
+            $priority = $hasInlineMeta
+                ? (int)trim((string)$parts[5])
+                : (int)trim((string)shell_exec('LC_ALL=C.UTF-8 nmcli -g connection.autoconnect-priority connection show uuid '.escapeshellarg($uuid)));
             return [
-                "ssid"      => $parts[0] ?? "",
-                "uuid"      => $uuid,
-                "interface" => $parts[3] ?? "",
-                "autoconnect" => trim((string)shell_exec('LC_ALL=C.UTF-8 nmcli -g connection.autoconnect connection show uuid '.escapeshellarg($uuid)))==='yes',
-                "priority" => (int)trim((string)shell_exec('LC_ALL=C.UTF-8 nmcli -g connection.autoconnect-priority connection show uuid '.escapeshellarg($uuid)))
+                "ssid"        => $parts[0] ?? "",
+                "uuid"        => $uuid,
+                "interface"   => $parts[3] ?? "",
+                "autoconnect" => $autoconnect,
+                "priority"    => $priority
             ];
         }, $savedWifiInfo)));
         vbotApiJsonResponse([

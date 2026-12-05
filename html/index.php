@@ -3069,13 +3069,13 @@ function update_index_data(data){
 			document.getElementById("div_message_error").style.display = "block";
 			document.getElementById("message_error").innerHTML = "Không thể kết nối đến API (SSE), vui lòng kiểm tra lại API (Bật/Tắt) và VBot đã được chạy hay chưa.";
 			updateDisplay_SongNhac(false);
-			//Nếu đã tắt Sync thì không reconnect
-			if (!syncCheckbox.checked) {
+			//Nếu đã tắt Sync hoặc tab đang ẩn thì không reconnect ngay
+			if (!syncCheckbox.checked || document.hidden) {
 				return;
 			}
 			sseAllInfoReconnectTimer = setTimeout(function () {
 				const syncCheckbox = document.getElementById("sync_checkbox");
-				if (syncCheckbox.checked) {
+				if (syncCheckbox.checked && !document.hidden) {
 					startSSE_all_info();
 				}
 			}, 1000);
@@ -3084,6 +3084,26 @@ function update_index_data(data){
 
 	//Khởi động SSE lần đầu
 	startSSE_all_info();
+
+	//Tạm ngắt SSE sau 8s khi ẩn tab để giải phóng thread Flask/SSE trên Pi và nối lại ngay khi mở tab
+	let sseAllInfoHideTimer = null;
+	document.addEventListener("visibilitychange", function () {
+		const syncCheckbox = document.getElementById("sync_checkbox");
+		if (document.hidden) {
+			if (sseAllInfoHideTimer) clearTimeout(sseAllInfoHideTimer);
+			sseAllInfoHideTimer = setTimeout(function () {
+				if (document.hidden) stopSSE_all_info();
+			}, 8000);
+		} else {
+			if (sseAllInfoHideTimer) {
+				clearTimeout(sseAllInfoHideTimer);
+				sseAllInfoHideTimer = null;
+			}
+			if (syncCheckbox && syncCheckbox.checked && (!sseAllInfo || sseAllInfo.readyState === EventSource.CLOSED)) {
+				startSSE_all_info();
+			}
+		}
+	});
 
 	//Theo dõi thay đổi checkbox Sync
 	document.getElementById("sync_checkbox").addEventListener("change", function () {

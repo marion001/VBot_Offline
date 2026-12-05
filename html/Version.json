@@ -1,20 +1,20 @@
 {
     "version": "1.4.9",
     "projectName": "WebUI VBot Offline",
-    "description": "Ra mắt 3 trang WebUI mới đồng bộ Light/Dark Mode và 100% AJAX không tải lại trang: Giám sát Home Assistant WebSocket Realtime (HASS_WS_Monitor.php), Điểm Giờ chẵn 00h–23h (Hourly_Chime.php) và Lịch Âm - Dương Việt Nam, Giờ Hoàng Đạo & Nhắc Rằm / Mùng 1 (Lunar_Calendar.php); bổ sung cấu hình Google Translate TTS (pip gTTS) trong Config.php và tối ưu tốc độ tải giao diện.",
-    "releaseDate": "03/12/2026",
+    "description": "Tối ưu toàn diện tốc độ tải và phản hồi WebUI trên Raspberry Pi: cache 2 tầng kiểm tra quyền chmod, gộp truy vấn WiFi nmcli còn 1 lệnh duy nhất, đọc trực tiếp /proc và /sys tại Thông tin hệ thống kèm cache dữ liệu tĩnh, mở khóa session PHP khi tải tệp/chạy Python, tối ưu lập chỉ mục Kho Tri Thức và tự tạm dừng SSE/timer khi ẩn tab trình duyệt.",
+    "releaseDate": "05/12/2026",
     "changes": [
         {
-            "type": "feature",
-            "description": "Thêm trang Điểm Giờ (Hourly_Chime.php) với thao tác AJAX lưu cấu hình/tải lên/nghe thử/tải xuống/xóa nhạc chuông (lưu riêng tại Media/Bell_Sound/), hiển thị thời lượng âm thanh, chọn 24 khung giờ và phát thử ngay trên loa; thêm trang Lịch Âm - Dương (Lunar_Calendar.php) hiển thị ngày Âm - Dương, Can Chi, 24 Tiết khí, 6 khung Giờ Hoàng Đạo (đánh dấu khung hiện tại), 4 mốc Mùng 1 / Ngày Rằm sắp tới, chế độ tự đọc (Chỉ Dương / Chỉ Âm / Cả hai) và hẹn giờ nhắc riêng biệt; thêm trang Giám sát HASS WebSocket (HASS_WS_Monitor.php); bổ sung cấu hình Google Translate TTS (pip gTTS) & Ngôn ngữ Google TTS vào Config.php, Hourly_Chime.php và Lunar_Calendar.php."
+            "type": "improvement",
+            "description": "Thêm cache 2 tầng (sessionStorage 5 phút ở Notify.php + /tmp/vbot_chmod_scan_cache.json 3 phút ở Check_Connection.php, tự xóa cache khi bấm Cấp quyền 0777) loại bỏ quét đệ quy đĩa sau mỗi lần chuyển trang; gộp danh sách WiFi (Wifi_Act.php) từ 2N+1 lệnh nmcli xuống còn 1 lệnh duy nhất; tối ưu System_Information.php đọc thẳng /proc/cpuinfo, /proc/uptime, /proc/device-tree/model, /sys/class/thermal và cache python3/apache2/lscpu; cache scandir() thư mục nhạc ở Scheduler.php."
         },
         {
             "type": "fix",
-            "description": "Chuyển toàn bộ thông báo thao tác ở Hourly_Chime.php và Lunar_Calendar.php sang thông báo nổi showMessagePHP; chỉ cập nhật badge trạng thái sau khi AJAX lưu thành công; bổ sung session_write_close() và tăng cURL timeout tránh treo phiên khi phát thử âm thanh/TTS dài; hỗ trợ HTTP Range 206 khi nghe thử nhạc chuông."
+            "description": "Bổ sung session_write_close() sau kiểm tra CSRF tại Calendar_Events.php, Upload_file_path.php và LAN_Ringtone_Upload.php để không khóa các tab/AJAX khác khi chạy Python hoặc tải tệp lớn; thay usleep(100000) bằng stream_select() và sửa lỗi chạy lặp lại tối đa 4 lần khi gặp lỗi runtime trong AI_Knowledge.php."
         },
         {
             "type": "improvement",
-            "description": "Tối ưu tốc độ tải WebUI: bật nén Gzip cho index.php & Config.php, loại bỏ 4 lệnh shell_exec thừa trong Config.php, tạm dừng polling nền khi ẩn tab trình duyệt (document.hidden) và bổ sung cấu hình HASS WebSocket 3 chế độ (Tự động / Nội bộ / Ngoại mạng) trong Config.php."
+            "description": "Tự tạm ngắt SSE all_info sau 8 giây khi ẩn tab trình duyệt ở index.php (tự nối lại ngay khi quay lại tab) và tạm dừng timer 1 giây khi document.hidden ở Face.php giúp giải phóng thread Flask và CPU nền trên Raspberry Pi."
         }
     ],
     "author": "Vũ Tuyển",

@@ -272,21 +272,34 @@ include 'html_head.php';
 		}
 
 		function generate_audio_select($directories, $field_name, $selected_value = '') {
+			static $dirCache = [];
 			if (!is_array($directories)) {
 				$directories = [$directories];
 			}
 			$audioFiles = [];
 			foreach ($directories as $directory) {
-				if (!is_dir($directory)) {
+				if (!array_key_exists($directory, $dirCache)) {
+					if (!is_dir($directory)) {
+						$dirCache[$directory] = null;
+					} else {
+						$scanned = @scandir($directory);
+						$matched = [];
+						if (is_array($scanned)) {
+							foreach ($scanned as $file) {
+								if (preg_match('/\.(mp3|wav|flac|ogg|aac)$/i', $file) && !is_dir($directory . '/' . $file)) {
+									$matched[] = $directory . '/' . $file;
+								}
+							}
+						}
+						$dirCache[$directory] = $matched;
+					}
+				}
+				if ($dirCache[$directory] === null) {
 					echo "<p style='color: red;'>Thư mục $directory không tồn tại.</p>";
 					continue;
 				}
-				// Lọc các tệp âm thanh
-				$files = array_filter(scandir($directory), function ($file) use ($directory) {
-					return preg_match('/\.(mp3|wav|flac|ogg|aac)$/i', $file) && !is_dir($directory . '/' . $file);
-				});
-				foreach ($files as $file) {
-					$audioFiles[] = $directory . '/' . $file;
+				foreach ($dirCache[$directory] as $audioPath) {
+					$audioFiles[] = $audioPath;
 				}
 			}
 			echo '<select class="form-select border-success" name="' . htmlspecialchars($field_name) . '" id="' . htmlspecialchars($field_name) . '">';

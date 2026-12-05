@@ -9,6 +9,9 @@ if (!empty($Config['contact_info']['user_login']['active']) && (empty($_SESSION[
     vbotApiJsonResponse(['success'=>false,'message'=>'Cần đăng nhập WebUI để tải nhạc chuông'],401);
 }
 vbotApiVerifyCsrf(true);
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 try {
     $file=$_FILES['ringtone']??null;
     if (!is_array($file) || ($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK) throw new InvalidArgumentException('Không nhận được file âm thanh hoặc tải lên thất bại');

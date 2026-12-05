@@ -2124,8 +2124,14 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
 
     document.addEventListener('DOMContentLoaded', function () {
       updateClock();
-      setInterval(updateClock, 1000);
-      setInterval(renderFaceTimers, 1000);
+      setInterval(function () { if (!document.hidden) updateClock(); }, 1000);
+      setInterval(function () { if (!document.hidden) renderFaceTimers(); }, 1000);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+          updateClock();
+          renderFaceTimers();
+        }
+      });
       loadFaceWeather();
       setInterval(loadFaceWeather, 15 * 60 * 1000);
       applyNightModeState();

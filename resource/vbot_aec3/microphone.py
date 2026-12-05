@@ -85,43 +85,57 @@ class MicrophoneProcessor:
             self.input.extend(frame if isinstance(frame, array.array) and frame.typecode == 'h' else array.array('h', frame))
             offset = 0
             input_len = len(self.input)
+            block_buf = getattr(self, '_block_buf', None)
+            if block_buf is None:
+                block_buf = _PCM160()
+                self._block_buf = block_buf
+            result_buf = getattr(self, '_result_buf', None)
+            if result_buf is None:
+                result_buf = _PCM160()
+                self._result_buf = result_buf
+            block_bytes_mv = memoryview(block_buf).cast('B')
+            result_bytes_mv = memoryview(result_buf).cast('B')
+            debug_stats = bool(AUDIO_DEBUG_LOGS)
             try:
                 while input_len - offset >= 320:
                     chunk = self.input[offset:offset + 320]
-                    block = _PCM160.from_buffer_copy(chunk)
+                    block_bytes_mv[:] = chunk
                     # APM 1.3 leaves dest untouched when every processing module is off.
                     # Seed it with input so disabling NS/AGC/HPF never produces silence.
-                    result = _PCM160.from_buffer_copy(chunk)
-                    start = time.perf_counter()
-                    cpu_start = time.thread_time()
-                    rc = self.lib.vbot_aec_capture(self.handle, block, result, 0)
-                    cpu_ms = (time.thread_time() - cpu_start) * 1000
-                    elapsed = (time.perf_counter() - start) * 1000
+                    result_bytes_mv[:] = chunk
+                    if debug_stats:
+                        start = time.perf_counter()
+                        cpu_start = time.thread_time()
+                    rc = self.lib.vbot_aec_capture(self.handle, block_buf, result_buf, 0)
                     if rc:
                         raise RuntimeError('WebRTC MIC ProcessStream error ' + str(rc))
                     offset += 320
-                    raw_block = bytes(result)
-                    self.output.extend(raw_block)
+                    self.output.extend(result_bytes_mv)
                     self.blocks += 1
-                    self.max_ms = max(self.max_ms, elapsed)
-                    self.times.append(elapsed)
-                    self.cpu_times.append(cpu_ms)
-                    self.cpu_max_ms = max(self.cpu_max_ms, cpu_ms)
-                    off_cpu = max(0.0, elapsed - cpu_ms)
-                    self.off_cpu_max_ms = max(self.off_cpu_max_ms, off_cpu)
-                    self.off_cpu_over_10ms += int(off_cpu > 10)
-                    self.over_10ms += int(elapsed > 10)
-                    if _audioop is None or _audioop.max(raw_block, 2) >= 32767:
-                        self.clipped += sum(abs(x) >= 32767 for x in result)
+                    if debug_stats:
+                        cpu_ms = (time.thread_time() - cpu_start) * 1000
+                        elapsed = (time.perf_counter() - start) * 1000
+                        self.max_ms = max(self.max_ms, elapsed)
+                        self.times.append(elapsed)
+                        self.cpu_times.append(cpu_ms)
+                        self.cpu_max_ms = max(self.cpu_max_ms, cpu_ms)
+                        off_cpu = max(0.0, elapsed - cpu_ms)
+                        self.off_cpu_max_ms = max(self.off_cpu_max_ms, off_cpu)
+                        self.off_cpu_over_10ms += int(off_cpu > 10)
+                        self.over_10ms += int(elapsed > 10)
+                        if _audioop is None or _audioop.max(result_bytes_mv, 2) >= 32767:
+                            self.clipped += sum(abs(x) >= 32767 for x in result_buf)
             finally:
+                block_bytes_mv.release()
+                result_bytes_mv.release()
                 if offset:
                     del self.input[:offset]
             out = array.array('h')
-            out.frombytes(bytes(self.output[:size]))
+            out.frombytes(self.output[:size])
             del self.output[:size]
             if len(out) != len(frame):
                 raise RuntimeError('WebRTC MIC frame size mismatch')
-            if AUDIO_DEBUG_LOGS and now - self.last_log >= 30:
+            if debug_stats and now - self.last_log >= 30:
                 self.log('[WebRTC MIC] ' + str(self._snapshot_unlocked()))
                 self.last_log = now
             return out

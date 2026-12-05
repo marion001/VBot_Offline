@@ -77,6 +77,7 @@
     button.textContent = 'Cấp quyền 0777';
     button.addEventListener('click', function (event) {
       event.stopPropagation();
+      try { sessionStorage.removeItem('vbot_chmod_scan_cache_v1'); } catch (e) {}
       if (typeof command_php === 'function') command_php('chmod_vbot', true);
     });
     content.append(title, summaryText, details, button);
@@ -88,7 +89,19 @@
   function scanChmodPermissionsInBackground() {
     if (window.vbotChmodPermissionScanStarted) return;
     window.vbotChmodPermissionScanStarted = true;
-    const url = 'includes/php_ajax/Check_Connection.php?check_chmod_permissions=true&_=' + Date.now();
+    const cacheKey = 'vbot_chmod_scan_cache_v1';
+    const cacheTtlMs = 5 * 60 * 1000;
+    try {
+      const rawCached = sessionStorage.getItem(cacheKey);
+      if (rawCached) {
+        const parsed = JSON.parse(rawCached);
+        if (parsed && typeof parsed.ts === 'number' && (Date.now() - parsed.ts) < cacheTtlMs && Array.isArray(parsed.issues)) {
+          renderChmodNotification(parsed.issues);
+          return;
+        }
+      }
+    } catch (e) {}
+    const url = 'includes/php_ajax/Check_Connection.php?check_chmod_permissions=true';
     const options = {method: 'GET', credentials: 'same-origin', headers: {'Accept': 'application/json'}};
     const request = typeof vbotFetchWithTimeout === 'function'
       ? vbotFetchWithTimeout(url, options, 120000)
@@ -97,7 +110,13 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     }).then(function (response) {
-      if (response && response.success) renderChmodNotification(response.issues || []);
+      if (response && response.success) {
+        const issues = Array.isArray(response.issues) ? response.issues : [];
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ts: Date.now(), issues: issues}));
+        } catch (e) {}
+        renderChmodNotification(issues);
+      }
     }).catch(function (error) {
       console.warn('Không thể kiểm tra quyền chmod nền:', error);
     });

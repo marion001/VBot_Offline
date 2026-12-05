@@ -123,6 +123,7 @@ $eventsData = calendarEventsRead($eventsFile);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_operation'])) {
   $operation = (string)$_POST['event_operation'];
   if ($operation === 'simulate_query') {
+    if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     $query = trim((string)($_POST['query'] ?? ''));
@@ -152,6 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_operation'])) {
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
   }
   if ($operation === 'simulate') {
+    if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     $index = filter_var($_POST['event_index'] ?? null, FILTER_VALIDATE_INT);

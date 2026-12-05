@@ -68,6 +68,28 @@ function vbotCollectChmodPermissionIssues($dir, array $excludedItems, array &$is
 }
 
 if (isset($_GET['check_chmod_permissions'])) {
+    $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_chmod_scan_cache.json';
+    $forceScan = isset($_GET['force']) && (string)$_GET['force'] !== '0';
+    $cacheTtl = 180;
+    if (!$forceScan && is_file($cacheFile)) {
+        $age = time() - (int)@filemtime($cacheFile);
+        if ($age >= 0 && $age < $cacheTtl) {
+            $cachedRaw = @file_get_contents($cacheFile);
+            $cachedData = is_string($cachedRaw) ? json_decode($cachedRaw, true) : null;
+            if (is_array($cachedData) && isset($cachedData['issues']) && is_array($cachedData['issues'])) {
+                vbotApiJsonResponse([
+                    'success' => true,
+                    'cached'  => true,
+                    'count'   => count($cachedData['issues']),
+                    'issues'  => $cachedData['issues'],
+                ]);
+            }
+        }
+    }
+    $effectiveExcluded = array_values(array_unique(array_merge(
+        is_array($excluded_items_chmod ?? null) ? $excluded_items_chmod : [],
+        ['tests', '.pytest_cache', '.ruff_cache', '__pycache__', '.git']
+    )));
     $issues = [];
     $realHtmlPath = realpath($directory_path);
     $realBasePath = realpath($VBot_Offline);
@@ -76,15 +98,20 @@ if (isset($_GET['check_chmod_permissions'])) {
         $realBasePath !== false &&
         strpos($realHtmlPath, rtrim($realBasePath, '/\\') . DIRECTORY_SEPARATOR) === 0
     ) {
-        vbotCollectChmodPermissionIssues($realBasePath, $excluded_items_chmod, $issues);
+        vbotCollectChmodPermissionIssues($realBasePath, $effectiveExcluded, $issues);
     } else {
         if ($realHtmlPath !== false) {
-			vbotCollectChmodPermissionIssues($realHtmlPath, $excluded_items_chmod, $issues);
+			vbotCollectChmodPermissionIssues($realHtmlPath, $effectiveExcluded, $issues);
         }
-        if ($realBasePath !== false) {vbotCollectChmodPermissionIssues($realBasePath, $excluded_items_chmod, $issues);
+        if ($realBasePath !== false) {vbotCollectChmodPermissionIssues($realBasePath, $effectiveExcluded, $issues);
         }
     }
-    vbotApiJsonResponse(['success' => true, 'count'   => count($issues), 'issues'  => $issues]);
+    $payloadJson = json_encode(['ts' => time(), 'issues' => $issues], JSON_UNESCAPED_UNICODE);
+    if (is_string($payloadJson)) {
+        @file_put_contents($cacheFile, $payloadJson, LOCK_EX);
+        @chmod($cacheFile, 0666);
+    }
+    vbotApiJsonResponse(['success' => true, 'cached' => false, 'count' => count($issues), 'issues' => $issues]);
 }
 
 function vbotHassConfiguredUrl($requestedUrl, array $config)

@@ -1,20 +1,20 @@
 {
     "version": "1.4.9",
     "projectName": "Program VBot Offline",
-    "description": "Tối ưu tốc độ điều khiển Home Assistant với WebSocket Realtime & xử lý song song theo khu vực; bổ sung tính năng Điểm Giờ chẵn 00h–23h (chuông báo + đọc giờ), Lịch Âm - Dương Việt Nam, Giờ Hoàng Đạo & Nhắc Rằm / Mùng 1 chạy độc lập với Scheduler, tích hợp Google Translate TTS (pip gTTS) tự tách đoạn văn bản dài, sửa lỗi treo VLC với MP3 VBR và nâng cấp script cài pytubefix + Node.js khắc phục lỗi UND_ERR_HEADERS_OVERFLOW.",
-    "releaseDate": "03/12/2026",
+    "description": "Tối ưu toàn diện tốc độ xử lý trên Raspberry Pi (Wakeup, Mic WebRTC DSP, Hotword event-driven, Fast ALSA ding/dong mọi mức âm lượng, phát TTS nối tiếp không khựng, STT pre-buffer, cache regex/routing, AI Knowledge Base RAM vector + xoay vòng key khi gặp 429/401, giảm ghi thẻ nhớ SD ở Scheduler, cắt IPC Multiroom thừa ở API/MQTT, tra cứu Lịch Âm O(1)) và sửa lỗi HTTP 400 công tắc HASS, cảnh báo gọn Youtube Warmup.",
+    "releaseDate": "05/12/2026",
     "changes": [
         {
-            "type": "feature",
-            "description": "Bổ sung Home Assistant WebSocket Realtime (đồng bộ trạng thái/Area/Entity/Device tức thì, gọi dịch vụ qua WS có HTTP fallback, chế độ kết nối Auto/Nội bộ/Ngoại mạng và API chẩn đoán /home-assistant/ws-diagnostics); thêm tính năng Điểm Giờ chẵn 00h–23h (Hourly_Chime.json tự sinh 0777, hỗ trợ nhạc chuông tải lên Media/Bell_Sound/), Lịch Âm - Dương Việt Nam, 24 Tiết khí, 6 khung Giờ Hoàng Đạo & tự động nhắc trước 1 ngày / đúng sáng Mùng 1 & Ngày Rằm (Lunar_Calendar.json tự sinh 0777); bổ sung engine Google Translate TTS (tts_ggtranslate dùng thư viện pip gTTS, tự tách câu/từ <= 180 ký tự và ghép MP3 liền mạch)."
-        },
-        {
-            "type": "fix",
-            "description": "Khắc phục lỗi VLC Play_Sound chờ quá hạn 20s trên file MP3 VBR (Media_Player.py); tự động phát tiếp nhạc nền và khôi phục đèn LED sau khi Điểm Giờ / Đọc Lịch Âm kết thúc; tránh ngắt lời khi đang nói chuyện với VBot hoặc cuộc gọi LAN; sửa lỗi mất phiên shutdown Scheduler khi bật/tắt tính năng độc lập từ WebUI; nâng cấp script Install_Pytubefix_10_11_0_Node.sh tự kiểm tra phiên bản/kiến trúc Node.js và fix cứng NODE_OPTIONS=--max-http-header-size=131072 toàn hệ thống để loại bỏ lỗi UND_ERR_HEADERS_OVERFLOW ở botGuard.js."
+            "type": "improvement",
+            "description": "Tối ưu độ trễ luồng giọng nói (P0): thêm drain_frames tránh chặn event loop ở set_mic_capture_owner(), bỏ chạy WebRTC NS/AGC trên frame discard và tắt đo syscall khi không bật debug; thay 31.25 lần to_thread/giây ở hotword bằng event-driven; bật Fast ALSA (aplay) cho cả ding/dong ở mọi mức Volume 1..100, hạ --file-caching TTS xuống 150ms, giữ chung Audio Focus giữa các câu TTS, tối ưu Play_Media và polling LibVLC theo event; đệm trước PCM song song bắt tay WSS ở stt_default, trả thẳng WAV chuẩn không copy thừa; phát trực tiếp URL cho TTS Zalo + lưu cache nền, gom stream non-blocking cho TTS Edge và cache Sec-MS-GEC 5 phút."
         },
         {
             "type": "improvement",
-            "description": "Tối ưu tốc độ phản hồi Home Assistant (cache chuẩn hóa tên, duyệt 1 lượt, nạp song song States + Area Registry, điều khiển song song theo khu vực), tái sử dụng HTTP session cho Edge SSML & XiaoZhi, tối ưu cache TTS/Local Tuya/Voice Routines và đồng bộ quyền 0777 tự động."
+            "description": "Tối ưu Routing, AI & dịch vụ nền (P1–P2): sửa 100% cache miss của action_signature(), cache regex Thời tiết/HASS/IR/Broadlink/Voice Routines, song song hóa ZingMP3 và HASS Area Registry; thêm circuit-breaker 60s + RAM vector matrix cache + FTS5 thuần cho peek_relevance ở AI Knowledge Base và xoay vòng API Key khi gặp 429/401 trong AI Engine; giảm bão fsync thẻ nhớ SD & bỏ deepcopy định kỳ ở Scheduler, tối ưu _next_task_occurrence(); cắt IPC Multiroom thừa ở Api_HTTP/Api_MQTT/Lib_Multiroom, cache trạng thái Bluetooth theo mtime, lập chỉ mục ngược Lịch Âm O(1) và tối ưu Local Tuya."
+        },
+        {
+            "type": "fix",
+            "description": "Sửa lỗi điều khiển công tắc Home Assistant (switch./input_boolean.) trả HTTP 400 do ánh xạ sai dịch vụ và dừng lặp gọi lại external_url khi gặp HTTP 400/404/422; thu gọn cảnh báo RegexMatchError ở Youtube Warmup khi YouTube đổi base.js; đảm bảo an toàn buffer WebRTC MIC không phát sinh BufferError trên Python 3.9."
         }
     ],
     "author": "Vũ Tuyển",

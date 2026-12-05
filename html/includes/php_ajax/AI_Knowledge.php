@@ -264,9 +264,23 @@ function vbotKbRunPythonIndexer($vbotRoot, $mode = 'reindex', $targetArg = '', a
         $deadline = microtime(true) + 45.0;
         $realExitCode = null;
         while (true) {
+            $readStreams = [];
+            if (!feof($pipes[1])) { $readStreams[] = $pipes[1]; }
+            if (!feof($pipes[2])) { $readStreams[] = $pipes[2]; }
+            if (!empty($readStreams)) {
+                $w = null;
+                $e = null;
+                @stream_select($readStreams, $w, $e, 0, 20000);
+                foreach ($readStreams as $s) {
+                    $chunk = (string)@fread($s, 65536);
+                    if ($s === $pipes[1]) {
+                        $stdout .= $chunk;
+                    } else {
+                        $stderr .= $chunk;
+                    }
+                }
+            }
             $status = proc_get_status($proc);
-            $stdout .= (string)@stream_get_contents($pipes[1]);
-            $stderr .= (string)@stream_get_contents($pipes[2]);
             if (!$status['running']) {
                 // PHP chỉ trả exit code thật ở lần proc_get_status() đầu tiên sau khi tiến trình kết thúc;
                 // proc_close() gọi sau đó sẽ luôn trả -1.
@@ -280,7 +294,9 @@ function vbotKbRunPythonIndexer($vbotRoot, $mode = 'reindex', $targetArg = '', a
                 @proc_close($proc);
                 return ['ok' => false, 'reason' => 'Quá thời gian chờ lập chỉ mục (45 giây). VBot sẽ tiếp tục tự động lập chỉ mục khi bạn hỏi.'];
             }
-            usleep(100000);
+            if (empty($readStreams)) {
+                usleep(10000);
+            }
         }
         $stdout .= (string)@stream_get_contents($pipes[1]);
         $stderr .= (string)@stream_get_contents($pipes[2]);
@@ -300,6 +316,11 @@ function vbotKbRunPythonIndexer($vbotRoot, $mode = 'reindex', $targetArg = '', a
         $lastErr = trim($stderr) !== ''
             ? substr(trim($stderr), -400)
             : ('Exit code ' . $exitCode . (trim($stdout) !== '' ? ' | stdout: ' . substr(trim($stdout), 0, 200) : ''));
+        // Nếu trình thông dịch Python này thực sự chạy được (exitCode != 126/127) thì dừng ngay,
+        // tránh chạy lặp lại cùng lỗi runtime tới 4 lần (tối đa 180s).
+        if ($exitCode !== 126 && $exitCode !== 127) {
+            break;
+        }
     }
     return ['ok' => false, 'reason' => $lastErr];
 }
