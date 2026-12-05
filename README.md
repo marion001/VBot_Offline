@@ -2,6 +2,8 @@
 
 VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi, được tối ưu cho Raspberry Pi Zero 2W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
 
+🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
+
 ### VBot HomeKit Bridge
 
 VBot có thể liên kết trực tiếp với **Apple HomeKit** để xuất loa, media, Remote iOS,
@@ -19,6 +21,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 [tài liệu HomeKit chi tiết](resource/HomeKit/README.md).
 
 ## Mục lục
+- 🌐 Trang Chủ Chính Thức VBot Assistant: [https://vbot.ap.vn/](https://vbot.ap.vn/)
 - Tài Liệu OS IMG Liên Quan Tới VBot: [Google Drive - VBot Images](https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ)
 - [Cài VBot Client Cho ESP, PhicommR1](https://github.com/marion001/VBot_Client_Offline)
 - [Liên Kết Dữ Liệu VBot Vào Home Assistant (HASS), Assist Qua Custom Component](https://github.com/marion001/VBot_Offline_Custom_Component)
@@ -1154,10 +1157,11 @@ Khuyến nghị:
 ## Liên hệ
 
 - Tác giả: **Vũ Tuyển — VBot Assistant**
+- Website: [https://vbot.ap.vn/](https://vbot.ap.vn/)
 - Email: [VBot.Assistant@gmail.com](mailto:VBot.Assistant@gmail.com)
 - Facebook: [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - Cộng đồng: [VBot Assistant Facebook Group](https://www.facebook.com/groups/1148385343358824)
-- GitHub: [marion001/VBot_Offline](https://github.com/marion001/VBot_Offline)
+- GitHub: [marion001/VBot_Offline](https://github.com/marion001/VBot_Offline) · [VBot_Client_Offline](https://github.com/marion001/VBot_Client_Offline) · [VBot_Offline_Custom_Component](https://github.com/marion001/VBot_Offline_Custom_Component)
 
 ---
 
