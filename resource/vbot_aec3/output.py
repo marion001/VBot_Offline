@@ -59,7 +59,8 @@ def main():
         temporary.replace(status_path)
     except OSError:
         pass
-    last_report = 0
+    last_report = time.monotonic()
+    last_reported = (playback.device, 0, 0, playback.route_fallbacks)
     read_max_ms = write_max_ms = 0
     try:
         while True:
@@ -81,7 +82,9 @@ def main():
             playback.write(chunk, sender.send)
             write_max_ms = max(write_max_ms, (time.monotonic() - before_write) * 1000)
             now = time.monotonic()
-            if now - last_report >= 5 and playback.route_enabled:
+            cur_state = (playback.device, playback.underruns, playback.recoveries, playback.route_fallbacks)
+            elapsed = now - last_report
+            if playback.route_enabled and ((cur_state != last_reported and elapsed >= 5) or elapsed >= 60):
                 try:
                     temporary = status_path.with_suffix('.tmp')
                     temporary.write_text(json.dumps(dict(at=now, pid=os.getpid(), device=playback.device,
@@ -92,6 +95,7 @@ def main():
                 except OSError:
                     pass
                 last_report = now
+                last_reported = cur_state
                 read_max_ms = write_max_ms = 0
         playback.drain()
     finally:
