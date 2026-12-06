@@ -1,4 +1,5 @@
 """Bounded local speaker-reference IPC; stale/lost PCM resets the AEC history."""
+import ctypes as C
 from collections import deque
 import os
 from pathlib import Path
@@ -6,6 +7,12 @@ import socket
 import struct
 import threading
 import time
+
+try:
+    from .rs_accel import load_rust_aec3 as _load_rust_aec3
+except ImportError:
+    def _load_rust_aec3():
+        return None
 
 HEADER = struct.Struct('!dIIIII')  # monotonic time, rate, delay, XRUNs, PID, sequence
 _SILENCE_1920 = bytes(1920)
@@ -68,6 +75,34 @@ class ReferenceListener:
         self.callback, self.error = callback, error
         self.stopped = threading.Event()
         self.path = socket_path()
+        self.condition = threading.Condition()
+        self.pending = deque()
+        self.serial = 0
+        self.previous = None
+        self.capture_active = True
+        self.max_batch_ms = max(10, min(100, int(max_batch_ms)))
+        self.receive_timing = deque(maxlen=512)
+        self.pump_timing = deque(maxlen=256)
+        self.diagnostics = deque(maxlen=16)
+        self.last_drop = None
+        self._last_diagnostic = 0
+        self.stats = dict(received=0, stale=0, overflow=0, callback_busy=0, foreign_silence=0)
+        self._rs_lib = None
+        self._rs_handle = None
+        self._rs_buf = None
+        if manual:
+            rs_lib = _load_rust_aec3()
+            if rs_lib is not None:
+                rs_h = rs_lib.vbot_ref_create(self.path.encode('utf-8'), self.max_batch_ms)
+                if not rs_h:
+                    raise RuntimeError('AEC reference listener already running')
+                self._rs_lib = rs_lib
+                self._rs_handle = rs_h
+                self._rs_buf = (C.c_ubyte * 32768)()
+                self.sock = None
+                self.thread = None
+                self.worker = None
+                return
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         # Refuse a live owner; only remove a stale socket from a previous crash.
         probe = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
@@ -81,18 +116,6 @@ class ReferenceListener:
             raise RuntimeError('AEC reference listener already running')
         finally:
             probe.close()
-        self.condition = threading.Condition()
-        self.pending = deque()
-        self.serial = 0
-        self.previous = None
-        self.capture_active = True
-        self.max_batch_ms = max(10, min(100, int(max_batch_ms)))
-        self.receive_timing = deque(maxlen=512)
-        self.pump_timing = deque(maxlen=256)
-        self.diagnostics = deque(maxlen=16)
-        self.last_drop = None
-        self._last_diagnostic = 0
-        self.stats = dict(received=0, stale=0, overflow=0, callback_busy=0, foreign_silence=0)
         try:
             self.sock.bind(self.path)
             self.sock.settimeout(.1)
@@ -169,6 +192,10 @@ class ReferenceListener:
     def set_capture_active(self, active):
         """Drain the socket while idle without retaining obsolete render PCM."""
         active = bool(active)
+        if getattr(self, '_rs_handle', None):
+            changed = bool(self._rs_lib.vbot_ref_set_capture_active(self._rs_handle, int(active)))
+            self.capture_active = active
+            return changed
         with self.condition:
             if active == getattr(self, 'capture_active', True):
                 return False
@@ -205,6 +232,23 @@ class ReferenceListener:
     def pump(self):
         # Manual mode is drained by the mic owner immediately before capture.
         if self.stopped.is_set():
+            return
+        if getattr(self, '_rs_handle', None):
+            rate = C.c_uint32()
+            delay = C.c_uint32()
+            xruns = C.c_uint32()
+            disc = C.c_int()
+            n = self._rs_lib.vbot_ref_pop_batch(
+                self._rs_handle, self._rs_buf, len(self._rs_buf),
+                C.byref(rate), C.byref(delay), C.byref(xruns), C.byref(disc),
+            )
+            if n <= 0:
+                return
+            try:
+                pcm = bytes(memoryview(self._rs_buf)[:n])
+                self.callback(pcm, int(rate.value), int(delay.value), int(xruns.value), bool(disc.value))
+            except Exception as exc:
+                self._error(exc)
             return
         with self.condition:
             now = time.monotonic()
@@ -295,6 +339,11 @@ class ReferenceListener:
 
     def close(self):
         self.stopped.set()
+        if getattr(self, '_rs_handle', None):
+            h = self._rs_handle
+            self._rs_handle = None
+            self._rs_lib.vbot_ref_destroy(h)
+            return
         with self.condition:
             self.condition.notify_all()
         for thread in (self.thread, self.worker):

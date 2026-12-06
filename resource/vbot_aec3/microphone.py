@@ -10,6 +10,12 @@ try:
 except ImportError:
     _audioop = None
 
+try:
+    from .rs_accel import load_rust_aec3 as _load_rust_aec3
+except ImportError:
+    def _load_rust_aec3():
+        return None
+
 _PCM160 = C.c_int16 * 160
 
 AUDIO_DEBUG_LOGS = False
@@ -54,11 +60,30 @@ class MicrophoneProcessor:
         self.lib.vbot_aec_destroy.argtypes, self.lib.vbot_aec_destroy.restype = [C.c_void_p], None
         levels = dict(off=0, low=1, moderate=2, high=3, very_high=4)
         agc = value['agc']
-        self.handle = create(levels[value['noise_suppression']], agc['active'],
-                             agc['target_level_dbfs'], agc['compression_gain_db'],
-                             agc['limiter'], value['high_pass_filter'])
-        if not self.handle:
-            raise RuntimeError('WebRTC microphone processor initialization failed')
+        self._rs_lib = None
+        self._rs_handle = None
+        rs_lib = _load_rust_aec3()
+        if rs_lib is not None:
+            rs_h = rs_lib.vbot_mic_rs_create(
+                str(library).encode('utf-8'),
+                levels[value['noise_suppression']],
+                int(bool(agc['active'])),
+                int(agc['target_level_dbfs']),
+                int(agc['compression_gain_db']),
+                int(bool(agc['limiter'])),
+                int(bool(value['high_pass_filter'])),
+            )
+            if rs_h:
+                self._rs_lib = rs_lib
+                self._rs_handle = rs_h
+        if self._rs_handle:
+            self.handle = self._rs_handle
+        else:
+            self.handle = create(levels[value['noise_suppression']], agc['active'],
+                                 agc['target_level_dbfs'], agc['compression_gain_db'],
+                                 agc['limiter'], value['high_pass_filter'])
+            if not self.handle:
+                raise RuntimeError('WebRTC microphone processor initialization failed')
         self.blocks = self.clipped = 0
         self.max_ms = 0.0
         self.over_10ms = 0
@@ -77,10 +102,28 @@ class MicrophoneProcessor:
                 raise RuntimeError('WebRTC microphone processor is closed')
             now = time.monotonic()
             # Do not leak a previous wakeword/command tail into another capture owner.
-            if source != self.source or now - self.last_frame > .3:
+            need_reset = (source != self.source or now - self.last_frame > .3)
+            self.source, self.last_frame = source, now
+            if getattr(self, '_rs_handle', None) and not AUDIO_DEBUG_LOGS:
+                n_samples = len(frame)
+                in_arr = frame if isinstance(frame, array.array) and frame.typecode == 'h' else array.array('h', frame)
+                out_arr = array.array('h', [0]) * n_samples
+                in_addr, _ = in_arr.buffer_info()
+                out_addr, _ = out_arr.buffer_info()
+                rc = self._rs_lib.vbot_mic_rs_process(
+                    self._rs_handle,
+                    C.cast(in_addr, C.POINTER(C.c_int16)),
+                    C.cast(out_addr, C.POINTER(C.c_int16)),
+                    n_samples,
+                    1 if need_reset else 0,
+                )
+                if rc != 0:
+                    raise RuntimeError('WebRTC MIC ProcessStream error ' + str(rc))
+                self.blocks = int(self._rs_lib.vbot_mic_rs_blocks(self._rs_handle))
+                return out_arr
+            if need_reset:
                 self.input.clear()
                 self.output = bytearray(320)
-            self.source, self.last_frame = source, now
             size = len(frame) * 2
             self.input.extend(frame if isinstance(frame, array.array) and frame.typecode == 'h' else array.array('h', frame))
             offset = 0
@@ -157,6 +200,11 @@ class MicrophoneProcessor:
 
     def close(self):
         with self.lock:
-            if self.handle:
+            if getattr(self, '_rs_handle', None):
+                h = self._rs_handle
+                self._rs_handle = None
+                self.handle = None
+                self._rs_lib.vbot_mic_rs_destroy(h)
+            elif self.handle:
                 self.lib.vbot_aec_destroy(self.handle)
                 self.handle = None

@@ -51,6 +51,14 @@ def main():
     pending = bytearray()
     status_path = Path(sender.path).parent / ('output-' + str(os.getpid()) + '.json')
     cleanup_stale_diagnostics(status_path.parent)
+    try:
+        temporary = status_path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(dict(ready=True, at=time.monotonic(), pid=os.getpid(),
+            device=playback.device, delay_ms=playback.delay_ms, underruns=0,
+            recoveries=0, fallbacks=playback.route_fallbacks, read_max_ms=0, write_max_ms=0)))
+        temporary.replace(status_path)
+    except OSError:
+        pass
     last_report = 0
     read_max_ms = write_max_ms = 0
     try:

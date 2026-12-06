@@ -1,23 +1,23 @@
 {
-    "version": "1.4.9",
+    "version": "1.5.0",
     "projectName": "Program VBot Offline",
-    "description": "Tối ưu toàn diện tốc độ xử lý trên Raspberry Pi (Wakeup, Mic WebRTC DSP, Hotword event-driven, Fast ALSA ding/dong mọi mức âm lượng, phát TTS nối tiếp không khựng, STT pre-buffer, cache regex/routing, AI Knowledge Base RAM vector + xoay vòng key khi gặp 429/401, giảm ghi thẻ nhớ SD ở Scheduler, cắt IPC Multiroom thừa ở API/MQTT, tra cứu Lịch Âm O(1)) và sửa lỗi HTTP 400 công tắc HASS, cảnh báo gọn Youtube Warmup.",
-    "releaseDate": "05/12/2026",
+    "description": "Chuyển đổi 5 thành phần âm thanh thời gian thực AEC3 & Multiroom sang Rust native (ARMv7 / GLIBC 2.30) giúp giảm mạnh CPU/RAM và tăng độ đồng bộ trên Raspberry Pi Zero 2W, bổ sung bắt tay ALSA-ready chống lệch loa Multiroom, và tối ưu YouTube pytubefix giải phóng ~97 MB RAM nền.",
+    "releaseDate": "06/12/2026",
     "changes": [
         {
             "type": "improvement",
-            "description": "Tối ưu độ trễ luồng giọng nói (P0): thêm drain_frames tránh chặn event loop ở set_mic_capture_owner(), bỏ chạy WebRTC NS/AGC trên frame discard và tắt đo syscall khi không bật debug; thay 31.25 lần to_thread/giây ở hotword bằng event-driven; bật Fast ALSA (aplay) cho cả ding/dong ở mọi mức Volume 1..100, hạ --file-caching TTS xuống 150ms, giữ chung Audio Focus giữa các câu TTS, tối ưu Play_Media và polling LibVLC theo event; đệm trước PCM song song bắt tay WSS ở stt_default, trả thẳng WAV chuẩn không copy thừa; phát trực tiếp URL cho TTS Zalo + lưu cache nền, gom stream non-blocking cho TTS Edge và cache Sec-MS-GEC 5 phút."
+            "description": "Chuyển 5 thành phần âm thanh thời gian thực sang Rust native (ARMv7 / GLIBC 2.30, tự động fallback về Python nếu thiếu binary hoặc khác kiến trúc): vbot-aec3-output (giảm ~18× CPU, 4.6× RAM), vbot-multiroom-bridge (giảm ~18× CPU, RAM ~2.3 MB), libvbot_aec3_rs.so (tăng tốc Reference/Mic/Processing AEC3 giảm ~9× CPU, 0 GIL wakeup), vbot-multiroom-daemon (RAM ~1.8 MB, ~0% CPU khi chờ, dùng clock_nanosleep TIMER_ABSTIME) và libvbot_multiroom_sender_rs.so (tăng tốc vòng gửi UDP Multiroom 200Hz không giữ Python GIL)."
         },
         {
             "type": "improvement",
-            "description": "Tối ưu Routing, AI & dịch vụ nền (P1–P2): sửa 100% cache miss của action_signature(), cache regex Thời tiết/HASS/IR/Broadlink/Voice Routines, song song hóa ZingMP3 và HASS Area Registry; thêm circuit-breaker 60s + RAM vector matrix cache + FTS5 thuần cho peek_relevance ở AI Knowledge Base và xoay vòng API Key khi gặp 429/401 trong AI Engine; giảm bão fsync thẻ nhớ SD & bỏ deepcopy định kỳ ở Scheduler, tối ưu _next_task_occurrence(); cắt IPC Multiroom thừa ở Api_HTTP/Api_MQTT/Lib_Multiroom, cache trạng thái Bluetooth theo mtime, lập chỉ mục ngược Lịch Âm O(1) và tối ưu Local Tuya."
+            "description": "Tối ưu RAM cho YouTube (pytubefix) trong Def_Processing_Media: bỏ khởi chạy sẵn 2 tiến trình Node.js lúc youtube_warmup() giúp giải phóng ngay ~97 MB RAM trên Pi Zero 2W mà vẫn giữ tốc độ lấy link nhanh VISION_OS (~0.4s); gộp runner_sig/runner_nsig dùng chung 1 tiến trình Node.js kèm giới hạn heap --max-old-space-size=32 khi fallback WEB_MUSIC và tự đóng sau 180 giây nhàn rỗi + dọn sạch qua atexit."
         },
         {
             "type": "fix",
-            "description": "Sửa lỗi điều khiển công tắc Home Assistant (switch./input_boolean.) trả HTTP 400 do ánh xạ sai dịch vụ và dừng lặp gọi lại external_url khi gặp HTTP 400/404/422; thu gọn cảnh báo RegexMatchError ở Youtube Warmup khi YouTube đổi base.js; đảm bảo an toàn buffer WebRTC MIC không phát sinh BufferError trên Python 3.9."
+            "description": "Bổ sung cơ chế bắt tay sẵn sàng ALSA (output-<pid>.json) giữa vbot-aec3-output/output.py và AplayOutput.start() trong Multiroom Receiver, loại bỏ hoàn toàn độ lệch âm thanh khi ghép chung loa chạy Rust và loa chạy Python cũ."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.0.36"
+    "previousVersion": "1.4.9"
 }

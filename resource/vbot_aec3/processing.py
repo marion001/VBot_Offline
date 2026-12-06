@@ -14,6 +14,12 @@ try:
 except ImportError:
     _audioop = None  # Offline tooling on Python 3.13; Pi runtime uses 3.9.
 
+try:
+    from .rs_accel import load_rust_aec3 as _load_rust_aec3
+except ImportError:
+    def _load_rust_aec3():
+        return None
+
 ROOT = Path(__file__).resolve().parent
 FRAME_BYTES = 320
 _PCM160 = C.c_int16 * 160
@@ -116,6 +122,20 @@ class AEC3:
             function.argtypes, function.restype = args, result
         if self.lib.vbot_aec_abi() != 1:
             raise RuntimeError('ABI AEC3 không đúng; build lại /home/pi/VBot_AEC3/libvbot_aec3.so từ vbot_aec3.cpp mới')
+        self._rs_lib = None
+        self._rs_handle = None
+        rs_lib = _load_rust_aec3()
+        if rs_lib is not None:
+            rs_h = rs_lib.vbot_aec3_rs_create(
+                str(library).encode('utf-8'),
+                levels[noise_suppression],
+                1 if output == 'linear' else 0,
+            )
+            if rs_h:
+                self._rs_lib = rs_lib
+                self._rs_handle = rs_h
+                self.handle = rs_h
+                return
         self.handle = self.lib.vbot_aec_create()
         if not self.handle:
             raise RuntimeError('WebRTC không khởi tạo được AEC3')
@@ -147,6 +167,24 @@ class AEC3:
         with self.lock:
             if not self.handle:
                 raise RuntimeError('AEC3 đã đóng')
+            if getattr(self, '_rs_handle', None):
+                n_samples = len(pcm) // 2
+                if n_samples > 0:
+                    in_arr = array.array('h')
+                    in_arr.frombytes(pcm)
+                    in_addr, _ = in_arr.buffer_info()
+                    rc = self._rs_lib.vbot_aec3_rs_feed_render(
+                        self._rs_handle,
+                        C.cast(in_addr, C.POINTER(C.c_int16)),
+                        n_samples,
+                    )
+                    if rc != 0:
+                        raise RuntimeError('AEC3 lỗi xử lý tín hiệu phát')
+                    r_cnt = C.c_uint64()
+                    c_cnt = C.c_uint64()
+                    self._rs_lib.vbot_aec3_rs_counts(self._rs_handle, C.byref(r_cnt), C.byref(c_cnt))
+                    self.render_blocks = int(r_cnt.value)
+                return
             self.render_pending.extend(pcm)
             offset = 0
             pending_len = len(self.render_pending)
@@ -171,6 +209,35 @@ class AEC3:
         with self.lock:
             if not self.handle:
                 raise RuntimeError('AEC3 đã đóng')
+            if getattr(self, '_rs_handle', None):
+                n_samples = len(pcm) // 2
+                cap_samples = n_samples + 160
+                primary_arr = array.array('h', [0]) * cap_samples
+                normal_arr = (array.array('h', [0]) * cap_samples) if want_linear else None
+                in_arr = array.array('h')
+                if n_samples > 0:
+                    in_arr.frombytes(pcm)
+                in_addr = in_arr.buffer_info()[0] if n_samples > 0 else 0
+                p_addr = primary_arr.buffer_info()[0]
+                n_addr = normal_arr.buffer_info()[0] if normal_arr is not None else 0
+                written = self._rs_lib.vbot_aec3_rs_process_capture(
+                    self._rs_handle,
+                    C.cast(in_addr, C.POINTER(C.c_int16)) if in_addr else None,
+                    n_samples,
+                    clamped_delay,
+                    C.cast(p_addr, C.POINTER(C.c_int16)),
+                    C.cast(n_addr, C.POINTER(C.c_int16)) if n_addr else None,
+                    cap_samples,
+                )
+                if written < 0:
+                    raise RuntimeError(f'AEC3 lỗi xử lý microphone: {written}')
+                r_cnt = C.c_uint64()
+                c_cnt = C.c_uint64()
+                self._rs_lib.vbot_aec3_rs_counts(self._rs_handle, C.byref(r_cnt), C.byref(c_cnt))
+                self.capture_blocks = int(c_cnt.value)
+                result = memoryview(primary_arr)[:written].tobytes()
+                self.normal_output = memoryview(normal_arr)[:written].tobytes() if normal_arr is not None else result
+                return result
             self.capture_pending.extend(pcm)
             cleaned = _PCM160()
             offset = 0
@@ -214,7 +281,12 @@ class AEC3:
 
     def close(self):
         with self.lock:
-            if self.handle:
+            if getattr(self, '_rs_handle', None):
+                h = self._rs_handle
+                self._rs_handle = None
+                self.handle = None
+                self._rs_lib.vbot_aec3_rs_destroy(h)
+            elif self.handle:
                 self.lib.vbot_aec_destroy(self.handle)
                 self.handle = None
 

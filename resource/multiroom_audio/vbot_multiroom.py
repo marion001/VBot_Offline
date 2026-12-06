@@ -45,8 +45,21 @@ def write_error_log(error):
     except Exception:
         traceback.print_exc(file=sys.stderr)
 
+def _try_exec_rust_daemon():
+    if (
+        not sys.platform.startswith("linux")
+        or os.environ.get("VBOT_USE_PYTHON_MULTIROOM") == "1"
+        or len(sys.argv) < 2
+        or sys.argv[1] != "daemon"
+    ):
+        return
+    rust_bin = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin", "vbot-multiroom-daemon")
+    if os.path.isfile(rust_bin) and os.access(rust_bin, os.X_OK):
+        os.execv(rust_bin, [rust_bin] + sys.argv[1:])
+
 def main():
     try:
+        _try_exec_rust_daemon()
         from VBot_Multiroom_Audio import main as multiroom_main
         return multiroom_main()
     except KeyboardInterrupt:
