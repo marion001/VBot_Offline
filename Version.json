@@ -1,8 +1,8 @@
 {
-    "version": "1.5.0",
+    "version": "1.5.1",
     "projectName": "Program VBot Offline",
     "description": "Chuyển đổi 5 thành phần âm thanh thời gian thực AEC3 & Multiroom sang Rust native (ARMv7 / GLIBC 2.30) giúp giảm mạnh CPU/RAM và tăng độ đồng bộ trên Raspberry Pi Zero 2W, bổ sung bắt tay ALSA-ready chống lệch loa Multiroom, và tối ưu YouTube pytubefix giải phóng ~97 MB RAM nền.",
-    "releaseDate": "06/12/2026",
+    "releaseDate": "06/12/2026-1",
     "changes": [
         {
             "type": "improvement",

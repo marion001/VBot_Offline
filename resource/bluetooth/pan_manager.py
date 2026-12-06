@@ -81,12 +81,63 @@ def wifi_station_connected():
     return False
 
 
+def _kernel_wifi_has_default_route():
+    """Fast-path đọc /proc/net/route + /sys/class/net (~0.2ms, không gọi nmcli).
+
+    Chỉ trả True khi có ít nhất 1 interface wlan* đang UP và có default gateway
+    thực (Flag RTF_UP|RTF_GATEWAY = 0x3). AP hotspot không có default gateway
+    đi ra trên wlan*, nên hoàn toàn phân biệt được với Wi-Fi station.
+    """
+    try:
+        with open('/proc/net/route', 'r', encoding='utf-8') as handle:
+            next(handle, None)
+            for line in handle:
+                cols = line.split()
+                if len(cols) < 4:
+                    continue
+                iface, dest, _gw, flags_hex = cols[0], cols[1], cols[2], cols[3]
+                if not iface.startswith('wlan'):
+                    continue
+                if dest != '00000000':
+                    continue
+                if (int(flags_hex, 16) & 0x3) != 0x3:
+                    continue
+                oper = Path('/sys/class/net') / iface / 'operstate'
+                if oper.is_file() and oper.read_text(encoding='utf-8').strip() == 'up':
+                    return True
+    except (OSError, ValueError):
+        return False
+    return False
+
+
+def _has_active_bnep_interface():
+    try:
+        return any(name.startswith('bnep') for name in os.listdir('/sys/class/net'))
+    except OSError:
+        return False
+
+
+def _ensure_optimized_policy_timer():
+    """Tự nâng cấp timer 10s cũ trên thiết bị đã cài sẵn khi chạy reconcile()."""
+    if os.geteuid() != 0 if hasattr(os, 'geteuid') else True:
+        return
+    timer_path = SYSTEMD_DIR / 'vbot-pan-policy.timer'
+    service_path = SYSTEMD_DIR / 'vbot-pan-policy.service'
+    try:
+        if timer_path.is_file() and 'OnUnitInactiveSec=10' in timer_path.read_text(encoding='utf-8'):
+            install_policy_service()
+        elif service_path.is_file() and 'LogLevelMax=' not in service_path.read_text(encoding='utf-8'):
+            install_policy_service()
+    except Exception:
+        pass
+
+
 def install_policy_service():
     """Small periodic oneshot; works even while VBot and Apache are stopped."""
     helper = str(Path(__file__).resolve()).replace('%', '%%').replace('\\', '\\\\').replace('"', '\\"')
     units = {
-        'vbot-pan-policy.service': '[Unit]\nDescription=VBot Wi-Fi priority and Bluetooth PAN policy\nAfter=NetworkManager.service bluetooth.service\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 "' + helper + '" reconcile\nTimeoutStartSec=60\n',
-        'vbot-pan-policy.timer': '[Unit]\nDescription=Check VBot Bluetooth PAN policy\n\n[Timer]\nOnBootSec=10\nOnUnitInactiveSec=10\nAccuracySec=1\nUnit=vbot-pan-policy.service\n\n[Install]\nWantedBy=timers.target\n',
+        'vbot-pan-policy.service': '[Unit]\nDescription=VBot Wi-Fi priority and Bluetooth PAN policy\nAfter=NetworkManager.service bluetooth.service\nConditionPathExists=/var/lib/vbot-pan/installed.json\n\n[Service]\nType=oneshot\nLogLevelMax=warning\nExecStart=/usr/bin/python3 "' + helper + '" reconcile\nTimeoutStartSec=60\n',
+        'vbot-pan-policy.timer': '[Unit]\nDescription=Check VBot Bluetooth PAN policy\n\n[Timer]\nOnBootSec=15\nOnUnitInactiveSec=30\nAccuracySec=5\nUnit=vbot-pan-policy.service\n\n[Install]\nWantedBy=timers.target\n',
     }
     changed = False
     for name, text in units.items():
@@ -109,11 +160,34 @@ def ensure_profile(mac, existing):
     return [p for p in profiles() if p['mac'] == mac]
 
 
+def _can_fast_skip_reconcile(modes):
+    """Bỏ qua toàn bộ gọi nmcli/dbus khi Wi-Fi đang UP, không có bnep* và không có thiết bị chế độ 'on'."""
+    if not sys.platform.startswith('linux'):
+        return False
+    # Không bật fast-path nếu hàm đang được monkeypatch trong unit test.
+    if (
+        globals().get('profiles') is not _ORIG_PROFILES
+        or globals().get('devices') is not _ORIG_DEVICES
+        or globals().get('wifi_station_connected') is not _ORIG_WIFI_CONNECTED
+    ):
+        return False
+    if not DEVICE_POLICY.exists():
+        return False
+    if any(mode == 'on' for mode in modes.values()):
+        return False
+    if _has_active_bnep_interface():
+        return False
+    return _kernel_wifi_has_default_route()
+
+
 def reconcile():
     """Only operate on PAN profiles; never disconnect Bluetooth audio or Wi-Fi."""
+    _ensure_optimized_policy_timer()
     if not INSTALL_STATE.exists() or not pan_enabled():
         return {'message': 'PAN chưa cài hoặc đang tắt.'}
     modes = device_modes()
+    if _can_fast_skip_reconcile(modes):
+        return {'wifi_connected': True, 'results': [], 'fast_skip': True, 'message': 'Wi-Fi ổn định, không có PAN cần xử lý.'}
     _, phones = devices()
     items = profiles()
     by_mac = {}
@@ -128,7 +202,7 @@ def reconcile():
         if item['mac'] not in duplicates and item['mac'] not in modes:
             modes[item['mac']] = profile_mode(item['mac'], modes, item)
             changed = True
-    if changed:
+    if changed or not DEVICE_POLICY.exists():
         save_json(DEVICE_POLICY, {'version': 1, 'devices': modes})
     for item in items:
         if item.get('autoconnect') and item['mac'] not in duplicates:
@@ -449,6 +523,11 @@ def devices():
                            'bluetooth_connected': bool(device.get('Connected', False)),
                            'nap': '00001116-0000-1000-8000-00805f9b34fb' in uuids})
     return aliases, phones
+
+
+_ORIG_PROFILES = profiles
+_ORIG_DEVICES = devices
+_ORIG_WIFI_CONNECTED = wifi_station_connected
 
 
 def status():

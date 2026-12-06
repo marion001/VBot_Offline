@@ -780,58 +780,70 @@ for (const [action, control] of actionControls) {
   });
 }
 
+function updateIfChanged(service, charType, value) {
+  if (!service) return;
+  const characteristic = service.getCharacteristic(charType);
+  if (characteristic && characteristic.value === value) return;
+  service.updateCharacteristic(charType, value);
+}
+
 client.on("state", state => {
   latest = state;
   lastError = "";
   if (speaker) {
-    speaker.updateCharacteristic(Characteristic.Volume, sliderDisplayValue("vbot-local-volume", state.volume));
-    speaker.updateCharacteristic(Characteristic.Mute, state.muted);
-    speaker.updateCharacteristic(Characteristic.CurrentMediaState, mediaValue(state.playback));
-    speaker.updateCharacteristic(Characteristic.TargetMediaState, mediaValue(state.playback, true));
+    updateIfChanged(speaker, Characteristic.Volume, sliderDisplayValue("vbot-local-volume", state.volume));
+    updateIfChanged(speaker, Characteristic.Mute, state.muted);
+    updateIfChanged(speaker, Characteristic.CurrentMediaState, mediaValue(state.playback));
+    updateIfChanged(speaker, Characteristic.TargetMediaState, mediaValue(state.playback, true));
   }
-  if (television) television.updateCharacteristic(Characteristic.Active, Characteristic.Active.ACTIVE);
-  if (televisionSpeaker) televisionSpeaker.updateCharacteristic(Characteristic.Mute, state.muted);
-  playbackControl.updateCharacteristic(Characteristic.On, state.playback === "playing");
-  muteControl.updateCharacteristic(Characteristic.On, state.muted);
+  if (television) updateIfChanged(television, Characteristic.Active, Characteristic.Active.ACTIVE);
+  if (televisionSpeaker) updateIfChanged(televisionSpeaker, Characteristic.Mute, state.muted);
+  updateIfChanged(playbackControl, Characteristic.On, state.playback === "playing");
+  updateIfChanged(muteControl, Characteristic.On, state.muted);
   if (volumeControl) {
     const displayedVolume = sliderDisplayValue("vbot-local-volume", state.volume);
-    volumeControl.updateCharacteristic(Characteristic.On, displayedVolume > 0);
-    volumeControl.updateCharacteristic(Characteristic.Brightness, displayedVolume);
+    updateIfChanged(volumeControl, Characteristic.On, displayedVolume > 0);
+    updateIfChanged(volumeControl, Characteristic.Brightness, displayedVolume);
   }
-  wakeupControl.updateCharacteristic(Characteristic.On, false);
-  micControl.updateCharacteristic(Characteristic.On, state.micOn);
-  conversationControl.updateCharacteristic(Characteristic.On, state.conversationMode);
-  playlistActiveSensor.updateCharacteristic(
+  updateIfChanged(wakeupControl, Characteristic.On, false);
+  updateIfChanged(micControl, Characteristic.On, state.micOn);
+  updateIfChanged(conversationControl, Characteristic.On, state.conversationMode);
+  updateIfChanged(
+    playlistActiveSensor,
     Characteristic.OccupancyDetected,
     state.playlistActive ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
   );
-  radioActiveSensor.updateCharacteristic(
+  updateIfChanged(
+    radioActiveSensor,
     Characteristic.OccupancyDetected,
     state.radioSource && state.playback === "playing" ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
   );
-  playlistRepeat.updateCharacteristic(Characteristic.On, state.playlistRepeatOne);
-  playlistShuffle.updateCharacteristic(Characteristic.On, state.playlistShuffle);
-  for (const item of stateSwitches) item.control.updateCharacteristic(Characteristic.On, Boolean(state[item.stateKey]));
+  updateIfChanged(playlistRepeat, Characteristic.On, state.playlistRepeatOne);
+  updateIfChanged(playlistShuffle, Characteristic.On, state.playlistShuffle);
+  for (const item of stateSwitches) updateIfChanged(item.control, Characteristic.On, Boolean(state[item.stateKey]));
   for (const item of registryStateControls) {
     const value = state[item.definition.stateKey];
     if (item.definition.service === "brightness" || item.definition.service === "volume") {
       const sliderKey = item.definition.apiMethod === "local_volume" ? "vbot-local-volume" : item.definition.id;
       const displayedValue = sliderDisplayValue(sliderKey, value);
-      item.control.updateCharacteristic(Characteristic.On, displayedValue > 0);
-      item.control.updateCharacteristic(Characteristic.Brightness, displayedValue);
+      updateIfChanged(item.control, Characteristic.On, displayedValue > 0);
+      updateIfChanged(item.control, Characteristic.Brightness, displayedValue);
     } else if (item.definition.service === "percentage") {
-      item.control.updateCharacteristic(
+      updateIfChanged(
+        item.control,
         Characteristic.CurrentRelativeHumidity,
         Math.max(0, Math.min(100, Number(value || 0))),
       );
     } else if (item.definition.service === "occupancy") {
-      item.control.updateCharacteristic(
+      updateIfChanged(
+        item.control,
         Characteristic.OccupancyDetected,
         value ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
       );
-    } else item.control.updateCharacteristic(Characteristic.On, Boolean(value));
+    } else updateIfChanged(item.control, Characteristic.On, Boolean(value));
   }
-  processingSensor.updateCharacteristic(
+  updateIfChanged(
+    processingSensor,
     Characteristic.OccupancyDetected,
     state.processing ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
   );
@@ -854,12 +866,13 @@ client.on("multiroomState", snapshot => {
       volume: Number(speakerState?.volume || 0),
       online: Boolean(speakerState?.online || recentlyDiscovered),
     };
-    controls.joined.updateCharacteristic(Characteristic.On, controls.state.joined);
-    controls.muted.updateCharacteristic(Characteristic.On, controls.state.muted);
+    updateIfChanged(controls.joined, Characteristic.On, controls.state.joined);
+    updateIfChanged(controls.muted, Characteristic.On, controls.state.muted);
     const displayedSpeakerVolume = sliderDisplayValue(`multiroom-speaker-${id}`, controls.state.volume);
-    controls.volume.updateCharacteristic(Characteristic.On, displayedSpeakerVolume > 0);
-    controls.volume.updateCharacteristic(Characteristic.Brightness, displayedSpeakerVolume);
-    controls.online.updateCharacteristic(
+    updateIfChanged(controls.volume, Characteristic.On, displayedSpeakerVolume > 0);
+    updateIfChanged(controls.volume, Characteristic.Brightness, displayedSpeakerVolume);
+    updateIfChanged(
+      controls.online,
       Characteristic.OccupancyDetected,
       controls.state.online ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
     );
@@ -870,7 +883,8 @@ client.on("online", online => {
     lastError = "";
     activeErrorSignatures.clear();
   }
-  onlineSensor.updateCharacteristic(
+  updateIfChanged(
+    onlineSensor,
     Characteristic.OccupancyDetected,
     online ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
   );

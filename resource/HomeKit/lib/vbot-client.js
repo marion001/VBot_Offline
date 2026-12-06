@@ -94,6 +94,9 @@ class VBotClient extends EventEmitter {
     this.multiroomStreamController = null;
     this.running = false;
     this.lastSignature = "";
+    this.lastOnline = null;
+    this.lastMultiroomSignature = "";
+    this.lastMultiroomEmittedAt = 0;
     this.commandCooldowns = new Map();
     this.consecutiveTimeouts = new Map();
     this.sseFailures = new Map();
@@ -209,6 +212,13 @@ class VBotClient extends EventEmitter {
     return normalizeState(await this.request("/?type=1&data=all_info"));
   }
 
+  emitOnline(online) {
+    const value = Boolean(online);
+    if (this.lastOnline === value) return;
+    this.lastOnline = value;
+    this.emit("online", value);
+  }
+
   publishState(payload) {
     const state = normalizeState(payload);
     const signature = JSON.stringify(state);
@@ -216,7 +226,26 @@ class VBotClient extends EventEmitter {
       this.lastSignature = signature;
       this.emit("state", state);
     }
-    this.emit("online", true);
+    this.emitOnline(true);
+  }
+
+  publishMultiroomState(snapshot, force = false) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    const now = Date.now();
+    const speakers = (snapshot.controller?.speakers || []).map(s => [
+      String(s.id || "").toLowerCase(),
+      Boolean(s.muted),
+      Number(s.volume || 0),
+      Boolean(s.online),
+    ]);
+    const devices = (snapshot.devices || []).map(d => String(d.id || "").toLowerCase()).filter(Boolean).sort();
+    const sig = JSON.stringify([speakers, devices]);
+    if (!force && sig === this.lastMultiroomSignature && now - this.lastMultiroomEmittedAt < 30000) {
+      return;
+    }
+    this.lastMultiroomSignature = sig;
+    this.lastMultiroomEmittedAt = now;
+    this.emit("multiroomState", snapshot);
   }
 
   async consumeSse() {
@@ -423,7 +452,7 @@ class VBotClient extends EventEmitter {
       } catch (error) {
         if (!this.running) break;
         this.emit("sse", false);
-        this.emit("online", false);
+        this.emitOnline(false);
         this.reportClientError("state-sse", error);
         if (this.streamController) this.streamController.abort();
         // GET chỉ là snapshot dự phòng trong thời gian SSE đang kết nối lại.
@@ -476,7 +505,7 @@ class VBotClient extends EventEmitter {
               const separator = buffer.slice(boundary).match(/^\r?\n\r?\n/)[0];
               buffer = buffer.slice(boundary + separator.length);
               const payload = parseSseFrame(frame);
-              if (payload?.multiroom) this.emit("multiroomState", payload.multiroom);
+              if (payload?.multiroom) this.publishMultiroomState(payload.multiroom, false);
             }
           }
           if (this.running) throw new Error("Luồng Multiroom SSE đã đóng");
@@ -497,7 +526,7 @@ class VBotClient extends EventEmitter {
       try {
         const payload = await this.request("/multiroom?discover=true");
         this.markClientSuccess("multiroom-discovery");
-        if (payload?.multiroom) this.emit("multiroomState", payload.multiroom);
+        if (payload?.multiroom) this.publishMultiroomState(payload.multiroom, true);
       } catch (error) {
         if (this.running) this.reportClientError("multiroom-discovery", error);
       } finally {
