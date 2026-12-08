@@ -528,8 +528,11 @@ def validate_package(source):
 
 def matches_keep_entry(relative, keep_entries):
     value = relative.as_posix().strip("/")
+    parts = relative.parts
     return any(
-        value == entry or value.startswith(entry + "/") or relative.name == entry
+        value == entry
+        or value.startswith(entry + "/")
+        or ("/" not in entry and entry in parts)
         for entry in keep_entries
     )
 

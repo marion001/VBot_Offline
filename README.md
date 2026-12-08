@@ -1,6 +1,6 @@
 # VBot Assistant 🇻🇳
 
-VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi, được tối ưu cho Raspberry Pi Zero 2W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
+VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi, được tối ưu cho Raspberry Pi Zero 2W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (microWakeWord v2, Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
@@ -29,6 +29,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 - [Phần cứng và nền tảng](#phần-cứng-và-nền-tảng)
 - [Kiến trúc chương trình](#kiến-trúc-chương-trình)
 - [Luồng xử lý giọng nói](#luồng-xử-lý-giọng-nói)
+- [Nhận diện từ khóa đánh thức offline (microWakeWord v2)](#nhận-diện-từ-khóa-đánh-thức-offline-microwakeword-v2)
 - [Audio, AirPlay, Bluetooth, DLNA và Spotify Connect](#audio-airplay-bluetooth-dlna-và-spotify-connect)
 - [Spotify Connect](#spotify-connect)
 - [DLNA Audio Renderer](#dlna-audio-renderer)
@@ -53,7 +54,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 
 ### Trợ lý giọng nói tiếng Việt
 
-- Nhận diện từ khóa đánh thức bằng Porcupine hoặc Snowboy, tùy cấu hình.
+- Nhận diện từ khóa đánh thức bằng **microWakeWord v2** (100% offline, không cần API Key), Porcupine hoặc Snowboy, tùy cấu hình (hỗ trợ cả loa chính lẫn WebSocket Streaming Client).
 - Thu âm và nhận dạng giọng nói qua nhiều nguồn STT.
 - Tổng hợp giọng nói qua nhiều nguồn TTS.
 - Chế độ hội thoại liên tục.
@@ -118,6 +119,12 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 
 ### Các tính năng mới nổi bật
 
+- **Nhận diện từ khóa đánh thức 100% Offline — microWakeWord v2 (`resource/microwakeword/`):**
+  - Chạy hoàn toàn cục bộ chỉ với tệp `.tflite` chuẩn ESPHome / Open Home Foundation — **không cần Picovoice AccessKey**, không phụ thuộc dịch vụ đám mây hay chỉnh đồng hồ hệ thống, dùng được cho cả **loa VBot chính** lẫn **WebSocket Streaming Server**.
+  - Tích hợp sẵn **3 từ khóa tiếng Việt** đã huấn luyện & kiểm chứng thực tế trên phần cứng Pi (`e_cu.tflite` — *"Ê cu"*, `vbot_oi.tflite` — *"Vê Bót ơi"*, `chao_ban.tflite` — *"Chào bạn"*) cùng **4 từ khóa tiếng Anh v2** (`okay_nabu`, `hey_jarvis`, `hey_mycroft`, `alexa`).
+  - Thư viện native C++ **TensorFlow Lite C (`libtensorflowlite_c.so`)** biên dịch riêng cho **ARMv7 32-bit (`GLIBC 2.31` — Pi OS Bullseye & Bookworm)** kết hợp `pymicro-features`, tương thích cả NumPy 1.x và 2.x; tốc độ suy luận ~0.5 ms/frame (< 5% CPU trên Pi Zero 2W).
+  - Quản lý trực quan ngay trên WebUI `Config.php`: bật/tắt nhiều từ khóa song song, tùy chỉnh **Ngưỡng (Cutoff)** & **Cửa Sổ Trượt (Sliding Window)** (kèm hướng dẫn giải thích `?`), tải lên/tải xuống/xóa tệp `.tflite` an toàn (kiểm tra magic header `TFL3`).
+  - Đi kèm bộ công cụ **thu mẫu trực tiếp trên Raspberry Pi** (`record_samples.py`, `auto_record_negatives.py`), **Google Colab Notebook tự huấn luyện từ khóa tiếng Việt miễn phí** (`train_vietnamese_colab.ipynb`) và script tự biên dịch TFLite C ARMv7 (`build_tflite_armhf.sh`).
 - **AI Engine & Bộ kỹ năng thông minh (`AI_Engine`, `AI_Skill_Registry`, `AI_Action_Dispatcher`):**
   - Điều khiển Home Assistant đơn lẻ & hàng loạt theo phòng (`batch_on` / `batch_off` có lọc nhiễu camera và bảo vệ thiết bị quan trọng như router, tủ lạnh, server), đặt tên gọi tắt thiết bị (Device Alias), hỏi thiết bị đang bật.
   - Bản tin buổi sáng / chúc ngủ ngon (`daily_briefing`, hỗ trợ hẹn giờ tự động mỗi sáng trong `Scheduler.php`), Nhật ký giọng nói (`voice_journal`), Nhiều bộ đếm ngược song song (`countdown_timer`), Phát thông báo loa (`announce`), Hẹn giờ tắt nhạc giảm âm lượng mượt (`Sleep Timer` 10s fade-out), Dừng sau bài hiện tại, Tìm kiếm web tóm tắt.
@@ -134,7 +141,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
   - 5 thành phần âm thanh thời gian thực (`vbot-aec3-output`, `libvbot_aec3_rs.so`, `vbot-multiroom-bridge`, `vbot-multiroom-daemon`, `libvbot_multiroom_sender_rs.so`) chạy thuần Rust với cơ chế tự động fallback 100% về Python, giảm mạnh CPU/RAM trên Pi Zero 2W, hỗ trợ `clock_nanosleep` chuẩn xác và bắt tay ALSA-ready chống lệch loa Multiroom.
   - Tối ưu `pytubefix` (`Def_Processing_Media`): không ngâm sẵn 2 tiến trình Node.js khi khởi động (tiết kiệm ~97 MB RAM), gộp dùng chung 1 tiến trình Node.js có giới hạn heap (`--max-old-space-size=32`) và tự đóng sau 3 phút nhàn rỗi.
 - **Xử lý âm thanh số WebRTC 2.1 (AEC3 + NS + Digital AGC) & Tối ưu riêng cho mạch I2S / WM8960:**
-  - Khử vọng âm học tuyến tính (`linear` AEC3) giúp Porcupine bắt nhạy từ khóa đánh thức khi đang phát nhạc qua tuyến âm thanh chung `vbot_aec_media` (`48 kHz`), kết hợp lọc thông cao (HPF), giảm nhiễu nền (`NS`) và cân bằng giọng nói tự động (`Digital AGC + Limiter`).
+  - Khử vọng âm học tuyến tính (`linear` AEC3) giúp microWakeWord v2 / Porcupine bắt nhạy từ khóa đánh thức khi đang phát nhạc qua tuyến âm thanh chung `vbot_aec_media` (`48 kHz`), kết hợp lọc thông cao (HPF), giảm nhiễu nền (`NS`) và cân bằng giọng nói tự động (`Digital AGC + Limiter`).
   - Nút **Đặt lại mặc định các thông số** trên `Config.php` tự nhận diện `/os_image_created.txt` (mạch **VBot AIO I2S** hoặc **VBot AIO WM8960**) để điền thông số chuẩn đã đo kiểm thực tế; đi kèm script tự động hóa 1 lệnh `resource/tools/fix_and_verify_audio_webrtc.sh` tự cấu hình ALSA, mixer, service và kiểm tra 24 hạng mục.
 - **Gọi điện nội bộ LAN (PJSIP `G.722 16 kHz`) & Gọi trực tiếp từ trình duyệt WebUI (`WebUI_Call`):**
   - Đàm thoại hai chiều băng rộng giữa các loa VBot trong mạng LAN qua SIP/RTP (PJSUA2) hoặc gọi thẳng từ điện thoại/máy tính mở WebUI qua HTTPS tới loa; dùng chung một microphone `PvRecorder`, khử vọng AEC3 cuộc gọi và bộ lọc NS/AGC chung không xử lý chồng lặp; hỗ trợ tự nhận cuộc gọi, nhạc chuông tùy chỉnh và chế độ nhấn giữ để nói (PTT). Cấu hình tại `Config.php` và `LAN_Calls.php`. Xem [hướng dẫn gọi điện LAN](resource/README_LAN_Calls.md).
@@ -207,6 +214,7 @@ Các thành phần chính:
 | `Manual_Update_WebUI.py` | Cập nhật/rollback riêng cây giao diện WebUI (giữ dạng `.py`). |
 | `VBot_Multiroom_*.cpython-39-arm-linux-gnueabihf.so` | Bridge, receiver, coordinator, group và cấu hình Multiroom Audio. |
 | `resource/HomeKit/` | VBot HomeKit Bridge, registry phụ kiện, trình cài Node.js và systemd user service. |
+| `resource/microwakeword/` | Engine nhận diện từ khóa đánh thức offline **microWakeWord v2** (`detector.py`, thư viện `libtensorflowlite_c.so` ARMv7 & `pymicro-features`, 7 model `.tflite` Việt/Anh, công cụ thu mẫu trên Pi, Google Colab Notebook huấn luyện tiếng Việt và script build). |
 | `AI_Engine.cpython-39-arm-linux-gnueabihf.so`, `AI_Skill_Registry.cpython-39-arm-linux-gnueabihf.so`, `AI_Action_Dispatcher.cpython-39-arm-linux-gnueabihf.so`, `AI_Knowledge_Base.cpython-39-arm-linux-gnueabihf.so`, `AI_Vision.cpython-39-arm-linux-gnueabihf.so` | Bộ xử lý AI Function Calling (Groq/Gemini/OpenAI-Compat), Thị giác máy tính Zero-disk (`AI_Vision`), Local Intent Cache, Telemetry, Kho Tri Thức AI Cục Bộ (Hybrid FTS5 + Vector RRF) và thực thi công cụ thông minh. |
 | `Dev_AI_Engine.py` | Điểm mở rộng AI tùy biến cho người dùng (giữ dạng `.py` không biên dịch `.so`). |
 | `Lib_System.cpython-39-arm-linux-gnueabihf.so`, `Lib_Audio.cpython-39-arm-linux-gnueabihf.so`, `Lib_AirPlay.cpython-39-arm-linux-gnueabihf.so`, `Lib_Bluetooth.cpython-39-arm-linux-gnueabihf.so`, `Lib_Multiroom.cpython-39-arm-linux-gnueabihf.so`, `Lib_Picovoice_Utils.cpython-39-arm-linux-gnueabihf.so`, `Lib_State_Audio.cpython-39-arm-linux-gnueabihf.so`, `Lib_Device_Runtime.cpython-39-arm-linux-gnueabihf.so` | Các lớp chức năng được tách khỏi facade `Lib` để tối ưu tốc độ build `.so` và bảo trì. |
@@ -225,7 +233,7 @@ Các thành phần chính:
 ## Luồng xử lý giọng nói
 
 ```text
-Chờ từ khóa đánh thức (Porcupine / Snowboy)
+Chờ từ khóa đánh thức (microWakeWord v2 / Porcupine / Snowboy)
         │
         ▼
 Phát âm báo + cập nhật LED + Face.php (listening)
@@ -258,6 +266,35 @@ TTS (tổng hợp song song câu dài) + LED + Face.php (21 cảm xúc + phụ �
         │
         └── tự mở mic tiếp nếu AI hỏi làm rõ (?) hoặc bật chế độ hội thoại (conversation_mode)
 ```
+
+## Nhận diện từ khóa đánh thức offline (microWakeWord v2)
+
+VBot tích hợp sẵn **microWakeWord v2** — engine nhận diện từ khóa đánh thức chạy **100% cục bộ** bằng mạng nơ-ron lượng tử hóa `INT8` (`.tflite`, kiến trúc MixedNet), tương thích trực tiếp định dạng model của hệ sinh thái ESPHome / Open Home Foundation.
+
+- **Không cần API Key, không hết hạn:** không cần Picovoice AccessKey hay dịch vụ giả lập thời gian; hoạt động ổn định trên cả **Raspberry Pi OS 32-bit Bullseye (`GLIBC 2.31`)** lẫn **Bookworm** (Python 3.9+, NumPy 1.x/2.x).
+- **Nhẹ cho Pi Zero 2W:** sử dụng thư viện native `libtensorflowlite_c.so` (biên dịch riêng cho `armv7-a / NEON / VFPv3`) và bộ trích đặc trưng `pymicro-features`; thời gian xử lý ~0.5 ms/frame, hỗ trợ chạy song song nhiều từ khóa cùng lúc cho cả loa chính lẫn **WebSocket Streaming Server**.
+- **Chỉ cần 1 tệp `.tflite`:** không cần tệp `.json` đi kèm — các thông số **Ngưỡng kích hoạt (`Cutoff`)** và **Cửa sổ trượt (`Sliding Window`)** được quản lý trực tiếp trong `Config.json` và WebUI `Config.php`.
+
+### Danh sách 7 model tích hợp sẵn
+
+| Tệp model (`resource/microwakeword/models/`) | Câu gọi mẫu | Ngôn ngữ | Mặc định | Cutoff | Sliding Window |
+|---|---|---|---|---|---|
+| `e_cu.tflite` | *"Ê cu"* | Tiếng Việt | Bật | `0.95` | `5` |
+| `vbot_oi.tflite` | *"Vê Bót ơi"* | Tiếng Việt | Bật | `0.95` | `6` |
+| `chao_ban.tflite` | *"Chào bạn"* | Tiếng Việt | Bật | `0.95` | `6` |
+| `okay_nabu.tflite` | *"Okay Nabu"* | Tiếng Anh | Tắt | `0.85` | `5` |
+| `hey_jarvis.tflite` | *"Hey Jarvis"* | Tiếng Anh | Tắt | `0.97` | `5` |
+| `hey_mycroft.tflite` | *"Hey Mycroft"* | Tiếng Anh | Tắt | `0.95` | `5` |
+| `alexa.tflite` | *"Alexa"* | Tiếng Anh | Tắt | `0.90` | `5` |
+
+### Cấu hình nhanh & Tài liệu chi tiết
+
+1. Mở **WebUI → `Config.php` → Từ khóa đánh thức (Hotword)**: chọn **microWakeWord**, bật/tắt từng từ khóa, tinh chỉnh **Ngưỡng (Cutoff)** / **Cửa Sổ Trượt** (nhấn biểu tượng `?` để xem hướng dẫn chi tiết) hoặc tải lên tệp `.tflite` tự huấn luyện, sau đó lưu và khởi động lại VBot.
+2. Để dùng microWakeWord cho **VBot Client (ESP32 / WebSocket)**, chọn `microWakeWord` tại mục **Server Socket Streaming → Chọn Từ Khóa Đánh Thức (`socket.select_wakeup`)**.
+3. Bộ tài liệu chuyên sâu nằm trong `resource/microwakeword/`:
+   - [`resource/microwakeword/README.md`](resource/microwakeword/README.md) — Kiến trúc, hướng dẫn chỉnh `Cutoff` / `Sliding Window` và số liệu benchmark thực tế.
+   - [`resource/microwakeword/README_TRAIN_HOTWORD.md`](resource/microwakeword/README_TRAIN_HOTWORD.md) — Hướng dẫn thu mẫu trực tiếp trên Raspberry Pi và tự huấn luyện từ khóa tiếng Việt trên Google Colab T4 miễn phí (`train_vietnamese_colab.ipynb`).
+   - [`resource/microwakeword/README_BUILD_TFLITE_ARMHF.md`](resource/microwakeword/README_BUILD_TFLITE_ARMHF.md) — Hướng dẫn tự biên dịch chéo `libtensorflowlite_c.so` cho ARMv7 (`armhf`, `GLIBC 2.31`).
 
 ## Audio, AirPlay, Bluetooth, DLNA và Spotify Connect
 
@@ -684,7 +721,7 @@ WebUI nằm trong thư mục `html/` và chạy qua Apache/PHP trên Raspberry P
 Các khu vực chính:
 
 - Dashboard (`index.php`): điều khiển nhanh chế độ, trình phát Media đa nguồn tích hợp trực tiếp (Local, Playlist, YouTube, ZingMP3, Podcast, Radio, Tin tức, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), âm lượng và nút **Đồng bộ `Home_Assistant.json`**.
-- Cấu hình `Config.json` (`Config.php`): bao gồm cấu hình AI/Vision, WebRTC Audio Processing & AEC3, Spotify Connect, Gọi nội bộ LAN/PJSIP (kèm nút tự nhận diện mạch đặt lại thông số chuẩn).
+- Cấu hình `Config.json` (`Config.php`): bao gồm quản lý từ khóa đánh thức **microWakeWord v2** (bật/tắt, upload/download/xóa `.tflite`, chỉnh Cutoff & Sliding Window kèm hướng dẫn `?`) / Porcupine / Snowboy, cấu hình AI/Vision, WebRTC Audio Processing & AEC3, Spotify Connect, Gọi nội bộ LAN/PJSIP (kèm nút tự nhận diện mạch đặt lại thông số chuẩn).
 - Kho Tri Thức AI Cục Bộ (`AI_Knowledge.php`): tải lên 27 định dạng tài liệu/ảnh/URL, quản lý chỉ mục Hybrid FTS5 + Vector, Search Playground và sao lưu/khôi phục.
 - Gọi điện nội bộ LAN & Gọi từ trình duyệt (`LAN_Calls.php`): quay số giữa các loa VBot, gọi thử trực tiếp từ trình duyệt WebUI qua HTTPS, quét thiết bị LAN và sao lưu danh bạ loa.
 - Kịch bản giọng nói (`Voice_Routines.php`), Local Tuya (`Tuya_Local.php`), Wake-on-LAN (`Wake_On_LAN.php`) và Bộ cân bằng âm thanh 6 dải (`Audio_Equalizer.php`).
@@ -816,6 +853,7 @@ Chạy một nhóm test:
 
 ```powershell
 python -m unittest tests.test_core_regression
+python -m unittest tests.test_microwakeword_integration tests.test_webui_security tests.test_manual_updaters
 python -m unittest tests.test_audio_concurrency_fixes tests.test_command_queue_backpressure
 python -m unittest tests.test_runtime_diagnostics
 python -m unittest tests.test_runtime_watchdog
@@ -1071,6 +1109,8 @@ WebUI giữ `html/includes/other_data` mặc định. Có thể giữ thêm thư
 ```bash
 python3 Manual_Update_WebUI.py --keep includes/other_data --keep includes/cache
 ```
+
+Danh sách `keep_file_directory` trong cấu hình cập nhật hỗ trợ khớp theo từng phân đoạn đường dẫn con (ví dụ `eng`, `vi`, `library` hoặc tên tệp `.tflite` cụ thể như `e_cu.tflite`). Khi cập nhật chương trình, các tệp `.tflite` đặt tên riêng do người dùng tự huấn luyện luôn được giữ nguyên; các tệp trùng tên với bản phát hành chỉ được giữ lại khi có mặt trong `keep_file_directory`.
 
 ### Backup rollback
 

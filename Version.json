@@ -1,23 +1,27 @@
 {
-    "version": "1.5.2",
+    "version": "1.5.3",
     "projectName": "Program VBot Offline",
-    "description": "Chuyển đổi 5 thành phần âm thanh thời gian thực AEC3 & Multiroom sang Rust native (ARMv7 / GLIBC 2.30) giúp giảm mạnh CPU/RAM và tăng độ đồng bộ trên Raspberry Pi Zero 2W, bổ sung bắt tay ALSA-ready chống lệch loa Multiroom, và tối ưu YouTube pytubefix giải phóng ~97 MB RAM nền.",
-    "releaseDate": "06/12/2026-2",
+    "description": "Tích hợp engine nhận diện từ khóa đánh thức 100% offline microWakeWord v2 (chỉ cần tệp .tflite, không cần API Key) cho cả loa chính và WebSocket Streaming kèm 3 model tiếng Việt tích hợp sẵn (e_cu, vbot_oi, chao_ban) và 4 model tiếng Anh v2, bộ công cụ thu mẫu trên Pi + Colab huấn luyện từ khóa tiếng Việt, tăng cường độ ổn định đa luồng/âm thanh và cải tiến khớp keep_file_directory khi cập nhật OTA.",
+    "releaseDate": "08/12/2026",
     "changes": [
         {
-            "type": "improvement",
-            "description": "Chuyển 5 thành phần âm thanh thời gian thực sang Rust native (ARMv7 / GLIBC 2.30, tự động fallback về Python nếu thiếu binary hoặc khác kiến trúc): vbot-aec3-output (giảm ~18× CPU, 4.6× RAM), vbot-multiroom-bridge (giảm ~18× CPU, RAM ~2.3 MB), libvbot_aec3_rs.so (tăng tốc Reference/Mic/Processing AEC3 giảm ~9× CPU, 0 GIL wakeup), vbot-multiroom-daemon (RAM ~1.8 MB, ~0% CPU khi chờ, dùng clock_nanosleep TIMER_ABSTIME) và libvbot_multiroom_sender_rs.so (tăng tốc vòng gửi UDP Multiroom 200Hz không giữ Python GIL)."
+            "type": "feature",
+            "description": "Tích hợp microWakeWord v2 (resource/microwakeword/) chạy 100% offline với thư viện native TensorFlow Lite C (libtensorflowlite_c.so biên dịch cho ARMv7 / GLIBC 2.31 — Pi OS Bullseye & Bookworm) và pymicro-features tương thích NumPy 1.x/2.x; hỗ trợ nhận diện song song nhiều từ khóa cho cả loa VBot chính lẫn Socket Streaming Server (Streaming.py) với ~0.5 ms/frame và < 5% CPU trên Pi Zero 2W."
         },
         {
-            "type": "improvement",
-            "description": "Tối ưu RAM cho YouTube (pytubefix) trong Def_Processing_Media: bỏ khởi chạy sẵn 2 tiến trình Node.js lúc youtube_warmup() giúp giải phóng ngay ~97 MB RAM trên Pi Zero 2W mà vẫn giữ tốc độ lấy link nhanh VISION_OS (~0.4s); gộp runner_sig/runner_nsig dùng chung 1 tiến trình Node.js kèm giới hạn heap --max-old-space-size=32 khi fallback WEB_MUSIC và tự đóng sau 180 giây nhàn rỗi + dọn sạch qua atexit."
+            "type": "feature",
+            "description": "Tích hợp sẵn 3 từ khóa tiếng Việt đã đo kiểm thực tế (e_cu.tflite — 'Ê cu', vbot_oi.tflite — 'Vê Bót ơi', chao_ban.tflite — 'Chào bạn') cùng 4 model tiếng Anh v2 (okay_nabu, hey_jarvis, hey_mycroft, alexa), đi kèm công cụ thu mẫu trực tiếp trên Pi (record_samples.py, auto_record_negatives.py), Google Colab Notebook tự huấn luyện từ khóa tiếng Việt (train_vietnamese_colab.ipynb) và bộ hướng dẫn chi tiết."
         },
         {
             "type": "fix",
-            "description": "Bổ sung cơ chế bắt tay sẵn sàng ALSA (output-<pid>.json) giữa vbot-aec3-output/output.py và AplayOutput.start() trong Multiroom Receiver, loại bỏ hoàn toàn độ lệch âm thanh khi ghép chung loa chạy Rust và loa chạy Python cũ."
+            "description": "Khắc phục triệt để các lỗi đa luồng, âm thanh và vòng đời tắt máy: tắt an toàn qua cờ signal (Start.py/VBot.py), đồng bộ khóa AudioManager khi nhả/chiếm focus nền (Lib_State_Audio.py), chặn rò rỉ cờ đang xử lý & dừng VLC khi chuyển bài lúc buffering (Media_Player.py/Streaming.py), thoát tức thì WebSocket STT khi mất khung mic (STT_Processing.py), bỏ qua chờ khôi phục đồng hồ Picovoice khi không dùng Porcupine và tự phục hồi microphone nhiều lần (Lib.py/Lib_Device_Runtime.py)."
+        },
+        {
+            "type": "improvement",
+            "description": "Cải tiến Manual_Update_Program.py và Manual_Update_WebUI.py hỗ trợ khớp keep_file_directory theo từng phân đoạn đường dẫn con (giữ nguyên thư mục/tệp .tflite được khai báo và giữ nguyên các model .tflite đặt tên riêng của người dùng), đồng thời loại trừ recorded_samples/recorded_negatives khỏi gói sao lưu."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.4.9"
+    "previousVersion": "1.5.2"
 }

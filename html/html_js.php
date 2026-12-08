@@ -102,10 +102,19 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
 		xhr.onload = function() {
 			loading("hide");
 			try {
-				if (xhr.status !== 200) {
-					throw new Error("Lỗi HTTP: " + xhr.status);
+				var response = null;
+				try {
+					response = JSON.parse(xhr.responseText);
+				} catch (parseErr) {
+					response = null;
 				}
-				var response = JSON.parse(xhr.responseText);
+				if (xhr.status !== 200) {
+					var errMsg = (response && response.message) ? response.message : ("Lỗi HTTP: " + xhr.status);
+					throw new Error(errMsg);
+				}
+				if (!response) {
+					throw new Error("Phản hồi máy chủ không hợp lệ.");
+				}
 				if (response.status === 'success') {
 					showMessagePHP(response.message, 3);
 				} else {
@@ -116,7 +125,8 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
 					vi: function() { loadConfigHotword("vi"); },
 					eng: function() { loadConfigHotword("eng"); },
 					snowboy: function() { loadConfigHotword("snowboy"); },
-					wakeup_reply: function() { loadWakeupReply(); },
+					microwakeword: function() { loadConfigHotword("microwakeword"); },
+					wakeup_reply: function() { loadWakeupReply('<?php echo addslashes($VBot_Offline); ?>'); },
 					scan_Music_Local: function() { list_audio_show_path('scan_Music_Local'); },
 					scan_Audio_Startup: function() { list_audio_show_path('scan_Audio_Startup'); },
 					Vbot_Backup_Program: function() {
@@ -140,6 +150,10 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
 			} catch (error) {
 				show_message("<center>Lỗi xử lý: " + error.message + "</center>");
 			}
+		};
+		xhr.onerror = function() {
+			loading("hide");
+			show_message("<center>Lỗi kết nối khi xóa file.</center>");
 		};
 		xhr.send('filePath=' + encodeURIComponent(filePath));
 	}

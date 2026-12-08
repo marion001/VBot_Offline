@@ -562,8 +562,13 @@ if (!function_exists('vbotUpgradeTransactionalCopy')) {
                 return vbotUpgradeReportError($messages, $component, 'kiểm tra đường dẫn', 'Đường dẫn không an toàn: ' . $relative);
             }
             $keepItem = false;
+            $relativeParts = explode('/', $relative);
             foreach ($normalizedKeep as $keepEntry) {
-                if ($relative === $keepEntry || strpos($relative, $keepEntry . '/') === 0 || $item->getFilename() === $keepEntry) {
+                if (
+                    $relative === $keepEntry
+                    || strpos($relative, $keepEntry . '/') === 0
+                    || (strpos($keepEntry, '/') === false && in_array($keepEntry, $relativeParts, true))
+                ) {
                     $keepItem = true;
                     break;
                 }

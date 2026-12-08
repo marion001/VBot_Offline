@@ -1097,6 +1097,51 @@
                         "file_name": "ok_google.pmdl",
                         "sensitive": 0.5
                     }
+                ],
+                "ring_buffer_microwakeword": 8,
+                "microwakeword": [
+                    {
+                        "active": true,
+                        "file_name": "e_cu.tflite",
+                        "probability_cutoff": 0.95,
+                        "sliding_window_size": 5
+                    },
+                    {
+                        "active": false,
+                        "file_name": "vbot_oi.tflite",
+                        "probability_cutoff": 0.95,
+                        "sliding_window_size": 6
+                    },
+                    {
+                        "active": false,
+                        "file_name": "chao_ban.tflite",
+                        "probability_cutoff": 0.95,
+                        "sliding_window_size": 6
+                    },
+                    {
+                        "active": false,
+                        "file_name": "okay_nabu.tflite",
+                        "probability_cutoff": 0.85,
+                        "sliding_window_size": 5
+                    },
+                    {
+                        "active": false,
+                        "file_name": "hey_jarvis.tflite",
+                        "probability_cutoff": 0.97,
+                        "sliding_window_size": 5
+                    },
+                    {
+                        "active": false,
+                        "file_name": "hey_mycroft.tflite",
+                        "probability_cutoff": 0.95,
+                        "sliding_window_size": 5
+                    },
+                    {
+                        "active": false,
+                        "file_name": "alexa.tflite",
+                        "probability_cutoff": 0.9,
+                        "sliding_window_size": 5
+                    }
                 ]
             }
         },
@@ -1211,6 +1256,8 @@
                     "__pycache__",
                     "Music_Local",
                     "Build_SO",
+                    "recorded_samples",
+                    "recorded_negatives",
                     "html",
                     "Download",
                     "Extract",

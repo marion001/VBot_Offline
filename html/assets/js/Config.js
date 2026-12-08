@@ -1,3 +1,21 @@
+function _vbotIsHiddenOutsideAccordion(el) {
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+        if (cur.tagName === 'FORM') {
+            break;
+        }
+        if (
+            !cur.classList.contains('accordion-collapse')
+            && !cur.classList.contains('config-section-search-hidden')
+            && window.getComputedStyle(cur).display === 'none'
+        ) {
+            return true;
+        }
+        cur = cur.parentElement;
+    }
+    return false;
+}
+
 //Kiểm tra và thông báo lỗi nếu Submit có giá trị input trống
 function validateFormVBot() {
     const requiredInputs = document.querySelectorAll('input[required], select[required], textarea[required]');
@@ -5,6 +23,9 @@ function validateFormVBot() {
     let emptyFields = [];
     requiredInputs.forEach(input => {
         input.classList.remove('empty-field');
+        if (input.disabled || _vbotIsHiddenOutsideAccordion(input)) {
+            return;
+        }
         if (!input.value.trim()) {
             input.classList.add('empty-field');
             if (!firstEmptyInput) {
@@ -41,6 +62,16 @@ function validateFormVBot() {
         }
     });
     if (firstEmptyInput) {
+        const searchBox = document.getElementById('config-section-search');
+        if (searchBox && searchBox.value) {
+            searchBox.value = '';
+            searchBox.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        let anc = firstEmptyInput.parentElement;
+        while (anc && anc.nodeType === 1) {
+            anc.classList.remove('config-section-search-hidden');
+            anc = anc.parentElement;
+        }
         const message = '<br/><center class="text-danger"><b>Vui lòng điền đầy đủ thông tin cho các trường giá trị</b></center><hr><b><center>Các Danh Mục Sau Còn Thiếu Tham Số</center></b><br/>- ' + emptyFields.join('<br>- ');
         show_message(message);
         const accordionContent = firstEmptyInput.closest('.accordion-collapse');
@@ -72,6 +103,10 @@ function selectHotwordWakeup() {
     var selectedValue = document.getElementById("hotword_select_wakeup").value;
     document.getElementById("select_show_picovoice_porcupine").style.display = selectedValue === "porcupine" ? "block" : "none";
     document.getElementById("select_show_snowboy").style.display = selectedValue === "snowboy" ? "block" : "none";
+    var mwwEl = document.getElementById("select_show_microwakeword");
+    if (mwwEl) {
+        mwwEl.style.display = selectedValue === "microwakeword" ? "block" : "none";
+    }
 }
 
 // Hàm để cuộn lên đầu trang
@@ -266,6 +301,109 @@ function displayResults_Hotword_Snowboy(data) {
     } else {
         resultsDiv_snowboy.innerHTML = '<tr><td colspan="5"><center>Không có dữ liệu hotword nào.</center></td></tr>';
     }
+}
+
+//Giải thích thông số Ngưỡng (Cutoff) và Cửa Sổ Trượt của microWakeWord
+function showMicroWakeWordHelp(topic) {
+    if (topic === 'cutoff') {
+        show_message(
+            '<center><b class="text-primary">Ngưỡng (Cutoff / probability_cutoff)</b></center><hr/>' +
+            '<p><b>Tác dụng:</b> Mức điểm xác suất tối thiểu (từ <code>0.05</code> đến <code>0.99</code>) mà giá trị trung bình của <b>Cửa Sổ Trượt</b> phải vượt qua để VBot xác nhận bạn vừa gọi đúng từ đánh thức.</p>' +
+            '<ul>' +
+            '<li><b>Tăng ngưỡng</b> (vd <code>0.90 → 0.97</code>): Chặt hơn, giảm kích hoạt nhầm khi có TV hoặc tiếng nói chuyện nền, nhưng gọi nhỏ hoặc ở xa có thể khó nhận hơn.</li>' +
+            '<li><b>Giảm ngưỡng</b> (vd <code>0.97 → 0.85</code>): Nhạy hơn, gọi nhẹ/xa dễ ăn hơn, nhưng dễ kích hoạt nhầm trong môi trường ồn.</li>' +
+            '</ul>' +
+            '<p><b>Mẹo chỉnh nhanh:</b> Gọi khó ăn thì hạ từng nấc <code>0.02</code>; hay tự bật nhầm thì tăng từng nấc <code>0.01 – 0.02</code>.</p>'
+        );
+        return;
+    }
+    if (topic === 'window') {
+        show_message(
+            '<center><b class="text-primary">Cửa Sổ Trượt (Sliding Window)</b></center><hr/>' +
+            '<p><b>Tác dụng:</b> Số khung dự đoán liên tiếp gần nhất (mỗi khung ~<code>30 ms</code>) được lấy <b>trung bình cộng</b> để làm mượt tín hiệu trước khi so với <b>Ngưỡng (Cutoff)</b>. Ví dụ giá trị <code>6</code> nghĩa là lấy trung bình trong khoảng <code>180 ms</code>.</p>' +
+            '<ul>' +
+            '<li><b>Tăng cửa sổ trượt</b> (vd <code>5 → 7</code>): Lọc tốt các tiếng động ngắn đột ngột (ho, gõ bàn, âm tiết lướt qua trên TV), giảm nhận nhầm, nhưng phản hồi trễ hơn vài chục ms. Nếu đặt quá lớn với từ khóa ngắn sẽ làm giảm độ nhạy.</li>' +
+            '<li><b>Giảm cửa sổ trượt</b> (vd <code>6 → 4</code>): Bắt nhanh và nhạy hơn cho từ khóa ngắn, nhưng dễ dính nhận nhầm bởi tiếng động thoáng qua.</li>' +
+            '</ul>' +
+            '<p><b>Gợi ý:</b> Từ khóa ngắn 2 âm tiết nên để <code>5 – 7</code>; từ dài 3–4 âm tiết có thể để <code>5 – 8</code>.</p>'
+        );
+    }
+}
+
+//Hiển thị list hotword microWakeWord
+function displayResults_Hotword_MicroWakeWord(data) {
+    const resultsDiv = document.getElementById('results_body_hotword_microwakeword');
+    const resultsHead = document.getElementById('results_body_hotword_microwakeword1');
+    if (!resultsDiv || !resultsHead) {
+        console.error('Không tìm thấy phần tử HTML microWakeWord cần thiết.');
+        return;
+    }
+    resultsDiv.innerHTML = '';
+    resultsHead.innerHTML = '';
+    let tableContent = '';
+    const hasModels = Array.isArray(data.config) && data.config.length > 0;
+    if (hasModels) {
+        data.config.forEach(function (item, index) {
+            const safeFileName = vbotEscapeHtml(item.file_name || '');
+            const filePath = String(data.path_hotword || '') + String(item.file_name || '');
+            const rawCutoff = Number(item.probability_cutoff);
+            const cutoff = Number.isFinite(rawCutoff) ? rawCutoff : 0.85;
+            const rawWin = parseInt(item.sliding_window_size, 10);
+            const winSize = Number.isFinite(rawWin) ? rawWin : 5;
+            tableContent +=
+                '<tr>' +
+                '<td style="text-align: center; vertical-align: middle;">' + (index + 1) + '</td>' +
+                '<td style="text-align: center; vertical-align: middle;">' +
+                '<div class="form-switch">' +
+                '<input class="form-check-input" type="checkbox" name="mww_active_' + index + '" ' + (item.active ? 'checked' : '') + '>' +
+                '</div>' +
+                '</td>' +
+                '<td>' +
+                '<input readonly class="form-control" type="text" name="mww_file_name_' + index + '" value="' + safeFileName + '">' +
+                '</td>' +
+                '<td>' +
+                '<input class="form-control" type="number" name="mww_cutoff_' + index + '" value="' + cutoff + '" step="0.01" min="0.05" max="0.999">' +
+                '</td>' +
+                '<td>' +
+                '<input class="form-control" type="number" name="mww_window_' + index + '" value="' + winSize + '" step="1" min="1" max="30">' +
+                '</td>' +
+                '<td style="text-align: center; vertical-align: middle;">' +
+                '<center>' +
+                '<button type="button" class="btn btn-danger" title="Xóa model: ' + safeFileName + '" onclick="' + vbotInlineHandler('deleteFile', [filePath, 'microwakeword']) + '">' +
+                '<i class="bi bi-trash"></i>' +
+                '</button> ' +
+                '<button type="button" class="btn btn-success" title="Tải xuống file: ' + safeFileName + '" onclick="' + vbotInlineHandler('downloadFile', [filePath]) + '">' +
+                '<i class="bi bi-download"></i>' +
+                '</button>' +
+                '</center>' +
+                '</td>' +
+                '</tr>';
+        });
+    } else {
+        tableContent += '<tr><td colspan="6" style="text-align: center;">Chưa có model microWakeWord nào. Hãy nhấn <b>Scan Và Ghi Mới</b> hoặc tải lên file <code>.tflite</code>.</td></tr>';
+    }
+    tableContent +=
+        '<tr>' +
+        '<td colspan="6" style="text-align: center;">' +
+        (hasModels ? '<input type="hidden" name="mww_table_present" value="1">' : '') +
+        '<label for="upload_files_hotword_microwakeword"><font color=blue>Tải lên file model microWakeWord <b>.tflite</b></font></label>' +
+        '<div class="input-group">' +
+        '<input class="form-control" type="file" name="upload_files_hotword_microwakeword[]" id="upload_files_hotword_microwakeword" accept=".tflite" multiple>' +
+        ' <button class="btn btn-primary" type="button" onclick="uploadFilesHotwordMicroWakeWord()">Tải Lên</button>' +
+        '</div>' +
+        (hasModels ? '<br/><button type="submit" name="save_hotword_microwakeword" class="btn btn-success rounded-pill" title="Lưu cài đặt microWakeWord">Lưu Cài Đặt microWakeWord</button>' : '') +
+        '</td>' +
+        '</tr>';
+    resultsHead.innerHTML =
+        '<tr>' +
+        '<th><center>STT</center></th>' +
+        '<th><center>Kích Hoạt</center></th>' +
+        '<th><center>File Model (.tflite)</center></th>' +
+        '<th><center>Ngưỡng (Cutoff) <i class="bi bi-question-circle-fill" role="button" tabindex="0" style="cursor:pointer;" title="Xem giải thích Ngưỡng (Cutoff)" onclick="showMicroWakeWordHelp(\'cutoff\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showMicroWakeWordHelp(\'cutoff\');}"></i></center></th>' +
+        '<th><center>Cửa Sổ Trượt <i class="bi bi-question-circle-fill" role="button" tabindex="0" style="cursor:pointer;" title="Xem giải thích Cửa Sổ Trượt" onclick="showMicroWakeWordHelp(\'window\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showMicroWakeWordHelp(\'window\');}"></i></center></th>' +
+        '<th><center>Hành Động</center></th>' +
+        '</tr>';
+    resultsDiv.innerHTML = tableContent;
 }
 
 //Hiển thị list hotword Picovoice/Procupine
@@ -2254,11 +2392,11 @@ function hotwordApiErrorMessage(xhr, fallbackMessage) {
     try {
         const response = JSON.parse(xhr.responseText);
         if (Array.isArray(response.messages)) {
-            return response.messages.join('<br/>');
+            return response.messages.map(m => vbotEscapeHtml(String(m || ''))).join('<br/>');
         }
-        return response.message || response.error || fallbackMessage;
+        return vbotEscapeHtml(String(response.message || response.error || fallbackMessage));
     } catch (error) {
-        return fallbackMessage;
+        return vbotEscapeHtml(String(fallbackMessage));
     }
 }
 
@@ -2295,6 +2433,55 @@ function uploadFilesHotwordSnowboy() {
         } else {
             show_message(hotwordApiErrorMessage(xhr, "Tải file lên thất bại"));
         }
+    };
+    xhr.send(formData);
+}
+
+function uploadFilesHotwordMicroWakeWord() {
+    const formData = new FormData();
+    const input = document.getElementById('upload_files_hotword_microwakeword');
+    const files = input ? input.files : [];
+    if (files.length === 0) {
+        show_message('Vui lòng chọn ít nhất một file .tflite để tải lên.');
+        return;
+    }
+    for (let i = 0; i < files.length; i++) {
+        formData.append('upload_files_hotword_microwakeword[]', files[i]);
+    }
+    formData.append('action_hotword_microwakeword', 'upload_files_hotword_microwakeword');
+    loading('show');
+    const xhr = vbotCreateXhr();
+    xhr.open('POST', 'includes/php_ajax/Hotword_pv_ppn.php');
+    xhr.setRequestHeader('X-CSRF-Token', window.VBOT_CSRF_TOKEN || '');
+    xhr.onload = function () {
+        loading('hide');
+        if (input) {
+            input.value = '';
+        }
+        if (xhr.status === 200) {
+            try {
+                const response = JSON.parse(xhr.responseText);
+                const msg = Array.isArray(response.messages)
+                    ? response.messages.map(m => vbotEscapeHtml(String(m || ''))).join('<br/>')
+                    : vbotEscapeHtml(String(response.message || ''));
+                loadConfigHotword('microwakeword');
+                show_message(msg || 'Đã tải lên thành công.');
+            } catch (e) {
+                show_message('Không thể phân tích phản hồi json: ' + vbotEscapeHtml(e.message));
+            }
+        } else {
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (response && Number(response.uploaded_count) > 0) {
+                    loadConfigHotword('microwakeword');
+                }
+            } catch (e) {}
+            show_message(hotwordApiErrorMessage(xhr, "Tải file microWakeWord thất bại"));
+        }
+    };
+    xhr.onerror = function () {
+        loading('hide');
+        show_message('Lỗi kết nối khi tải lên file microWakeWord.');
     };
     xhr.send(formData);
 }
@@ -2384,6 +2571,25 @@ function reload_hotword_config(langg = "No") {
             } else {
                 show_message("<center>" + hotwordApiErrorMessage(xhr, "Có lỗi xảy ra khi ghi mới dữ liệu Hotword Snowboy") + "</center>");
             }
+        };
+    } else if (langg === 'microwakeword') {
+        xhr.open('POST', 'includes/php_ajax/Hotword_pv_ppn.php');
+        requestBody = "reload_hotword_config_microwakeword=1";
+        xhr.onload = function () {
+            if (xhr.status === 200) {
+                try {
+                    var response = JSON.parse(xhr.responseText);
+                    show_message("<center>" + vbotEscapeHtml(String(response.message || "Đã cập nhật microWakeWord")) + "</center>");
+                    loadConfigHotword("microwakeword");
+                } catch (e) {
+                    show_message("<center>Không thể phân tích phản hồi JSON khi quét microWakeWord.</center>");
+                }
+            } else {
+                show_message("<center>" + hotwordApiErrorMessage(xhr, "Có lỗi xảy ra khi ghi mới dữ liệu microWakeWord") + "</center>");
+            }
+        };
+        xhr.onerror = function () {
+            show_message("<center>Lỗi kết nối khi quét danh sách microWakeWord.</center>");
         };
     } else if (langg === 'wakeup_reply') {
         xhr.open('POST', 'includes/php_ajax/Hotword_pv_ppn.php');
@@ -2518,16 +2724,27 @@ function loadWakeupReply(pathVBot_PY) {
 //Hiển thị list hotword khi được scan
 function loadConfigHotword(lang) {
     const xhr = vbotCreateXhr();
-    xhr.open('GET', 'includes/php_ajax/Hotword_pv_ppn.php?hotword&lang=' + lang, true);
+    xhr.open('GET', 'includes/php_ajax/Hotword_pv_ppn.php?hotword&lang=' + encodeURIComponent(lang), true);
     xhr.onload = function () {
         if (xhr.status === 200) {
-            const data = JSON.parse(xhr.responseText);
-            if (lang === "vi" || lang === "eng") {
-                displayResults_Hotword_dataa(data);
-            } else if (lang === "snowboy") {
-                displayResults_Hotword_Snowboy(data);
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (lang === "vi" || lang === "eng") {
+                    displayResults_Hotword_dataa(data);
+                } else if (lang === "snowboy") {
+                    displayResults_Hotword_Snowboy(data);
+                } else if (lang === "microwakeword") {
+                    displayResults_Hotword_MicroWakeWord(data);
+                }
+            } catch (e) {
+                show_message('Lỗi đọc dữ liệu danh sách Hotword: ' + vbotEscapeHtml(e.message));
             }
+        } else {
+            show_message(hotwordApiErrorMessage(xhr, 'Không thể tải danh sách Hotword (HTTP ' + xhr.status + ')'));
         }
+    };
+    xhr.onerror = function () {
+        show_message('Lỗi kết nối khi tải danh sách Hotword.');
     };
     xhr.send();
 }

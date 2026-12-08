@@ -21,17 +21,66 @@ function vbotUtf8Basename($path)
 function vbotHotwordValidFile($fileName, array $extensions, $fileSize, $maxBytes = 5242880)
 {
     $baseName = vbotUtf8Basename($fileName);
+    $dotPos = strrpos($baseName, '.');
+    $stem = ($dotPos === false) ? '' : substr($baseName, 0, $dotPos);
+    $ext = ($dotPos === false) ? '' : strtolower(substr($baseName, $dotPos + 1));
     return $baseName === $fileName
         && $baseName !== ''
-        && mb_strlen($baseName) <= 150
+        && $baseName[0] !== '.'
+        && $stem !== ''
+        && mb_strlen($baseName, 'UTF-8') <= 150
         && !preg_match('/[\x00-\x1F\x7F<>:"|?*\/\\\\]/u', $baseName)
-        && in_array(strtolower(pathinfo($baseName, PATHINFO_EXTENSION)), $extensions, true)
+        && in_array($ext, $extensions, true)
         && $fileSize > 0
         && $fileSize <= $maxBytes;
 }
 
+function vbotIsValidTfliteBinary($filePath)
+{
+    $fp = @fopen($filePath, 'rb');
+    if ($fp === false) {
+        return false;
+    }
+    $header = fread($fp, 8);
+    fclose($fp);
+    return is_string($header) && strlen($header) === 8 && substr($header, 4, 4) === 'TFL3';
+}
+
+function vbotScanTfliteFiles($directory)
+{
+    if (!is_dir($directory)) {
+        return [];
+    }
+    $entries = @scandir($directory);
+    if (!is_array($entries)) {
+        return [];
+    }
+    $result = [];
+    foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..' || $entry === '' || $entry[0] === '.') {
+            continue;
+        }
+        $full = rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . $entry;
+        if (is_file($full) && strtolower(pathinfo($entry, PATHINFO_EXTENSION)) === 'tflite') {
+            $result[] = vbotUtf8Basename($entry);
+        }
+    }
+    sort($result);
+    return $result;
+}
+
 function vbotHotwordSaveConfig($configFilePath, array $configData)
 {
+    global $VBot_Config_Load_Snapshot;
+    if (function_exists('vbotConfigWriteChanges') && is_array($VBot_Config_Load_Snapshot ?? null) && $VBot_Config_Load_Snapshot !== []) {
+        $saved = null;
+        if (vbotConfigWriteChanges($configFilePath, $VBot_Config_Load_Snapshot, $configData, $saved)) {
+            $VBot_Config_Load_Snapshot = $saved;
+            @chmod($configFilePath, 0777);
+            return true;
+        }
+        return false;
+    }
     $encoded = json_encode($configData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($encoded === false || !vbotAtomicWriteFile($configFilePath, $encoded, basename($configFilePath))) {
         error_log('Unable to save Hotword configuration: '.json_last_error_msg());
@@ -63,7 +112,7 @@ if (isset($_GET['hotword'])) {
     if ($lang_get_HOTWORD === 'vi' || $lang_get_HOTWORD === 'eng') {
         $directory = $VBot_Offline . 'resource/picovoice/library';
         $files = glob($directory . '/*.pv') ?: [];
-        $file_list = array_map('basename', $files);
+        $file_list = array_map('vbotUtf8Basename', $files);
         $porcupineConfig = $Config['smart_config']['smart_wakeup']['hotword']['porcupine'][$lang_get_HOTWORD];
         $response = ['lang' => $lang_get_HOTWORD, 'config' => $porcupineConfig, 'files_lib_pv' => $file_list, 'path_pv' => $directory . '/', 'path_ppn' => $VBot_Offline . 'resource/hotword/' . $lang_get_HOTWORD . '/', 'config_lib_pv_to_lang' => $Config['smart_config']['smart_wakeup']['hotword']['library'][$lang_get_HOTWORD]['modelFilePath']];
         vbotApiJsonResponse($response);
@@ -73,9 +122,44 @@ if (isset($_GET['hotword'])) {
             glob($directory . '/*.pmdl') ?: [],
             glob($directory . '/*.umdl') ?: []
         );
-        $file_list = array_map('basename', $files);
+        $file_list = array_map('vbotUtf8Basename', $files);
         $porcupineConfig = $Config['smart_config']['smart_wakeup']['hotword']['snowboy'];
         $response = ['lang' => $lang_get_HOTWORD, 'config' => $porcupineConfig, 'files_hotword' => $file_list, 'path_hotword' => $directory . '/'];
+        vbotApiJsonResponse($response);
+    } else if ($lang_get_HOTWORD === 'microwakeword') {
+        $directory = $VBot_Offline . 'resource/microwakeword/models';
+        $file_list = vbotScanTfliteFiles($directory);
+        $mwwConfig = $Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] ?? [];
+        if (empty($mwwConfig) && !empty($file_list)) {
+            $defaultCutoffs = [
+                'e_cu.tflite' => 0.95,
+                'vbot_oi.tflite' => 0.95,
+                'chao_ban.tflite' => 0.95,
+                'okay_nabu.tflite' => 0.85,
+                'hey_jarvis.tflite' => 0.97,
+                'hey_mycroft.tflite' => 0.95,
+                'alexa.tflite' => 0.9,
+            ];
+            $defaultWindows = [
+                'e_cu.tflite' => 5,
+                'vbot_oi.tflite' => 6,
+                'chao_ban.tflite' => 6,
+            ];
+            $defaultActiveSet = ['e_cu.tflite', 'vbot_oi.tflite', 'chao_ban.tflite'];
+            $hasAnyDefaultVi = !empty(array_intersect($defaultActiveSet, $file_list));
+            foreach ($file_list as $idx => $fname) {
+                $isActive = $hasAnyDefaultVi
+                    ? in_array($fname, $defaultActiveSet, true)
+                    : ($fname === 'okay_nabu.tflite' || ($idx === 0 && !in_array('okay_nabu.tflite', $file_list, true)));
+                $mwwConfig[] = [
+                    'active' => $isActive,
+                    'file_name' => $fname,
+                    'probability_cutoff' => $defaultCutoffs[$fname] ?? 0.85,
+                    'sliding_window_size' => $defaultWindows[$fname] ?? 5,
+                ];
+            }
+        }
+        $response = ['lang' => 'microwakeword', 'config' => $mwwConfig, 'files_hotword' => $file_list, 'path_hotword' => $directory . '/'];
         vbotApiJsonResponse($response);
     } else {
         vbotApiJsonResponse(['success' => false, 'lang' => '', 'config' => [], 'files_lib_pv' => [], 'message' => 'Ngôn ngữ Hotword không hợp lệ'], 400);
@@ -120,6 +204,7 @@ if (isset($_POST['action_ppn_pv']) && $_POST['action_ppn_pv'] === 'upload_files_
         if (!is_array($configData)) {
             vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Config.json không hợp lệ'], 500);
         }
+        $VBot_Config_Load_Snapshot = $configData;
         if (!isset($configData['smart_config']['smart_wakeup']['hotword']['porcupine'][$lang])) {
             $configData['smart_config']['smart_wakeup']['hotword']['porcupine'][$lang] = [];
         }
@@ -204,6 +289,7 @@ if (isset($_POST['action_hotword_snowboy']) && $_POST['action_hotword_snowboy'] 
         if (!is_array($configData)) {
             vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Config.json không hợp lệ'], 500);
         }
+        $VBot_Config_Load_Snapshot = $configData;
         if (!isset($configData['smart_config']['smart_wakeup']['hotword']['snowboy'])) {
             $configData['smart_config']['smart_wakeup']['hotword']['snowboy'] = [];
         }
@@ -261,6 +347,93 @@ if (isset($_POST['action_hotword_snowboy']) && $_POST['action_hotword_snowboy'] 
     vbotApiJsonResponse([
         "status" => empty($uploadErrors) ? "success" : "error",
         "success" => empty($uploadErrors),
+        "messages" => array_merge($uploadSuccess, $uploadErrors)
+    ], empty($uploadErrors) ? 200 : 400);
+}
+
+#Tải lên file model microWakeWord (.tflite)
+if (isset($_POST['action_hotword_microwakeword']) && $_POST['action_hotword_microwakeword'] === 'upload_files_hotword_microwakeword') {
+    vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
+    $uploadDir = $VBot_Offline . 'resource/microwakeword/models/';
+    if (!file_exists($Config_filePath)) {
+        vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Không tìm thấy Config.json'], 404);
+    }
+    $configData = json_decode(file_get_contents($Config_filePath), true);
+    if (!is_array($configData)) {
+        vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Config.json không hợp lệ'], 500);
+    }
+    $VBot_Config_Load_Snapshot = $configData;
+    if (!isset($configData['smart_config']['smart_wakeup']['hotword']['microwakeword']) || !is_array($configData['smart_config']['smart_wakeup']['hotword']['microwakeword'])) {
+        $configData['smart_config']['smart_wakeup']['hotword']['microwakeword'] = [];
+    }
+    $updatedConfig = $configData['smart_config']['smart_wakeup']['hotword']['microwakeword'];
+    $existingNormalized = [];
+    foreach ($updatedConfig as &$existingItem) {
+        if (is_array($existingItem) && !empty($existingItem['file_name'])) {
+            $norm = preg_replace('/\.(json|tflite)$/i', '.tflite', (string)$existingItem['file_name']);
+            $existingNormalized[$norm] = true;
+        }
+    }
+    unset($existingItem);
+    if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0777, true)) {
+        vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Không thể tạo thư mục resource/microwakeword/models'], 500);
+    }
+    @chmod($uploadDir, 0777);
+    $uploadSuccess = [];
+    $uploadErrors = [];
+    if (
+        isset($_FILES['upload_files_hotword_microwakeword']['name'])
+        && is_array($_FILES['upload_files_hotword_microwakeword']['name'])
+        && !empty($_FILES['upload_files_hotword_microwakeword']['name'][0])
+    ) {
+        foreach ($_FILES['upload_files_hotword_microwakeword']['name'] as $key => $fileName) {
+            $fileTmpPath = $_FILES['upload_files_hotword_microwakeword']['tmp_name'][$key];
+            $fileSize = (int)$_FILES['upload_files_hotword_microwakeword']['size'][$key];
+            $fileError = $_FILES['upload_files_hotword_microwakeword']['error'][$key];
+            if ($fileError !== UPLOAD_ERR_OK) {
+                $uploadErrors[] = "Lỗi tải file: $fileName (Mã lỗi: $fileError)";
+                continue;
+            }
+            $name = vbotUtf8Basename($fileName);
+            if (!is_uploaded_file($fileTmpPath) || !vbotHotwordValidFile($name, ['tflite'], $fileSize)) {
+                $uploadErrors[] = "File không hợp lệ: $fileName (Chỉ hỗ trợ file .tflite)";
+                continue;
+            }
+            if (!vbotIsValidTfliteBinary($fileTmpPath)) {
+                $uploadErrors[] = "File không phải định dạng TFLite hợp lệ (thiếu chữ ký TFL3): $fileName";
+                continue;
+            }
+            $name = preg_replace('/\.tflite$/i', '.tflite', $name);
+            $destinationPath = $uploadDir . $name;
+            if (move_uploaded_file($fileTmpPath, $destinationPath)) {
+                @chmod($destinationPath, 0777);
+                if (!isset($existingNormalized[$name])) {
+                    $updatedConfig[] = [
+                        'active' => true,
+                        'file_name' => $name,
+                        'probability_cutoff' => 0.85,
+                        'sliding_window_size' => 5,
+                    ];
+                    $existingNormalized[$name] = true;
+                }
+                $uploadSuccess[] = "Đã tải lên model '$name' và thêm vào danh sách microWakeWord.";
+            } else {
+                $uploadErrors[] = "Không thể lưu file: $fileName";
+            }
+        }
+        if (!empty($uploadSuccess)) {
+            $configData['smart_config']['smart_wakeup']['hotword']['microwakeword'] = $updatedConfig;
+            if (!vbotHotwordSaveConfig($Config_filePath, $configData)) {
+                vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Không thể lưu Config.json'], 500);
+            }
+        }
+    } else {
+        $uploadErrors[] = "Không có file nào được chọn để tải lên.";
+    }
+    vbotApiJsonResponse([
+        "status" => empty($uploadErrors) ? "success" : "error",
+        "success" => empty($uploadErrors),
+        "uploaded_count" => count($uploadSuccess),
         "messages" => array_merge($uploadSuccess, $uploadErrors)
     ], empty($uploadErrors) ? 200 : 400);
 }
@@ -330,6 +503,76 @@ if (isset($_POST['reload_hotword_config_snowboy'])) {
     }
 }
 
+#Cập nhật lại danh sách model microWakeWord (.tflite) từ thư mục resource/microwakeword/models
+if (isset($_POST['reload_hotword_config_microwakeword'])) {
+    vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
+    $directory = $VBot_Offline . "resource/microwakeword/models";
+    if (!is_dir($directory)) {
+        vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Thư mục resource/microwakeword/models không tồn tại.'], 404);
+    }
+    $existingByName = [];
+    foreach (($Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] ?? []) as $item) {
+        if (is_array($item) && !empty($item['file_name'])) {
+            $keyName = preg_replace('/\.json$/i', '.tflite', (string)$item['file_name']);
+            $item['file_name'] = $keyName;
+            $existingByName[$keyName] = $item;
+        }
+    }
+    $defaultCutoffs = [
+        'e_cu.tflite' => 0.95,
+        'vbot_oi.tflite' => 0.95,
+        'chao_ban.tflite' => 0.95,
+        'okay_nabu.tflite' => 0.85,
+        'hey_jarvis.tflite' => 0.97,
+        'hey_mycroft.tflite' => 0.95,
+        'alexa.tflite' => 0.9,
+    ];
+    $defaultWindows = [
+        'e_cu.tflite' => 5,
+        'vbot_oi.tflite' => 6,
+        'chao_ban.tflite' => 6,
+    ];
+    $fileNames = vbotScanTfliteFiles($directory);
+    $newConfig = [];
+    foreach ($fileNames as $idx => $fileName) {
+        if (isset($existingByName[$fileName])) {
+            $newConfig[] = $existingByName[$fileName];
+            continue;
+        }
+        $newConfig[] = [
+            'active' => (in_array($fileName, ['e_cu.tflite', 'vbot_oi.tflite', 'chao_ban.tflite'], true) || ($idx === 0 && empty($existingByName))),
+            'file_name' => $fileName,
+            'probability_cutoff' => $defaultCutoffs[$fileName] ?? 0.85,
+            'sliding_window_size' => $defaultWindows[$fileName] ?? 5,
+        ];
+    }
+    if (!empty($newConfig)) {
+        $anyActive = false;
+        foreach ($newConfig as $entry) {
+            if (!empty($entry['active'])) { $anyActive = true; break; }
+        }
+        if (!$anyActive) {
+            $activated = false;
+            foreach ($newConfig as &$entry) {
+                if ($entry['file_name'] === 'okay_nabu.tflite') {
+                    $entry['active'] = true;
+                    $activated = true;
+                    break;
+                }
+            }
+            unset($entry);
+            if (!$activated) {
+                $newConfig[0]['active'] = true;
+            }
+        }
+    }
+    $Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] = $newConfig;
+    if (!vbotHotwordSaveConfig($Config_filePath, $Config)) {
+        vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Lỗi khi ghi cấu hình microWakeWord.'], 500);
+    }
+    vbotApiJsonResponse(['status' => 'success', 'success' => true, 'message' => 'Đã quét và cập nhật danh sách model microWakeWord (.tflite) thành công.']);
+}
+
 //Cập nhật lại Dữ Liệu WakeUP Reply
 if (isset($_POST['reload_wakeup_reply'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
@@ -353,6 +596,7 @@ if (isset($_POST['reload_wakeup_reply'])) {
     if (!is_array($Config)) {
         vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Cấu hình danh sách Câu Phản Hồi WakeUP Reply không hợp lệ.'], 500);
     }
+    $VBot_Config_Load_Snapshot = $Config;
     $Config['smart_config']['smart_wakeup']['wakeup_reply'] = [
         "active" => true,
         "sound_file" => $soundFiles
@@ -409,6 +653,7 @@ if (isset($_POST['wakeup_reply_upload']) && $_POST['wakeup_reply_upload'] === 'u
             if (!is_array($Config)) {
                 vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Config.json không hợp lệ'], 500);
             }
+            $VBot_Config_Load_Snapshot = $Config;
             $existingFiles = $Config['smart_config']['smart_wakeup']['wakeup_reply']['sound_file'] ?? [];
             $existingFileNames = [];
             foreach ($existingFiles as $item) {
@@ -456,7 +701,7 @@ if (isset($_POST['use_this_wakeup_reply_sound'])) {
     if ($sourcePath === false || strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) !== 'mp3') {
         vbotApiJsonResponse(["success" => false, "message" => "File không tồn tại"], 404);
     }
-    $baseName = basename($sourcePath);
+    $baseName = vbotUtf8Basename($sourcePath);
     $destPath = $destFolder . $baseName;
     $relativePath = 'resource/sound/wakeup_reply/' . $baseName;
     if (!is_dir($destFolder) && !@mkdir($destFolder, 0777, true)) {
@@ -474,6 +719,7 @@ if (isset($_POST['use_this_wakeup_reply_sound'])) {
     if (!is_array($configData)) {
         vbotApiJsonResponse(["success" => false, "message" => "Config.json không hợp lệ"], 500);
     }
+    $VBot_Config_Load_Snapshot = $configData;
     if (!isset($configData['smart_config']['smart_wakeup']['wakeup_reply']['sound_file'])) {
         $configData['smart_config']['smart_wakeup']['wakeup_reply']['sound_file'] = [];
     }

@@ -408,8 +408,11 @@ def validate_package(repo_root):
 
 def should_keep(relative, keep_paths):
     value = relative.as_posix().strip("/")
+    parts = relative.parts
     return any(
-        value == keep or value.startswith(keep + "/") or relative.name == keep
+        value == keep
+        or value.startswith(keep + "/")
+        or ("/" not in keep and keep in parts)
         for keep in keep_paths
     )
 

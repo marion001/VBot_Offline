@@ -814,11 +814,32 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   #CẬP NHẬT CHẾ ĐỘ Hotword Engine Picovoice KEY hotword_engine:
   $Config['smart_config']['smart_wakeup']['hotword_engine']['key'] = $_POST['hotword_engine_key'];
   $Config['smart_config']['smart_wakeup']['hotword']['lang'] = $_POST['select_hotword_lang'];
-  $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] = ($_POST['hotword_select_wakeup'] === "null") ? null : $_POST['hotword_select_wakeup'];
+  $rawHotwordSelect = isset($_POST['hotword_select_wakeup']) ? trim((string)$_POST['hotword_select_wakeup']) : '';
+  if ($rawHotwordSelect === 'null' || $rawHotwordSelect === '') {
+    $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] = null;
+  } elseif (in_array($rawHotwordSelect, ['porcupine', 'snowboy', 'microwakeword'], true)) {
+    $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] = $rawHotwordSelect;
+  }
   $Config['smart_config']['smart_wakeup']['hotword_engine']['use_the_key'] = $_POST['use_the_key_picovoice'] ?? 'system_default';
   $Config['smart_config']['smart_wakeup']['hotword']['continue_running_if_hotword_initialization_fails'] = isset($_POST['continue_running_if_hotword_initialization_fails']) ? true : false;
-  $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_porcupine'] = intval($_POST['ring_buffer_porcupine']);
-  $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_snowboy'] = intval($_POST['ring_buffer_snowboy']);
+  $rawRbPorcupine = $_POST['ring_buffer_porcupine'] ?? null;
+  $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_porcupine'] = is_numeric($rawRbPorcupine)
+    ? max(1, min(60, intval($rawRbPorcupine)))
+    : intval($Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_porcupine'] ?? 5);
+  $rawRbSnowboy = $_POST['ring_buffer_snowboy'] ?? null;
+  $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_snowboy'] = is_numeric($rawRbSnowboy)
+    ? max(1, min(60, intval($rawRbSnowboy)))
+    : intval($Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_snowboy'] ?? 15);
+  $rawRbMww = $_POST['ring_buffer_microwakeword'] ?? null;
+  $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_microwakeword'] = is_numeric($rawRbMww)
+    ? max(1, min(30, intval($rawRbMww)))
+    : intval($Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_microwakeword'] ?? 8);
+  if (isset($_POST['mww_table_present'])) {
+    $parsedMww = vbotParseMicroWakeWordPost($_POST, $VBot_Offline . 'resource/microwakeword/models');
+    if (!empty($parsedMww)) {
+      $Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] = $parsedMww;
+    }
+  }
 
   #CẬP NHẬT CHẾ ĐỘ Text To Speak (TTS) text_to_speak:
   $Config['smart_config']['smart_answer']['cache_tts']['active'] = isset($_POST['cache_tts']) ? true : false;
@@ -1246,7 +1267,10 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['api']['streaming_server']['protocol']['socket']['maximum_recording_time'] = intval($_POST['socket_maximum_recording_time']);
   $Config['api']['streaming_server']['protocol']['socket']['maximum_client_connected'] = intval($_POST['socket_maximum_client_connected']);
   $Config['api']['streaming_server']['protocol']['socket']['source_stt'] = $_POST['socket_source_stt'];
-  $Config['api']['streaming_server']['protocol']['socket']['select_wakeup'] = $_POST['socket_select_wakeup'];
+  $rawSocketWakeup = isset($_POST['socket_select_wakeup']) ? trim((string)$_POST['socket_select_wakeup']) : '';
+  if (in_array($rawSocketWakeup, ['porcupine', 'snowboy', 'microwakeword'], true)) {
+    $Config['api']['streaming_server']['protocol']['socket']['select_wakeup'] = $rawSocketWakeup;
+  }
   $Config['api']['streaming_server']['protocol']['socket']['data_client_name'] = $_POST['socket_server_data_client_name'];
   $Config['api']['streaming_server']['protocol']['socket']['client_conversation_mode'] = isset($_POST['socket_client_conversation_mode']) ? true : false;
 
@@ -1703,6 +1727,98 @@ if (isset($_POST['save_hotword_snowboy'])) {
     $messages[] = 'Cập nhật các giá trị trong Hotword Snowboy thành công';
   } else {
     $messages[] = 'Không thể lưu cấu hình Hotword Snowboy';
+  }
+}
+
+function vbotParseMicroWakeWordPost(array $post, string $modelsDir): array {
+  $updatedConfig = [];
+  $seenNames = [];
+  $modelsReal = realpath($modelsDir);
+  if ($modelsReal === false) {
+    return [];
+  }
+  foreach ($post as $key => $value) {
+    if (strpos((string)$key, 'mww_file_name_') !== 0) {
+      continue;
+    }
+    $index = substr((string)$key, strlen('mww_file_name_'));
+    $rawName = trim((string)$value);
+    $cleanName = str_replace('\\', '/', $rawName);
+    $dotPos = strrpos($cleanName, '.');
+    $stem = ($dotPos === false) ? '' : substr($cleanName, 0, $dotPos);
+    $ext = ($dotPos === false) ? '' : strtolower(substr($cleanName, $dotPos + 1));
+    if (
+      $cleanName === ''
+      || strpos($cleanName, '/') !== false
+      || strpos($cleanName, '..') !== false
+      || $cleanName[0] === '.'
+      || preg_match('/[\x00-\x1F\x7F<>:"|?*]/u', $cleanName)
+      || $ext !== 'tflite'
+      || $stem === ''
+    ) {
+      continue;
+    }
+    if (isset($seenNames[$cleanName])) {
+      continue;
+    }
+    $resolved = realpath($modelsReal . DIRECTORY_SEPARATOR . $cleanName);
+    if ($resolved === false || strpos($resolved, $modelsReal . DIRECTORY_SEPARATOR) !== 0 || !is_file($resolved)) {
+      continue;
+    }
+    $seenNames[$cleanName] = true;
+    $active_key = 'mww_active_' . $index;
+    $cutoff_key = 'mww_cutoff_' . $index;
+    $window_key = 'mww_window_' . $index;
+    $active = isset($post[$active_key]) && $post[$active_key] === 'on';
+    $cutoff = (isset($post[$cutoff_key]) && is_numeric($post[$cutoff_key])) ? floatval($post[$cutoff_key]) : 0.85;
+    $cutoff = max(0.05, min(0.999, $cutoff));
+    $window = (isset($post[$window_key]) && is_numeric($post[$window_key])) ? intval($post[$window_key]) : 5;
+    $window = max(1, min(30, $window));
+    $updatedConfig[] = [
+      "active" => $active,
+      "file_name" => $cleanName,
+      "probability_cutoff" => $cutoff,
+      "sliding_window_size" => $window
+    ];
+  }
+  return $updatedConfig;
+}
+
+#Lưu các giá trị cấu hình chi tiết trong hotword microWakeWord
+if (isset($_POST['save_hotword_microwakeword'])) {
+  if (!isset($_POST['mww_table_present'])) {
+    $messages[] = 'Không có dữ liệu bảng microWakeWord hợp lệ để lưu.';
+  } else {
+    $updatedConfig = vbotParseMicroWakeWordPost($_POST, $VBot_Offline . 'resource/microwakeword/models');
+    if (empty($updatedConfig)) {
+      $messages[] = 'Không tìm thấy file model microWakeWord (.tflite) hợp lệ nào để lưu.';
+    } else {
+      $Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] = $updatedConfig;
+      #Đồng bộ luôn lựa chọn nguồn wakeup & ring_buffer_microwakeword để reload trang không làm mất thay đổi vừa chọn
+      if (isset($_POST['hotword_select_wakeup'])) {
+        $rawSelect = trim((string)$_POST['hotword_select_wakeup']);
+        if ($rawSelect === 'null' || $rawSelect === '') {
+          $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] = null;
+        } elseif (in_array($rawSelect, ['porcupine', 'snowboy', 'microwakeword'], true)) {
+          $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] = $rawSelect;
+        }
+      }
+      if (isset($_POST['ring_buffer_microwakeword']) && is_numeric($_POST['ring_buffer_microwakeword'])) {
+        $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_microwakeword'] = max(1, min(30, intval($_POST['ring_buffer_microwakeword'])));
+      }
+      if (vbotConfigWriteJson($Config_filePath, $Config, 'Config.json - Hotword microWakeWord')) {
+        $messages[] = 'Cập nhật các giá trị trong Hotword microWakeWord thành công';
+        $hasActiveMww = false;
+        foreach ($updatedConfig as $mwwItem) {
+          if (!empty($mwwItem['active'])) { $hasActiveMww = true; break; }
+        }
+        if (!$hasActiveMww) {
+          $messages[] = 'Lưu ý: Hiện chưa có model microWakeWord nào được bật kích hoạt.';
+        }
+      } else {
+        $messages[] = 'Không thể lưu cấu hình Hotword microWakeWord';
+      }
+    }
   }
 }
 
@@ -3006,7 +3122,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                         echo input_field('socket_maximum_client_connected', 'Tối Đa Client Kết Nối', $Config['api']['streaming_server']['protocol']['socket']['maximum_client_connected'] ?? 3, 'required', 'number', '1', '1', '10', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
                         echo select_field('socket_source_stt', 'Nguồn xử lý âm thanh STT Cho Client', ['stt_default' => 'STT Mặc Định VBot (Free)', 'stt_ggcloud' => 'STT Google Cloud V1 (Nên Dùng)', 'stt_ggcloud_v2' => 'STT Google Cloud V2', 'stt_dev' => 'DEV STT Customize (Dev_STT.py)'], $Config['api']['streaming_server']['protocol']['socket']['source_stt'], []);
                         echo select_field('socket_select_wakeup', 'Nguồn Đánh Thức Hotword Client <font color="red" size="6" title="Bắt Buộc Nhập">*</font>',
-                          ['porcupine' => 'Picovoice/Porcupine WakeUp Client (Nên Dùng)', 'snowboy' => 'Snowboy WakeUP Client'], $Config['api']['streaming_server']['protocol']['socket']['select_wakeup'], []);
+                          ['porcupine' => 'Picovoice/Porcupine WakeUp Client (Nên Dùng)', 'snowboy' => 'Snowboy WakeUP Client', 'microwakeword' => 'microWakeWord Client (Offline)'], $Config['api']['streaming_server']['protocol']['socket']['select_wakeup'] ?? 'porcupine', []);
                         echo input_field('socket_server_data_client_name', 'Tệp Dữ Liệu Client', $Config['api']['streaming_server']['protocol']['socket']['data_client_name'], 'required', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
                         echo input_field('socket_server_streaming_audio', 'Server Streaming Audio', 'ws://'.$serverIp . ':' . $Port_Server_Streaming_Audio_Socket, 'disabled', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
                         echo input_field('socket_server_streaming_audio_local', 'URL Audio Local', htmlspecialchars('http://' . $serverIp . '/assets/sound/'), 'disabled', 'text', '', '', '', '', 'border-danger', 'Truy Cập', htmlspecialchars('http://' . $serverIp . '/assets/sound/'), 'btn btn-success border-danger', 'link', '_blank');
@@ -3277,10 +3393,10 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
             <div class="card accordion" id="accordion_button_hotword_engine">
               <div class="card-body">
                 <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_button_hotword_engine" aria-expanded="false" aria-controls="collapse_button_hotword_engine">
-                  Cấu Hình WakeUP Hotword Engine (Từ Đánh Thức) Picovoice/Snowboy:
+                  Cấu Hình WakeUP Hotword Engine (Từ Đánh Thức) Picovoice/Snowboy/microWakeWord:
 				  <?php
-					$options_hotword = ['porcupine' => '<font color=green>Picovoice/Procupine</font>', 'snowboy' => '<font color=green>Snowboy</font>', null => '<font color=red>Không Sử Dụng</font>'];
-					$selected_hotword = $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] ?? null;
+					$options_hotword = ['porcupine' => '<font color=green>Picovoice/Porcupine</font>', 'snowboy' => '<font color=green>Snowboy</font>', 'microwakeword' => '<font color=green>microWakeWord (Offline)</font>', '' => '<font color=red>Không Sử Dụng</font>'];
+					$selected_hotword = (string)($Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'] ?? '');
 					if (isset($options_hotword[$selected_hotword])) {echo '&nbsp;'.$options_hotword[$selected_hotword];}
 					?>
                 </h5>
@@ -3300,7 +3416,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
 						<?php
 						$value_select_wakeup = $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'];
 						if ($value_select_wakeup === null) {$value_select_wakeup = '';}
-						echo select_field('hotword_select_wakeup', 'Chọn Nguồn Đánh Thức', ['porcupine' => 'Picovoice/Porcupine (Nên Dùng)', 'snowboy' => 'Snowboy', '' => 'Không Sử Dụng Hotword WakeUP'], $value_select_wakeup, []);
+						echo select_field('hotword_select_wakeup', 'Chọn Nguồn Đánh Thức', ['porcupine' => 'Picovoice/Porcupine', 'microwakeword' => 'microWakeWord (Offline, Không Cần Key)', 'snowboy' => 'Snowboy', '' => 'Không Sử Dụng Hotword WakeUP'], $value_select_wakeup, []);
 						?>
                       <!-- nếu hotword được chọn là Picovoice Procupine -->
                       <div id="select_show_picovoice_porcupine">
@@ -3369,6 +3485,26 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                         <table class="table table-bordered border-primary">
                           <thead id="results_body_hotword_snowboy1"></thead>
                           <tbody id="results_body_hotword_snowboy"></tbody>
+                        </table>
+                      </div>
+                      <div id="select_show_microwakeword">
+					  <?php
+						echo input_field('ring_buffer_microwakeword', 'Đệm âm thanh (Ring Buffer)', $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_microwakeword'] ?? 8, 'required', 'number', '1', '1', '30', 'Hàng đợi vòng (ring buffer) cho microWakeWord. Khuyến nghị 6 -> 10 (Mặc định 8).', 'border-success', '', '', '', '', '');
+					  ?>
+                        <div class="alert alert-info mt-2" role="alert">
+                          <b>microWakeWord v2 (100% Offline):</b> Mỗi từ đánh thức chỉ cần duy nhất <b>1 file <code>.tflite</code> chuẩn <code>microWakeWord v2</code></b> (<code>10ms</code>, MixedNet streaming) trong <code>resource/microwakeword/models/</code> — <b>không dùng được</b> bản <code>v1</code> cũ hay model <code>openWakeWord</code>. Ngưỡng <b>Cutoff</b> càng cao (vd <code>0.85–0.97</code>) càng ít nhận diện nhầm.<br/>
+                          <b>Tải thêm model <code>.tflite</code> có sẵn:</b>
+                          <a href="https://microwakeword.com/library" target="_blank" rel="noopener noreferrer">microwakeword.com/library</a> (ưu tiên lọc thế hệ <b>V4 / V3</b>, hoặc tự train tại <a href="https://microwakeword.com/" target="_blank" rel="noopener noreferrer">microwakeword.com</a>) &bull;
+                          <a href="https://github.com/esphome/micro-wake-word-models/tree/main/models/v2" target="_blank" rel="noopener noreferrer">ESPHome Official v2 Models</a>
+                        </div>
+                        <center>
+                          <button type="button" class="btn btn-primary rounded-pill" onclick="loadConfigHotword('microwakeword')" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="Hiển thị danh sách model microWakeWord">Danh Sách Model microWakeWord</button>
+                          <button type="button" class="btn btn-warning rounded-pill" onclick="reload_hotword_config('microwakeword')" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="Quét các file .tflite trong resource/microwakeword/models để cập nhật Config.json">Scan Và Ghi Mới</button>
+                        </center>
+                        <br />
+                        <table class="table table-bordered border-primary">
+                          <thead id="results_body_hotword_microwakeword1"></thead>
+                          <tbody id="results_body_hotword_microwakeword"></tbody>
                         </table>
                       </div>
 					  

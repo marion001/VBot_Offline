@@ -82,12 +82,11 @@ def main() -> int:
             shutdown_started = True
             signal_name = signal.Signals(signum).name
             _write_startup_log(f"Nhận {signal_name}, đang dọn dẹp trước khi dừng VBot...")
+            arm_shutdown_guard()
             request_shutdown = getattr(VBot, "request_shutdown_from_signal", None)
             if callable(request_shutdown) and request_shutdown():
-                arm_shutdown_guard()
                 return
             VBot.cleanup()
-            arm_shutdown_guard()
             raise SystemExit(0)
 
         signal.signal(signal.SIGTERM, handle_shutdown_signal)

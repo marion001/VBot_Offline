@@ -18,6 +18,7 @@ $anonymousDownloadRoots = vbotApiAllowedRoots([
     $VBot_Offline.'resource/schedule',
     $VBot_Offline.'resource/broadlink',
     $VBot_Offline.'resource/internal_ir',
+    $VBot_Offline.'resource/microwakeword/models',
     $VBot_Offline.'Media',
     $VBot_Offline.'TTS_Audio',
     $directory_path.'/includes/cache',

@@ -1,25 +1,25 @@
 {
-    "version": "1.4.9",
+    "version": "1.5.3",
     "projectName": "WebUI VBot Offline",
-    "description": "Tối ưu toàn diện tốc độ tải và phản hồi WebUI trên Raspberry Pi: cache 2 tầng kiểm tra quyền chmod, gộp truy vấn WiFi nmcli còn 1 lệnh duy nhất, đọc trực tiếp /proc và /sys tại Thông tin hệ thống kèm cache dữ liệu tĩnh, mở khóa session PHP khi tải tệp/chạy Python, tối ưu lập chỉ mục Kho Tri Thức và tự tạm dừng SSE/timer khi ẩn tab trình duyệt.",
-    "releaseDate": "05/12/2026",
+    "description": "Bổ sung giao diện quản lý từ khóa đánh thức 100% offline microWakeWord v2 trong Config.php (chọn engine, bật/tắt song song nhiều model .tflite, tùy chỉnh Ngưỡng Cutoff & Cửa sổ trượt kèm hướng dẫn chi tiết, tải lên/tải xuống/xóa tệp an toàn), hỗ trợ chọn microWakeWord cho Socket Streaming và chuẩn hóa khớp thư mục con keep_file_directory khi cập nhật OTA.",
+    "releaseDate": "08/12/2026",
     "changes": [
         {
-            "type": "improvement",
-            "description": "Thêm cache 2 tầng (sessionStorage 5 phút ở Notify.php + /tmp/vbot_chmod_scan_cache.json 3 phút ở Check_Connection.php, tự xóa cache khi bấm Cấp quyền 0777) loại bỏ quét đệ quy đĩa sau mỗi lần chuyển trang; gộp danh sách WiFi (Wifi_Act.php) từ 2N+1 lệnh nmcli xuống còn 1 lệnh duy nhất; tối ưu System_Information.php đọc thẳng /proc/cpuinfo, /proc/uptime, /proc/device-tree/model, /sys/class/thermal và cache python3/apache2/lscpu; cache scandir() thư mục nhạc ở Scheduler.php."
+            "type": "feature",
+            "description": "Thêm mục cấu hình microWakeWord v2 trong Config.php, Config.js và Hotword_pv_ppn.php: bật/tắt nhiều từ khóa .tflite song song, chỉnh Ngưỡng (Cutoff), Cửa sổ trượt (Sliding Window) và Ring Buffer kèm biểu tượng ? hiển thị hướng dẫn trực tiếp; hỗ trợ chọn microWakeWord cho cả loa chính lẫn Server Socket Streaming."
         },
         {
             "type": "fix",
-            "description": "Bổ sung session_write_close() sau kiểm tra CSRF tại Calendar_Events.php, Upload_file_path.php và LAN_Ringtone_Upload.php để không khóa các tab/AJAX khác khi chạy Python hoặc tải tệp lớn; thay usleep(100000) bằng stream_select() và sửa lỗi chạy lặp lại tối đa 4 lần khi gặp lỗi runtime trong AI_Knowledge.php."
+            "description": "Tăng cường bảo mật & độ ổn định thao tác tệp model .tflite: kiểm tra magic header TFL3 khi tải lên (Hotword_pv_ppn.php), dùng ghi nguyên tử có khóa khi xóa model (Del_file_path.php), cho phép tải xuống hợp lệ từ resource/microwakeword/models (Download_file_path.php), xử lý tên tệp UTF-8 an toàn theo locale, bỏ qua ô input đang ẩn khi validate form và phòng chống XSS khi hiển thị lỗi AJAX (Config.js, html_js.php)."
         },
         {
             "type": "improvement",
-            "description": "Tự tạm ngắt SSE all_info sau 8 giây khi ẩn tab trình duyệt ở index.php (tự nối lại ngay khi quay lại tab) và tạm dừng timer 1 giây khi document.hidden ở Face.php giúp giải phóng thread Flask và CPU nền trên Raspberry Pi."
+            "description": "Cập nhật Configuration.php hỗ trợ khớp keep_file_directory theo từng phân đoạn đường dẫn con (ví dụ tên thư mục con hoặc tên tệp .tflite cụ thể), đồng bộ nhất quán với Manual_Update_Program.py và Manual_Update_WebUI.py khi cập nhật OTA."
         }
     ],
     "author": "Vũ Tuyển",
     "code_by": "Vũ Tuyển",
     "designed_by": "BootstrapMade",
     "status": "stable",
-    "previousVersion": "1.4.0"
+    "previousVersion": "1.4.9"
 }

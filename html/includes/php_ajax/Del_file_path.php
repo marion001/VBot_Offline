@@ -70,8 +70,20 @@ if (file_exists($filePath)) {
     $fileName = vbotUtf8Basename($filePath);
     if (unlink($filePath)) {
         $message = 'File: ' . vbotUtf8Basename($filePath) . ' đã được xóa thành công.';
+        $saveDelConfig = function () use ($Config_filePath, &$Config, &$VBot_Config_Load_Snapshot) {
+            $savedConfig = null;
+            if (function_exists('vbotConfigWriteChanges') && is_array($VBot_Config_Load_Snapshot ?? null) && $VBot_Config_Load_Snapshot !== []) {
+                if (vbotConfigWriteChanges($Config_filePath, $VBot_Config_Load_Snapshot, $Config, $savedConfig)) {
+                    $VBot_Config_Load_Snapshot = $savedConfig;
+                    return true;
+                }
+                return false;
+            }
+            return vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+        };
+        $configUpdated = false;
         #Nếu là file hotword Picovoice
-        if ($fileExtension === 'ppn') {
+        if ($resolvedExt === 'ppn') {
             $message = 'File .ppn: ' . vbotUtf8Basename($filePath) . ' đã được xóa thành công.';
             foreach (['vi', 'eng'] as $lang) {
                 foreach ($Config['smart_config']['smart_wakeup']['hotword']['porcupine'][$lang] as $key => $item) {
@@ -81,19 +93,33 @@ if (file_exists($filePath)) {
                 }
                 $Config['smart_config']['smart_wakeup']['hotword']['porcupine'][$lang] = array_values($Config['smart_config']['smart_wakeup']['hotword']['porcupine'][$lang]);
             }
-            vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
-        } elseif ($fileExtension === 'pv') {
+            $configUpdated = true;
+        } elseif ($resolvedExt === 'pv') {
             $message = 'File .pv: ' . vbotUtf8Basename($filePath) . ' đã được xóa thành công.';
         }
         #Nếu là file Hotwor Snowboy
-        elseif ($fileExtension === 'pmdl' || $fileExtension === 'umdl') {
+        elseif ($resolvedExt === 'pmdl' || $resolvedExt === 'umdl') {
             foreach ($Config['smart_config']['smart_wakeup']['hotword']['snowboy'] as $key => $item) {
                 if ($item['file_name'] === $fileName) {
                     unset($Config['smart_config']['smart_wakeup']['hotword']['snowboy'][$key]);
                 }
             }
             $Config['smart_config']['smart_wakeup']['hotword']['snowboy'] = array_values($Config['smart_config']['smart_wakeup']['hotword']['snowboy']);
-            vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+            $configUpdated = true;
+        }
+        #Nếu là file model microWakeWord (.tflite)
+        elseif (strpos(str_replace('\\', '/', $filePath), 'resource/microwakeword/models/') !== false && $resolvedExt === 'tflite') {
+            if (isset($Config['smart_config']['smart_wakeup']['hotword']['microwakeword']) && is_array($Config['smart_config']['smart_wakeup']['hotword']['microwakeword'])) {
+                $targetNorm = preg_replace('/\.tflite$/i', '.tflite', $fileName);
+                foreach ($Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] as $key => $item) {
+                    $itemNorm = preg_replace('/\.(json|tflite)$/i', '.tflite', (string)($item['file_name'] ?? ''));
+                    if ($itemNorm === $targetNorm) {
+                        unset($Config['smart_config']['smart_wakeup']['hotword']['microwakeword'][$key]);
+                    }
+                }
+                $Config['smart_config']['smart_wakeup']['hotword']['microwakeword'] = array_values($Config['smart_config']['smart_wakeup']['hotword']['microwakeword']);
+                $configUpdated = true;
+            }
         }
         #Nếu là các file âm thanh trong câu phản hồi
         elseif (strpos($filePath, 'sound/wakeup_reply') !== false) {
@@ -103,7 +129,14 @@ if (file_exists($filePath)) {
                 }
             }
             $Config['smart_config']['smart_wakeup']['wakeup_reply']['sound_file'] = array_values($Config['smart_config']['smart_wakeup']['wakeup_reply']['sound_file']);
-            vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+            $configUpdated = true;
+        }
+        if ($configUpdated && !$saveDelConfig()) {
+            vbotApiJsonResponse([
+                'success' => false,
+                'status' => 'error',
+                'message' => 'Đã xóa file nhưng không thể cập nhật Config.json.'
+            ], 500);
         }
         vbotApiJsonResponse([
             'success' => true,
