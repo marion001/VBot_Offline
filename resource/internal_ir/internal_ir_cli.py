@@ -38,6 +38,19 @@ def _select_receive_device(argv):
             preferred = argument.split("=", 1)[1]
             break
 
+    if hasattr(Internal_IR, "_find_device_with_feature"):
+        try:
+            device = Internal_IR._find_device_with_feature(preferred, "can receive raw ir")
+            if device_index is None:
+                argv.extend(["--device", device])
+            elif argv[device_index].startswith("--device="):
+                argv[device_index] = f"--device={device}"
+            else:
+                argv[device_index] = device
+            return None
+        except Exception as error:
+            return str(error)
+
     ir_ctl = shutil.which("ir-ctl")
     if not ir_ctl:
         return "Không tìm thấy ir-ctl; hãy cài gói v4l-utils."

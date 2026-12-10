@@ -1,20 +1,24 @@
 {
     "version": "1.5.3",
     "projectName": "WebUI VBot Offline",
-    "description": "Bổ sung giao diện quản lý từ khóa đánh thức 100% offline microWakeWord v2 trong Config.php (chọn engine, bật/tắt song song nhiều model .tflite, tùy chỉnh Ngưỡng Cutoff & Cửa sổ trượt kèm hướng dẫn chi tiết, tải lên/tải xuống/xóa tệp an toàn), hỗ trợ chọn microWakeWord cho Socket Streaming và chuẩn hóa khớp thư mục con keep_file_directory khi cập nhật OTA.",
-    "releaseDate": "08/12/2026",
+    "description": "Bổ sung quản lý từ khóa offline microWakeWord v2 trong Config.php, nâng cấp trang học lệnh Internal IR (cảnh báo mã trùng, công tắc chống kích hoạt thao tác trùng khi đang học, ô Câu phản hồi dạng textarea nhiều dòng), tăng cường bảo mật & tối ưu Face.php (hiển thị tên chủ thiết bị, HMAC face_token riêng cho SSE, hỗ trợ Reverse Proxy/HTTPS, tự giải phóng SSE khi đóng tab) và chuẩn hóa cập nhật OTA.",
+    "releaseDate": "10/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Thêm mục cấu hình microWakeWord v2 trong Config.php, Config.js và Hotword_pv_ppn.php: bật/tắt nhiều từ khóa .tflite song song, chỉnh Ngưỡng (Cutoff), Cửa sổ trượt (Sliding Window) và Ring Buffer kèm biểu tượng ? hiển thị hướng dẫn trực tiếp; hỗ trợ chọn microWakeWord cho cả loa chính lẫn Server Socket Streaming."
+            "description": "Thêm mục cấu hình microWakeWord v2 trong Config.php, Config.js và Hotword_pv_ppn.php: bật/tắt nhiều từ khóa .tflite song song, chỉnh Ngưỡng (Cutoff), Cửa sổ trượt (Sliding Window) và Ring Buffer kèm hướng dẫn ? trực quan; hỗ trợ chọn microWakeWord cho cả loa chính lẫn Server Socket Streaming."
         },
         {
-            "type": "fix",
-            "description": "Tăng cường bảo mật & độ ổn định thao tác tệp model .tflite: kiểm tra magic header TFL3 khi tải lên (Hotword_pv_ppn.php), dùng ghi nguyên tử có khóa khi xóa model (Del_file_path.php), cho phép tải xuống hợp lệ từ resource/microwakeword/models (Download_file_path.php), xử lý tên tệp UTF-8 an toàn theo locale, bỏ qua ô input đang ẩn khi validate form và phòng chống XSS khi hiển thị lỗi AJAX (Config.js, html_js.php)."
+            "type": "feature",
+            "description": "Nâng cấp Internal_IR.php & Internal_IR_Ajax.php: hiển thị cảnh báo trùng mã lệnh kèm tên lệnh đã học, bổ sung công tắc mặc định tắt 'Kích hoạt Thao tác khi nhận mã trùng' trên modal học lệnh để tránh kích hoạt ngoài ý muốn khi học lại mã cũ, chuyển ô nhập 'Câu phản hồi' sang textarea hỗ trợ nhiều dòng."
         },
         {
             "type": "improvement",
-            "description": "Cập nhật Configuration.php hỗ trợ khớp keep_file_directory theo từng phân đoạn đường dẫn con (ví dụ tên thư mục con hoặc tên tệp .tflite cụ thể), đồng bộ nhất quán với Manual_Update_Program.py và Manual_Update_WebUI.py khi cập nhật OTA."
+            "description": "Cải tiến & tăng cường bảo mật Face.php: hiển thị tên chủ thiết bị (contact_info.full_name) gọn đẹp trên thanh tiêu đề, thay lộ master VBot-API-Key bằng HMAC face_token chỉ đọc riêng cho SSE khi chưa đăng nhập, tự đi qua Reverse Proxy (/vbot_api_external/) tương thích HTTPS/Cloudflare Tunnel/Tailscale Funnel, tự đóng SSE & WakeLock khi rời trang kèm backoff kết nối lại và dừng hoạt họa khi ẩn tab."
+        },
+        {
+            "type": "fix",
+            "description": "Tăng cường an toàn thao tác tệp .tflite (kiểm tra magic header TFL3, ghi nguyên tử, tải xuống/xóa an toàn, chống XSS), bọc kiểm tra an toàn khóa scan_on_boot trong Config.php khi nâng cấp từ bản cũ và chuẩn hóa khớp thư mục con keep_file_directory trong Configuration.php."
         }
     ],
     "author": "Vũ Tuyển",

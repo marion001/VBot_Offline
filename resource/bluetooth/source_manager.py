@@ -1,12 +1,24 @@
 #!/usr/bin/env python3
 """A2DP output management, independent of the assistant and PAN."""
+import os
+import sys
+
+if __name__ == '__main__' and len(sys.argv) == 2 and sys.argv[1] in ('watch', 'status'):
+    if os.environ.get('VBOT_USE_PYTHON_BT_WATCH', '').strip().lower() not in ('1', 'true', 'yes'):
+        _this_dir = os.path.dirname(os.path.realpath(__file__))
+        _rust_bin = os.path.join(_this_dir, 'bin', 'vbot-bt-source-watch')
+        if os.path.isfile(_rust_bin) and os.access(_rust_bin, os.X_OK):
+            _vbot_root = os.path.abspath(os.path.join(_this_dir, '..', '..'))
+            try:
+                os.execv(_rust_bin, [_rust_bin, sys.argv[1], '--root', _vbot_root])
+            except OSError:
+                pass
+
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 import time
 import threading

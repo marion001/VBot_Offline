@@ -3351,7 +3351,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                         <label class="col-sm-3 col-form-label">Auto Scan Mic <i class="bi bi-question-circle-fill" onclick="show_message('Khi được bật hệ thống sẽ tìm kiếm và liệt kê các ID và Tên của Microphone có trên hệ thống, và hiển thị ra các đường Logs mỗi khi trương trình được khởi chạy')"></i> :</label>
                         <div class="col-sm-9">
                           <div class="form-switch">
-                            <input class="form-check-input border-success" type="checkbox" name="mic_scan_on_boot" id="mic_scan_on_boot" <?php echo $Config['smart_config']['mic']['scan_on_boot'] ? 'checked' : ''; ?>>
+                            <input class="form-check-input border-success" type="checkbox" name="mic_scan_on_boot" id="mic_scan_on_boot" <?php echo !empty($Config['smart_config']['mic']['scan_on_boot']) ? 'checked' : ''; ?>>
                           </div>
                         </div>
                       </div>

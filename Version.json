@@ -1,24 +1,24 @@
 {
     "version": "1.5.3",
     "projectName": "Program VBot Offline",
-    "description": "Tích hợp engine nhận diện từ khóa đánh thức 100% offline microWakeWord v2 (chỉ cần tệp .tflite, không cần API Key) cho cả loa chính và WebSocket Streaming kèm 3 model tiếng Việt tích hợp sẵn (e_cu, vbot_oi, chao_ban) và 4 model tiếng Anh v2, bộ công cụ thu mẫu trên Pi + Colab huấn luyện từ khóa tiếng Việt, tăng cường độ ổn định đa luồng/âm thanh và cải tiến khớp keep_file_directory khi cập nhật OTA.",
-    "releaseDate": "08/12/2026",
+    "description": "Tích hợp microWakeWord v2 100% offline (3 model tiếng Việt + 4 model tiếng Anh) tăng tốc Rust Native 0-GIL, chuyển đổi đồng bộ 11 thành phần lõi OS/âm thanh/phần cứng sang Rust Native (ARMv7 GLIBC 2.30), tối ưu sâu RAM/CPU/độ bền thẻ nhớ SD và độ trễ phản hồi giọng nói cho Raspberry Pi Zero 2W, WM8960 & I2S.",
+    "releaseDate": "10/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Tích hợp microWakeWord v2 (resource/microwakeword/) chạy 100% offline với thư viện native TensorFlow Lite C (libtensorflowlite_c.so biên dịch cho ARMv7 / GLIBC 2.31 — Pi OS Bullseye & Bookworm) và pymicro-features tương thích NumPy 1.x/2.x; hỗ trợ nhận diện song song nhiều từ khóa cho cả loa VBot chính lẫn Socket Streaming Server (Streaming.py) với ~0.5 ms/frame và < 5% CPU trên Pi Zero 2W."
+            "description": "Tích hợp microWakeWord v2 (resource/microwakeword/) chạy 100% offline không cần Picovoice Key với nhân tăng tốc Rust Native (libvbot_mww_rs.so gọi thẳng C MicroFrontend + TensorFlow Lite C, 0-GIL, chạy inline trên luồng đọc mic) kèm 3 từ khóa tiếng Việt (e_cu, vbot_oi, chao_ban), 4 model tiếng Anh v2, bộ công cụ thu mẫu trên Pi và Google Colab Notebook huấn luyện tiếng Việt."
         },
         {
             "type": "feature",
-            "description": "Tích hợp sẵn 3 từ khóa tiếng Việt đã đo kiểm thực tế (e_cu.tflite — 'Ê cu', vbot_oi.tflite — 'Vê Bót ơi', chao_ban.tflite — 'Chào bạn') cùng 4 model tiếng Anh v2 (okay_nabu, hey_jarvis, hey_mycroft, alexa), đi kèm công cụ thu mẫu trực tiếp trên Pi (record_samples.py, auto_record_negatives.py), Google Colab Notebook tự huấn luyện từ khóa tiếng Việt (train_vietnamese_colab.ipynb) và bộ hướng dẫn chi tiết."
-        },
-        {
-            "type": "fix",
-            "description": "Khắc phục triệt để các lỗi đa luồng, âm thanh và vòng đời tắt máy: tắt an toàn qua cờ signal (Start.py/VBot.py), đồng bộ khóa AudioManager khi nhả/chiếm focus nền (Lib_State_Audio.py), chặn rò rỉ cờ đang xử lý & dừng VLC khi chuyển bài lúc buffering (Media_Player.py/Streaming.py), thoát tức thì WebSocket STT khi mất khung mic (STT_Processing.py), bỏ qua chờ khôi phục đồng hồ Picovoice khi không dùng Porcupine và tự phục hồi microphone nhiều lần (Lib.py/Lib_Device_Runtime.py)."
+            "description": "Chuyển đổi đồng bộ hệ sinh thái nền & phần cứng sang Rust Native (11 binary/thư viện ARMv7 GLIBC 2.30, tự động fallback Python/Bash): vbot-multiroom-bridge (gộp native ALSA capture/playback/EQ/AEC3 3 tiến trình thành 1), vbot-multiroom-controller, vbot-multiroom-daemon, libvbot_multiroom_sender_rs.so, vbot-aec3-output, libvbot_aec3_rs.so (thu mic ALSA native WM8960/I2S/USB + phát ding/dong non-blocking theo Lib.Volume không fork aplay), libvbot_mww_rs.so, libvbot_hw_rs.so (LED WS281x/APA102 SPI, Rotary Encoder /dev/gpiochip0, LIRC IR), vbot-bt-source-watch, vbot-wifi-watchdog và vbot-i2s-keepalive."
         },
         {
             "type": "improvement",
-            "description": "Cải tiến Manual_Update_Program.py và Manual_Update_WebUI.py hỗ trợ khớp keep_file_directory theo từng phân đoạn đường dẫn con (giữ nguyên thư mục/tệp .tflite được khai báo và giữ nguyên các model .tflite đặt tên riêng của người dùng), đồng thời loại trừ recorded_samples/recorded_negatives khỏi gói sao lưu."
+            "description": "Tối ưu sâu RAM, tốc độ khởi động, độ trễ phản hồi và tuổi thọ thẻ nhớ SD 24/7: Lazy-Import các thư viện nặng lúc boot (numpy, pydub, gtts, pvrecorder, bs4/lxml, requests — giảm ~28–35 MB RAM & ~3.8s khởi động), chuyển file tạm TTS không cache / WAV STT / ding-dong sang RAM /dev/shm có tự dọn giới hạn, chống ghi đè thẻ nhớ khi JSON không đổi (Home_Assistant.json, Config, telemetry, scheduler), tinh gọn tự động Apache2 (mpm_prefork) + PHP OPcache 32 MB, tối ưu VLC (dùng chung instance_selected + cờ nhẹ) và Pre-warm kết nối HTTP/TLS 0-token khi khởi động/đánh thức."
+        },
+        {
+            "type": "fix",
+            "description": "Rà soát và khắc phục triệt để các lỗi thực tế: lọc gọi nhầm play_media trên câu chào hỏi trong khi giữ nguyên lệnh nhạc tiếng Việt ('Mở nhạc hay'...), chống nhận nhầm & chặn kích hoạt trùng khi học lệnh Internal IR, sửa lỗi ABI v2 cho Button/Internal_IR, sửa NameError LED_ERROR trên APA102 (WM8960)/ReSpeaker USB, sửa PvRecorder Enum status, sửa lỗi thiếu iwgetid trên Bookworm (tự fallback iw/nmcli), bổ sung fallback plug:bluealsa 44.1 kHz, bảo mật HMAC face_token riêng cho Face.php SSE, vá lỗi Python 3.9 BaseEventLoop.__del__ khi tắt Ctrl+C và tự động làm mới binary Rust qua Sync_System_Services.py khi cập nhật OTA không cần thao tác thủ công."
         }
     ],
     "author": "Vũ Tuyển",

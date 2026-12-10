@@ -116,7 +116,6 @@ process.on("unhandledRejection", reason => {
   originalConsoleError("[VBot_HomeKit_Node] unhandledRejection:", reason);
 });
 
-const QRCode = require("qrcode");
 const { Accessory, Bridge, Categories, Characteristic, HAPStorage, Service, uuid } = require("@homebridge/hap-nodejs");
 const { loadConfig } = require("./lib/config");
 const { VBotClient } = require("./lib/vbot-client");
@@ -918,6 +917,14 @@ async function createPairingQr() {
     fs.mkdirSync(pairingDirectory, { recursive: true, mode: 0o777 });
     fs.chmodSync(pairingDirectory, 0o777);
     const setupUri = bridge.setupURI();
+    const uriMarker = `<!-- ${setupUri} -->`;
+    try {
+      const existingSvg = fs.readFileSync(pairingQrPath, "utf8");
+      if (existingSvg.includes(uriMarker)) {
+        return;
+      }
+    } catch (_) {}
+    const QRCode = require("qrcode");
     console.log(`[VBot_HomeKit_Node] Đã tạo HomeKit Setup URI, đang kết xuất QR code SVG`);
     let timeoutId;
     const timeout = new Promise((_, reject) => {
@@ -927,7 +934,7 @@ async function createPairingQr() {
       QRCode.toString(setupUri, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 360 }),
       timeout,
     ]).finally(() => clearTimeout(timeoutId));
-    fs.writeFileSync(pairingQrPath, svg, { encoding: "utf8", mode: 0o777 });
+    fs.writeFileSync(pairingQrPath, `${uriMarker}\n${svg}`, { encoding: "utf8", mode: 0o777 });
     fs.chmodSync(pairingQrPath, 0o777);
     console.log(`[VBot_HomeKit_Node] Đã tạo mã QR ghép đôi: ${pairingQrPath}`);
   } catch (error) {

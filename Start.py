@@ -18,6 +18,41 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
+# Backport CPython 3.10+ fix (bpo-39784) cho Python 3.9 trên Raspbian Bullseye:
+# tránh ValueError("Invalid file descriptor: -1") trong BaseSelectorEventLoop.__del__
+# khi _ssock bị GC đóng trước vòng lặp sự kiện lúc shutdown.
+if sys.version_info < (3, 10):
+    try:
+        from asyncio.selector_events import BaseSelectorEventLoop as _VBotSelectorLoop
+        if not getattr(_VBotSelectorLoop, "_vbot_safe_self_pipe_patched", False):
+            def _vbot_safe_close_self_pipe(self):
+                ssock = getattr(self, "_ssock", None)
+                if ssock is not None:
+                    try:
+                        fd = ssock.fileno()
+                        if fd >= 0:
+                            self._remove_reader(fd)
+                    except (ValueError, OSError):
+                        pass
+                    try:
+                        ssock.close()
+                    except OSError:
+                        pass
+                    self._ssock = None
+                csock = getattr(self, "_csock", None)
+                if csock is not None:
+                    try:
+                        csock.close()
+                    except OSError:
+                        pass
+                    self._csock = None
+                if getattr(self, "_internal_fds", 0) > 0:
+                    self._internal_fds -= 1
+            _VBotSelectorLoop._close_self_pipe = _vbot_safe_close_self_pipe
+            _VBotSelectorLoop._vbot_safe_self_pipe_patched = True
+    except Exception:
+        pass
+
 # asyncio.to_thread() lazily imports ThreadPoolExecutor on first use.  VBot
 # starts several background components concurrently, so preload it completely
 # on the main thread before importing VBot to avoid a partially initialized
@@ -57,20 +92,23 @@ def main() -> int:
         import VBot
         shutdown_started = False
 
-        def force_exit_if_threads_keep_process_alive():
+        def force_exit_if_threads_keep_process_alive(delay_sec=10.0, msg=None):
             # Cleanup đã dừng dịch vụ đồng bộ. Một số worker nền bên thứ ba có
             # thể vẫn giữ interpreter; chỉ ép thoát nếu chúng chưa tự kết thúc.
-            time.sleep(3.0)
-            _write_startup_log("[Shutdown] Cleanup đã xong; buộc kết thúc tiến trình còn bị giữ bởi luồng nền.")
+            time.sleep(delay_sec)
+            _write_startup_log(
+                msg or "[Shutdown] Cleanup đã xong; buộc kết thúc tiến trình còn bị giữ bởi luồng nền."
+            )
             try:
                 sys.stdout.flush()
                 sys.stderr.flush()
             finally:
                 os._exit(0)
 
-        def arm_shutdown_guard():
+        def arm_shutdown_guard(delay_sec=10.0, msg=None):
             threading.Thread(
                 target=force_exit_if_threads_keep_process_alive,
+                args=(delay_sec, msg),
                 daemon=True,
                 name="vbot-shutdown-guard",
             ).start()
@@ -82,7 +120,11 @@ def main() -> int:
             shutdown_started = True
             signal_name = signal.Signals(signum).name
             _write_startup_log(f"Nhận {signal_name}, đang dọn dẹp trước khi dừng VBot...")
-            arm_shutdown_guard()
+            # Failsafe 10s phòng trường hợp cleanup bị treo vô hạn ở driver/luồng nền.
+            arm_shutdown_guard(
+                10.0,
+                "[Shutdown] Quá thời gian chờ cleanup (10s); buộc kết thúc tiến trình còn bị giữ bởi luồng nền.",
+            )
             request_shutdown = getattr(VBot, "request_shutdown_from_signal", None)
             if callable(request_shutdown) and request_shutdown():
                 return
@@ -92,6 +134,9 @@ def main() -> int:
         signal.signal(signal.SIGTERM, handle_shutdown_signal)
         signal.signal(signal.SIGINT, handle_shutdown_signal)
         VBot.main()
+        if shutdown_started:
+            # Cleanup đã hoàn tất thật sự; cho luồng non-daemon tối đa 1.5s tự thoát rồi kết thúc gọn.
+            arm_shutdown_guard(1.5)
         return 0
     except KeyboardInterrupt:
         return 0

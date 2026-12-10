@@ -45,8 +45,16 @@ def write_error_log(error):
     except Exception:
         traceback.print_exc(file=sys.stderr)
 
+def _try_exec_rust_controller():
+    if not sys.platform.startswith("linux") or os.environ.get("VBOT_USE_PYTHON_CONTROLLER") == "1":
+        return
+    rust_bin = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin", "vbot-multiroom-controller")
+    if os.path.isfile(rust_bin) and os.access(rust_bin, os.X_OK):
+        os.execv(rust_bin, [rust_bin] + sys.argv[1:])
+
 def main():
     try:
+        _try_exec_rust_controller()
         from VBot_Multiroom_Controller_Audio import main as controller_main
         return controller_main()
     except KeyboardInterrupt:

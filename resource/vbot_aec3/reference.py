@@ -90,6 +90,7 @@ class ReferenceListener:
         self._rs_lib = None
         self._rs_handle = None
         self._rs_buf = None
+        self._rs_lock = threading.Lock()
         if manual:
             rs_lib = _load_rust_aec3()
             if rs_lib is not None:
@@ -192,10 +193,11 @@ class ReferenceListener:
     def set_capture_active(self, active):
         """Drain the socket while idle without retaining obsolete render PCM."""
         active = bool(active)
-        if getattr(self, '_rs_handle', None):
-            changed = bool(self._rs_lib.vbot_ref_set_capture_active(self._rs_handle, int(active)))
-            self.capture_active = active
-            return changed
+        with self._rs_lock:
+            if getattr(self, '_rs_handle', None):
+                changed = bool(self._rs_lib.vbot_ref_set_capture_active(self._rs_handle, int(active)))
+                self.capture_active = active
+                return changed
         with self.condition:
             if active == getattr(self, 'capture_active', True):
                 return False
@@ -233,19 +235,22 @@ class ReferenceListener:
         # Manual mode is drained by the mic owner immediately before capture.
         if self.stopped.is_set():
             return
-        if getattr(self, '_rs_handle', None):
-            rate = C.c_uint32()
-            delay = C.c_uint32()
-            xruns = C.c_uint32()
-            disc = C.c_int()
-            n = self._rs_lib.vbot_ref_pop_batch(
-                self._rs_handle, self._rs_buf, len(self._rs_buf),
-                C.byref(rate), C.byref(delay), C.byref(xruns), C.byref(disc),
-            )
-            if n <= 0:
-                return
-            try:
+        if self._rs_lib is not None:
+            with self._rs_lock:
+                if not getattr(self, '_rs_handle', None):
+                    return
+                rate = C.c_uint32()
+                delay = C.c_uint32()
+                xruns = C.c_uint32()
+                disc = C.c_int()
+                n = self._rs_lib.vbot_ref_pop_batch(
+                    self._rs_handle, self._rs_buf, len(self._rs_buf),
+                    C.byref(rate), C.byref(delay), C.byref(xruns), C.byref(disc),
+                )
+                if n <= 0:
+                    return
                 pcm = bytes(memoryview(self._rs_buf)[:n])
+            try:
                 self.callback(pcm, int(rate.value), int(delay.value), int(xruns.value), bool(disc.value))
             except Exception as exc:
                 self._error(exc)
@@ -339,10 +344,12 @@ class ReferenceListener:
 
     def close(self):
         self.stopped.set()
-        if getattr(self, '_rs_handle', None):
-            h = self._rs_handle
-            self._rs_handle = None
-            self._rs_lib.vbot_ref_destroy(h)
+        if self._rs_lib is not None:
+            with self._rs_lock:
+                h = self._rs_handle
+                self._rs_handle = None
+                if h:
+                    self._rs_lib.vbot_ref_destroy(h)
             return
         with self.condition:
             self.condition.notify_all()

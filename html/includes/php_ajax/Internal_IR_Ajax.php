@@ -17,7 +17,9 @@ if (!is_dir(dirname($jsonPath))) @mkdir(dirname($jsonPath), 0777, true);
 // Serialize the whole read/modify/write request, not just the final rename.
 // Learning does not touch the command file and must not hold this lock.
 $internalIrRequestLock = null;
-if (!isset($_POST['learn'])) {
+$irLearnModalPauseFile = '/tmp/vbot_internal_ir_learn_modal.pause';
+$irLearnPostGuardFile = '/tmp/vbot_internal_ir_learn.guard';
+if (!isset($_POST['learn']) && !isset($_POST['learn_pause'])) {
     $lockPath = $jsonPath.'.lock';
     // Old lock files can be left owned by root/another PHP user. Repair their
     // permissions before opening; for a new lock, make the parent writable.
@@ -274,10 +276,31 @@ if (isset($_POST['list'])) {
         'tx_gpio'=>(int)($ir['tx_gpio'] ?? 17),'rx_gpio'=>(int)($ir['rx_gpio'] ?? 4)
     ]]);
 }
+if (isset($_POST['learn_pause'])) {
+    $pause = ($_POST['learn_pause'] ?? '0') === '1';
+    if ($pause) {
+        @file_put_contents($irLearnModalPauseFile, (string)time(), LOCK_EX);
+        @chmod($irLearnModalPauseFile, 0666);
+    } else {
+        if (is_file($irLearnModalPauseFile)) @unlink($irLearnModalPauseFile);
+        if (is_file($irLearnPostGuardFile)) @unlink($irLearnPostGuardFile);
+    }
+    vbotApiJsonResponse(['success'=>true, 'paused'=>$pause]);
+}
 if (isset($_POST['learn'])) {
     if (empty($ir['rx_active']) && empty($ir['active'])) vbotApiJsonResponse(['success'=>false,'message'=>'IR thu (RX) đang tắt trong Config.json'], 409);
+    $allowDupAction = ($_POST['allow_duplicate_action'] ?? '0') === '1';
+    if (!$allowDupAction) {
+        @file_put_contents($irLearnModalPauseFile, (string)time(), LOCK_EX);
+        @chmod($irLearnModalPauseFile, 0666);
+    } else {
+        if (is_file($irLearnModalPauseFile)) @unlink($irLearnModalPauseFile);
+        if (is_file($irLearnPostGuardFile)) @unlink($irLearnPostGuardFile);
+    }
     $cmd = 'python3 '.escapeshellarg($VBot_Offline.'resource/internal_ir/internal_ir_cli.py').' learn --device '.escapeshellarg($ir['rx_device'] ?? '/dev/lirc1')
-         .' --timeout '.max(5, min(60, intval($ir['learn_timeout'] ?? 20))).' --carrier '.intval($ir['carrier'] ?? 38000);
+         .' --timeout '.max(5, min(60, intval($ir['learn_timeout'] ?? 20))).' --carrier '.intval($ir['carrier'] ?? 38000)
+         .' --commands-file '.escapeshellarg($jsonPath)
+         .($allowDupAction ? ' --allow-rx-action' : '');
     vbotApiJsonResponse(internalIrRun($cmd,$VBot_Offline,$ssh_host,$ssh_port,$ssh_user,$ssh_password));
 }
 if (isset($_POST['save'])) {

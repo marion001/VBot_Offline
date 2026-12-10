@@ -42,10 +42,19 @@ $pipelineCfg = (isset($Config['processing_pipeline']) && is_array($Config['proce
 $faceSseActive = !empty($pipelineCfg['face_display_sse_active']);
 $apiPort = (int)($Config['api']['port'] ?? 5002);
 $apiAuthActive = !empty($Config['api']['auth']['active']);
-$apiKeyParam = ($apiAuthActive && !empty($Config['api']['auth']['api_key'])) ? (string)$Config['api']['auth']['api_key'] : '';
+$rawApiKey = ($apiAuthActive && !empty($Config['api']['auth']['api_key'])) ? (string)$Config['api']['auth']['api_key'] : '';
+// Không bao giờ lộ master VBot-API-Key khi user_login đang bật và khách chưa đăng nhập.
+// Thay vào đó cấp HMAC token giới hạn riêng cho GET /ai-face/events (hết hạn sau 12 giờ).
+$apiKeyParam = $isLoggedIn ? $rawApiKey : '';
+$faceSseToken = '';
+if ($rawApiKey !== '' && !$isLoggedIn) {
+  $faceTokenExp = time() + 43200;
+  $faceSseToken = $faceTokenExp . '.' . hash_hmac('sha256', 'ai_face_sse:' . $faceTokenExp, $rawApiKey);
+}
 $speakerRoom = (!empty($Config['speaker_location']['active']) && !empty($Config['speaker_location']['room']))
   ? trim((string)$Config['speaker_location']['room'])
   : '';
+$contactFullName = trim((string)($Config['contact_info']['full_name'] ?? ''));
 $weatherLat = trim((string)($Config['contact_info']['location']['latitude'] ?? ''));
 $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? ''));
 ?>
@@ -137,6 +146,7 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
     }
     .brand-bar {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       margin-bottom: 2px;
@@ -156,6 +166,32 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
+    }
+    .brand-owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: clamp(11.5px, 1.4vw, 13.5px);
+      font-weight: 600;
+      color: rgba(235, 245, 255, 0.92);
+      letter-spacing: 0.02em;
+      max-width: 240px;
+      min-width: 0;
+    }
+    .brand-owner i {
+      font-size: 0.9em;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .brand-owner-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
     .clock-time {
       font-size: clamp(28px, 5vw, 52px);
@@ -1088,6 +1124,9 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
         <div class="brand-bar">
           <img src="assets/img/logo.png" alt="VBot Assistant" class="brand-logo">
           <span class="brand-name">VBot Assistant</span>
+          <?php if ($contactFullName !== ''): ?>
+          <span class="brand-owner" title="Chủ thiết bị"><i class="bi bi-person-fill"></i><span class="brand-owner-text"><?php echo htmlspecialchars($contactFullName, ENT_QUOTES, 'UTF-8'); ?></span></span>
+          <?php endif; ?>
           <div class="emotion-badge">
             <span id="emotionEmoji">😶</span>
             <code id="emotionCode">neutral</code>
@@ -1240,8 +1279,9 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
   <script>
     var VBOT_FACE_SSE_ACTIVE = <?php echo $faceSseActive ? 'true' : 'false'; ?>;
     var VBOT_API_PORT = <?php echo (int)$apiPort; ?>;
-    var VBOT_API_KEY = <?php echo json_encode($apiKeyParam); ?>;
-    window.VBOT_CSRF_TOKEN = <?php echo json_encode($VBot_Csrf_Token); ?>;
+    var VBOT_API_KEY = <?php echo json_encode($apiKeyParam, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var VBOT_FACE_SSE_TOKEN = <?php echo json_encode($faceSseToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    window.VBOT_CSRF_TOKEN = <?php echo json_encode($VBot_Csrf_Token, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
     var EMOTIONS = {
       neutral:     { emoji: '😶', c1: '#7ef9ff', c2: '#0ea5e9', glow: 'rgba(56, 232, 255, 0.30)' },
@@ -1696,10 +1736,12 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
     function scheduleBlink() {
       var delay = 2600 + Math.random() * 3400;
       setTimeout(function () {
-        var wrap = document.getElementById('faceWrap');
-        if (wrap && ['neutral', 'listening', 'muted', 'sad', 'embarrassed', 'confident', 'surprised'].indexOf(currentEmotion) !== -1) {
-          wrap.classList.add('blinking');
-          setTimeout(function () { wrap.classList.remove('blinking'); }, 140);
+        if (!document.hidden) {
+          var wrap = document.getElementById('faceWrap');
+          if (wrap && ['neutral', 'listening', 'muted', 'sad', 'embarrassed', 'confident', 'surprised'].indexOf(currentEmotion) !== -1) {
+            wrap.classList.add('blinking');
+            setTimeout(function () { wrap.classList.remove('blinking'); }, 140);
+          }
         }
         scheduleBlink();
       }, delay);
@@ -1727,7 +1769,7 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
     function scheduleIdleSaccade() {
       var step = function () {
         var now = Date.now();
-        if (now >= pointerGazeUntil) {
+        if (!document.hidden && now >= pointerGazeUntil) {
           var dx = 0, dy = 0;
           if (currentEmotion === 'thinking' || currentEmotion === 'confused') {
             dx = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 10);
@@ -1784,6 +1826,23 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
 
     var faceEventSource = null;
     var sseReconnectTimer = null;
+    var sseRetryDelayMs = 3000;
+
+    function closeFaceSse() {
+      if (sseReconnectTimer) {
+        clearTimeout(sseReconnectTimer);
+        sseReconnectTimer = null;
+      }
+      if (faceEventSource) {
+        try {
+          faceEventSource.onopen = null;
+          faceEventSource.onmessage = null;
+          faceEventSource.onerror = null;
+          faceEventSource.close();
+        } catch (_) {}
+        faceEventSource = null;
+      }
+    }
 
     function connectFaceSse() {
       if (!VBOT_FACE_SSE_ACTIVE) {
@@ -1791,27 +1850,30 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
         showSseDisconnectBanner(false);
         return;
       }
-      if (sseReconnectTimer) {
-        clearTimeout(sseReconnectTimer);
-        sseReconnectTimer = null;
+      closeFaceSse();
+      var baseApi = (typeof resolveFaceApiUrl === 'function') ? resolveFaceApiUrl() : '';
+      var sseUrl;
+      if (baseApi) {
+        sseUrl = baseApi.replace(/\/+$/, '') + '/ai-face/events';
+      } else {
+        var proto = (window.location.protocol === 'https:') ? 'https:' : 'http:';
+        sseUrl = proto + '//' + window.location.hostname + ':' + VBOT_API_PORT + '/ai-face/events';
       }
-      if (faceEventSource) {
-        try { faceEventSource.close(); } catch (_) {}
-        faceEventSource = null;
-      }
-      var proto = (window.location.protocol === 'https:') ? 'https:' : 'http:';
-      var sseUrl = proto + '//' + window.location.hostname + ':' + VBOT_API_PORT + '/ai-face/events';
       if (VBOT_API_KEY) {
         sseUrl += '?api_key=' + encodeURIComponent(VBOT_API_KEY);
+      } else if (VBOT_FACE_SSE_TOKEN) {
+        sseUrl += '?face_token=' + encodeURIComponent(VBOT_FACE_SSE_TOKEN);
       }
       setSseStatus('warn', 'Đang kết nối SSE...');
       try {
         faceEventSource = new EventSource(sseUrl);
         faceEventSource.onopen = function () {
+          sseRetryDelayMs = 3000;
           setSseStatus('online', 'SSE Live');
           showSseDisconnectBanner(false);
         };
         faceEventSource.onmessage = function (ev) {
+          sseRetryDelayMs = 3000;
           showSseDisconnectBanner(false);
           if (!ev || !ev.data) return;
           try {
@@ -1823,7 +1885,9 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
           showSseDisconnectBanner(true);
           if (faceEventSource && faceEventSource.readyState === EventSource.CLOSED) {
             if (!sseReconnectTimer) {
-              sseReconnectTimer = setTimeout(connectFaceSse, 3000);
+              var delay = sseRetryDelayMs;
+              sseRetryDelayMs = Math.min(30000, Math.round(sseRetryDelayMs * 1.6));
+              sseReconnectTimer = setTimeout(connectFaceSse, delay);
             }
           }
         };
@@ -1831,7 +1895,9 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
         setSseStatus('off', 'Lỗi SSE');
         showSseDisconnectBanner(true);
         if (!sseReconnectTimer) {
-          sseReconnectTimer = setTimeout(connectFaceSse, 4000);
+          var delayErr = sseRetryDelayMs;
+          sseRetryDelayMs = Math.min(30000, Math.round(sseRetryDelayMs * 1.6));
+          sseReconnectTimer = setTimeout(connectFaceSse, delayErr);
         }
       }
     }
@@ -1926,7 +1992,9 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
             if (response && response.success) {
               showFaceToast(response.message || 'Thao tác thành công.', 'ok', 4500);
               if (VBOT_FACE_SSE_ACTIVE && (action_name === 'start_vbot_service' || action_name === 'restart_vbot_service')) {
-                setTimeout(connectFaceSse, 2500);
+                if (sseReconnectTimer) clearTimeout(sseReconnectTimer);
+                sseRetryDelayMs = 3000;
+                sseReconnectTimer = setTimeout(connectFaceSse, 2500);
               }
             } else {
               showFaceToast('Lỗi: ' + ((response && response.message) ? response.message : 'Không rõ nguyên nhân'), 'err', 5500);
@@ -1967,10 +2035,10 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
 
     var faceMediaPaused = false;
     var faceActiveTimers = [];
-    var FACE_WEATHER_LAT = <?php echo json_encode($weatherLat, JSON_UNESCAPED_UNICODE); ?>;
-    var FACE_WEATHER_LON = <?php echo json_encode($weatherLon, JSON_UNESCAPED_UNICODE); ?>;
-    var FACE_API_URL = <?php echo json_encode((string)($URL_API_VBOT ?? ''), JSON_UNESCAPED_UNICODE); ?>;
-    var FACE_API_KEY = <?php echo json_encode($apiKeyParam, JSON_UNESCAPED_UNICODE); ?>;
+    var FACE_WEATHER_LAT = <?php echo json_encode($weatherLat, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var FACE_WEATHER_LON = <?php echo json_encode($weatherLon, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var FACE_API_URL = <?php echo json_encode((string)($URL_API_VBOT ?? ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var FACE_API_KEY = <?php echo json_encode($apiKeyParam, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
     // 1. Thời tiết gọn bên dưới đồng hồ (dùng đúng cơ chế OpenWeatherMap giống index.php)
     async function loadFaceWeather() {
@@ -2176,7 +2244,15 @@ $weatherLon = trim((string)($Config['contact_info']['location']['longitude'] ?? 
       });
       window.addEventListener('online', function () {
         if (VBOT_FACE_SSE_ACTIVE) {
+          sseRetryDelayMs = 3000;
           connectFaceSse();
+        }
+      });
+      window.addEventListener('pagehide', function () {
+        closeFaceSse();
+        if (wakeLockRef && typeof wakeLockRef.release === 'function') {
+          try { wakeLockRef.release(); } catch (_) {}
+          wakeLockRef = null;
         }
       });
     });

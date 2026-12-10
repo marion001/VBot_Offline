@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # VBOT_PAN_WIFI_RECOVERY_V5
 export LC_ALL=C.UTF-8
+if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && [ -x /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog ]; then
+    exec /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog
+fi
 sleep 5
 # Recheck saved Wi-Fi while AP has no clients; this is NOT an AP lifetime.
 TIME_AP=60

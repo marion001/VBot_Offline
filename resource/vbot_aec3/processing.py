@@ -170,20 +170,19 @@ class AEC3:
             if getattr(self, '_rs_handle', None):
                 n_samples = len(pcm) // 2
                 if n_samples > 0:
-                    in_arr = array.array('h')
-                    in_arr.frombytes(pcm)
-                    in_addr, _ = in_arr.buffer_info()
+                    in_buf = getattr(self, '_rs_render_buf', None)
+                    if in_buf is None or len(in_buf) < n_samples:
+                        in_buf = (C.c_int16 * max(n_samples, 1024))()
+                        self._rs_render_buf = in_buf
+                    C.memmove(in_buf, pcm, n_samples * 2)
                     rc = self._rs_lib.vbot_aec3_rs_feed_render(
                         self._rs_handle,
-                        C.cast(in_addr, C.POINTER(C.c_int16)),
+                        in_buf,
                         n_samples,
                     )
                     if rc != 0:
                         raise RuntimeError('AEC3 lỗi xử lý tín hiệu phát')
-                    r_cnt = C.c_uint64()
-                    c_cnt = C.c_uint64()
-                    self._rs_lib.vbot_aec3_rs_counts(self._rs_handle, C.byref(r_cnt), C.byref(c_cnt))
-                    self.render_blocks = int(r_cnt.value)
+                    self.render_blocks += n_samples // 160
                 return
             self.render_pending.extend(pcm)
             offset = 0
@@ -212,31 +211,36 @@ class AEC3:
             if getattr(self, '_rs_handle', None):
                 n_samples = len(pcm) // 2
                 cap_samples = n_samples + 160
-                primary_arr = array.array('h', [0]) * cap_samples
-                normal_arr = (array.array('h', [0]) * cap_samples) if want_linear else None
-                in_arr = array.array('h')
+                in_buf = getattr(self, '_rs_cap_in_buf', None)
+                if in_buf is None or len(in_buf) < max(n_samples, 1):
+                    in_buf = (C.c_int16 * max(n_samples, 1024))()
+                    self._rs_cap_in_buf = in_buf
+                primary_buf = getattr(self, '_rs_primary_buf', None)
+                if primary_buf is None or len(primary_buf) < cap_samples:
+                    primary_buf = (C.c_int16 * max(cap_samples, 1024))()
+                    self._rs_primary_buf = primary_buf
+                normal_buf = None
+                if want_linear:
+                    normal_buf = getattr(self, '_rs_normal_buf', None)
+                    if normal_buf is None or len(normal_buf) < cap_samples:
+                        normal_buf = (C.c_int16 * max(cap_samples, 1024))()
+                        self._rs_normal_buf = normal_buf
                 if n_samples > 0:
-                    in_arr.frombytes(pcm)
-                in_addr = in_arr.buffer_info()[0] if n_samples > 0 else 0
-                p_addr = primary_arr.buffer_info()[0]
-                n_addr = normal_arr.buffer_info()[0] if normal_arr is not None else 0
+                    C.memmove(in_buf, pcm, n_samples * 2)
                 written = self._rs_lib.vbot_aec3_rs_process_capture(
                     self._rs_handle,
-                    C.cast(in_addr, C.POINTER(C.c_int16)) if in_addr else None,
+                    in_buf if n_samples > 0 else None,
                     n_samples,
                     clamped_delay,
-                    C.cast(p_addr, C.POINTER(C.c_int16)),
-                    C.cast(n_addr, C.POINTER(C.c_int16)) if n_addr else None,
+                    primary_buf,
+                    normal_buf,
                     cap_samples,
                 )
                 if written < 0:
                     raise RuntimeError(f'AEC3 lỗi xử lý microphone: {written}')
-                r_cnt = C.c_uint64()
-                c_cnt = C.c_uint64()
-                self._rs_lib.vbot_aec3_rs_counts(self._rs_handle, C.byref(r_cnt), C.byref(c_cnt))
-                self.capture_blocks = int(c_cnt.value)
-                result = memoryview(primary_arr)[:written].tobytes()
-                self.normal_output = memoryview(normal_arr)[:written].tobytes() if normal_arr is not None else result
+                self.capture_blocks += written // 160
+                result = C.string_at(primary_buf, written * 2) if written > 0 else b''
+                self.normal_output = (C.string_at(normal_buf, written * 2) if written > 0 else b'') if normal_buf is not None else result
                 return result
             self.capture_pending.extend(pcm)
             cleaned = _PCM160()

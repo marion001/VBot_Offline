@@ -21,7 +21,7 @@
         },
         "play_media": {
           "label": "Phát nhạc / Radio / Podcast / Báo",
-          "description": "Phát nội dung MỚI: nhạc, radio, podcast hoặc tin tức. KHÔNG dùng để dừng/tạm dừng/tiếp tục/chuyển bài — hãy dùng media_control cho các lệnh đó.",
+          "description": "CHỈ gọi khi người dùng trực tiếp yêu cầu mở/phát/nghe nhạc, radio, podcast hoặc tin tức MỚI. KHÔNG dùng để dừng/tạm dừng/tiếp tục/chuyển bài (dùng media_control), và KHÔNG gọi khi câu chỉ là chào hỏi, trò chuyện, hỏi đáp hoặc nhắc thoáng qua từ 'nhạc'/'bài hát'.",
           "parameters": {
             "source": "Loại nội dung cần phát",
             "query": "Tên bài hát, ca sĩ, kênh radio, podcast hoặc mục báo",
@@ -217,7 +217,7 @@
         },
         "play_media": {
           "label": "Play Music / Radio / Podcast / News",
-          "description": "Play NEW music, radio, podcast, or news. Do NOT use to stop, pause, resume, or skip tracks — use media_control for those commands.",
+          "description": "ONLY call when the user explicitly asks to play NEW music, radio, podcast, or news. Do NOT use for stop/pause/resume/skip (use media_control), and do NOT call for greetings, small talk, questions, or passing mentions of music/songs.",
           "parameters": {
             "source": "Media content type",
             "query": "Song, artist, radio station, podcast, or news topic",

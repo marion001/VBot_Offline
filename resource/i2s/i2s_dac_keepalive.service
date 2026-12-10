@@ -4,7 +4,7 @@ After=sound.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/aplay -q -D dmixer -t raw -r 48000 -f S32_LE -c 2 --period-size=2048 --buffer-size=8192 /dev/zero
+ExecStart=/home/pi/VBot_Offline/resource/i2s/bin/vbot-i2s-keepalive -D dmixer -r 48000 -f S32_LE -c 2
 Restart=always
 RestartSec=1
 Nice=0

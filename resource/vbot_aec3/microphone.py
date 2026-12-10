@@ -77,7 +77,7 @@ class MicrophoneProcessor:
                 self._rs_lib = rs_lib
                 self._rs_handle = rs_h
         if self._rs_handle:
-            self.handle = self._rs_handle
+            self.handle = None
         else:
             self.handle = create(levels[value['noise_suppression']], agc['active'],
                                  agc['target_level_dbfs'], agc['compression_gain_db'],
@@ -98,13 +98,13 @@ class MicrophoneProcessor:
 
     def process_frame(self, frame, source=None):
         with self.lock:
-            if not self.handle:
+            if not self._rs_handle and not self.handle:
                 raise RuntimeError('WebRTC microphone processor is closed')
             now = time.monotonic()
             # Do not leak a previous wakeword/command tail into another capture owner.
             need_reset = (source != self.source or now - self.last_frame > .3)
             self.source, self.last_frame = source, now
-            if getattr(self, '_rs_handle', None) and not AUDIO_DEBUG_LOGS:
+            if getattr(self, '_rs_handle', None):
                 n_samples = len(frame)
                 in_arr = frame if isinstance(frame, array.array) and frame.typecode == 'h' else array.array('h', frame)
                 out_arr = array.array('h', [0]) * n_samples
@@ -119,7 +119,7 @@ class MicrophoneProcessor:
                 )
                 if rc != 0:
                     raise RuntimeError('WebRTC MIC ProcessStream error ' + str(rc))
-                self.blocks = int(self._rs_lib.vbot_mic_rs_blocks(self._rs_handle))
+                self.blocks += n_samples // 160
                 return out_arr
             if need_reset:
                 self.input.clear()
