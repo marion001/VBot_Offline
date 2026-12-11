@@ -1,27 +1,35 @@
 {
-    "version": "1.5.3",
+    "version": "1.5.4",
     "projectName": "Program VBot Offline",
-    "description": "Tích hợp microWakeWord v2 100% offline (3 model tiếng Việt + 4 model tiếng Anh) tăng tốc Rust Native 0-GIL, chuyển đổi đồng bộ 11 thành phần lõi OS/âm thanh/phần cứng sang Rust Native (ARMv7 GLIBC 2.30), tối ưu sâu RAM/CPU/độ bền thẻ nhớ SD và độ trễ phản hồi giọng nói cho Raspberry Pi Zero 2W, WM8960 & I2S.",
-    "releaseDate": "10/12/2026",
+    "description": "Streaming token SSE trực tiếp từ AI (Groq / Gemini / OpenAI-Compatible) sang TTS cuốn chiếu thời gian thực, hoàn thiện 13 thành phần Rust Native (bổ sung Rust Bluetooth Agent, Rust Vector Kho Tri Thức AI, PCM DSP ABI v4 và vòng lặp chờ đánh thức gộp Rust ABI v3), thêm phụ kiện Đèn LED RGB độc lập trên Apple HomeKit và bổ sung bộ hotword tiếng Việt microWakeWord v2 mới (Hey VBot, OK VBot, Ê cu bản tinh chỉnh).",
+    "releaseDate": "11/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Tích hợp microWakeWord v2 (resource/microwakeword/) chạy 100% offline không cần Picovoice Key với nhân tăng tốc Rust Native (libvbot_mww_rs.so gọi thẳng C MicroFrontend + TensorFlow Lite C, 0-GIL, chạy inline trên luồng đọc mic) kèm 3 từ khóa tiếng Việt (e_cu, vbot_oi, chao_ban), 4 model tiếng Anh v2, bộ công cụ thu mẫu trên Pi và Google Colab Notebook huấn luyện tiếng Việt."
+            "description": "Streaming SSE AI -> TTS cuốn chiếu thời gian thực (AI_Engine.py & Data_Processing.py): bật stream trực tiếp cho Groq, Google Gemini (:streamGenerateContent?alt=sse) và OpenAI-Compatible (Ollama/LM Studio/OpenRouter) kể cả nhánh tự trả lời sau tra cứu rỗng; tự lọc khối <think>/thought, tách mã cảm xúc [emotion] ngay token đầu cho Face UI, đẩy câu 1 sang TTS phát ngay trong lúc AI đang sinh các câu tiếp theo với hàng đợi giới hạn 2 slot song song (Semaphore(2), cắt ngang không lãng phí TTS) và phát hiện tool_calls không lọt thoại nhầm. Mở rộng TTS cuốn chiếu cân bằng cho cả trợ lý cũ trong Assistant.py."
         },
         {
             "type": "feature",
-            "description": "Chuyển đổi đồng bộ hệ sinh thái nền & phần cứng sang Rust Native (11 binary/thư viện ARMv7 GLIBC 2.30, tự động fallback Python/Bash): vbot-multiroom-bridge (gộp native ALSA capture/playback/EQ/AEC3 3 tiến trình thành 1), vbot-multiroom-controller, vbot-multiroom-daemon, libvbot_multiroom_sender_rs.so, vbot-aec3-output, libvbot_aec3_rs.so (thu mic ALSA native WM8960/I2S/USB + phát ding/dong non-blocking theo Lib.Volume không fork aplay), libvbot_mww_rs.so, libvbot_hw_rs.so (LED WS281x/APA102 SPI, Rotary Encoder /dev/gpiochip0, LIRC IR), vbot-bt-source-watch, vbot-wifi-watchdog và vbot-i2s-keepalive."
+            "description": "Hoàn thiện hệ sinh thái 13 binary/thư viện Rust Native (ARMv7 GLIBC 2.30, 100% có fallback Python): bổ sung vbot-bt-agent (thay thế Bluetooth Agent Python — giảm PSS từ 5.9 MB xuống 1.3 MB, toàn bộ 7 daemon nền VBot chạy thuần Rust), libvbot_kb_rs.so (tăng tốc tạo vector 256 chiều Kho Tri Thức 4.6x và chấm cosine 2000 đoạn 161x, bỏ nạp NumPy), nâng cấp libvbot_aec3_rs.so lên ABI v4 (RMS/scale/downmix/resample/trim silence giúp chuyển WAV STT không cần pydub/ffmpeg) và libvbot_mww_rs.so lên ABI v3 (gộp vòng lặp chờ đánh thức ALSA Mic -> WebRTC MicProcessor -> MicroFrontend -> TFLite ngoài GIL giảm 8x lượt đánh thức Python)."
+        },
+        {
+            "type": "feature",
+            "description": "Apple HomeKit (VBot_HomeKit.js & vbot-client.js): bổ sung phụ kiện độc lập Đèn LED VBot (Categories.LIGHTBULB) hỗ trợ Bật/Tắt, Độ sáng và Bảng màu RGB/HSV đầy đủ, gom lệnh chống spam và đồng bộ trạng thái 2 chiều thời gian thực qua SSE với WebUI & Home Assistant."
         },
         {
             "type": "improvement",
-            "description": "Tối ưu sâu RAM, tốc độ khởi động, độ trễ phản hồi và tuổi thọ thẻ nhớ SD 24/7: Lazy-Import các thư viện nặng lúc boot (numpy, pydub, gtts, pvrecorder, bs4/lxml, requests — giảm ~28–35 MB RAM & ~3.8s khởi động), chuyển file tạm TTS không cache / WAV STT / ding-dong sang RAM /dev/shm có tự dọn giới hạn, chống ghi đè thẻ nhớ khi JSON không đổi (Home_Assistant.json, Config, telemetry, scheduler), tinh gọn tự động Apache2 (mpm_prefork) + PHP OPcache 32 MB, tối ưu VLC (dùng chung instance_selected + cờ nhẹ) và Pre-warm kết nối HTTP/TLS 0-token khi khởi động/đánh thức."
+            "description": "Bổ sung và nâng cấp bộ từ khóa tiếng Việt microWakeWord v2 (resource/microwakeword/models/) chuẩn cửa sổ trượt 5: hey_vbot.tflite ('Hey VBot' — 100% nhận giọng thật, 0/40 báo nhầm), ok_vbot.tflite ('OK VBot'), em_oi.tflite ('Em ơi') và bản tinh chỉnh mới e_cu.tflite ('Ê cu' — 100% nhận, 0/40 báo nhầm); sửa record_samples.py giữ 1 phiên PvRecorder duy nhất tránh cảnh báo mmap() khi thu liên tục trên 30 mẫu."
         },
         {
             "type": "fix",
-            "description": "Rà soát và khắc phục triệt để các lỗi thực tế: lọc gọi nhầm play_media trên câu chào hỏi trong khi giữ nguyên lệnh nhạc tiếng Việt ('Mở nhạc hay'...), chống nhận nhầm & chặn kích hoạt trùng khi học lệnh Internal IR, sửa lỗi ABI v2 cho Button/Internal_IR, sửa NameError LED_ERROR trên APA102 (WM8960)/ReSpeaker USB, sửa PvRecorder Enum status, sửa lỗi thiếu iwgetid trên Bookworm (tự fallback iw/nmcli), bổ sung fallback plug:bluealsa 44.1 kHz, bảo mật HMAC face_token riêng cho Face.php SSE, vá lỗi Python 3.9 BaseEventLoop.__del__ khi tắt Ctrl+C và tự động làm mới binary Rust qua Sync_System_Services.py khi cập nhật OTA không cần thao tác thủ công."
+            "description": "Rà soát chuyên sâu và vá các lỗi ẩn: chặn đánh thức ma (stale wakeword race) khi cắt ngang vòng lặp gộp Rust trong VBot.py, bọc xử lý rớt mạng giữa luồng SSE trong answer_after_empty_tool_async tránh đọc đè câu fallback, bổ sung log lỗi TTS cho nhánh streaming, ràng buộc kích thước bộ đệm FFI trước khi gọi Rust vbot_kb_cosine_batch, tối ưu đọc bytes trong atomic_write_json (Lib_System.py) và chuẩn hóa luồng điều khiển non-blocking cho đèn LED HomeKit."
+        },
+        {
+            "type": "improvement",
+            "description": "Cho phép tùy chỉnh 3 mốc thời gian nhớ thiết bị Home Assistant trong Config.json -> home_assistant.device_memory_timeouts (control_context_sec=120s, clarification_choice_sec=30s, ai_context_sec=60s; tự dùng mặc định nếu thiếu khóa)."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.5.2"
+    "previousVersion": "1.5.3"
 }

@@ -10,8 +10,8 @@ Requires=bluetooth.service
 [Service]
 Type=simple
 
-# chạy Python trực tiếp
-ExecStart=/usr/bin/python3 /usr/local/bin/bluetooth_agent.py
+# ưu tiên Rust daemon vbot-bt-agent (tự động fallback Python nếu đặt VBOT_USE_PYTHON_BT_AGENT=1 hoặc thiếu binary)
+ExecStart=/bin/sh -c 'if [ "${VBOT_USE_PYTHON_BT_AGENT:-0}" != "1" ] && [ -x /home/pi/VBot_Offline/resource/bluetooth/bin/vbot-bt-agent ]; then exec /home/pi/VBot_Offline/resource/bluetooth/bin/vbot-bt-agent; fi; exec /usr/bin/python3 /usr/local/bin/bluetooth_agent.py'
 
 # restart nếu crash
 Restart=always

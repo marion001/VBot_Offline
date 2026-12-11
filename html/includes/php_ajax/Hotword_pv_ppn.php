@@ -69,6 +69,63 @@ function vbotScanTfliteFiles($directory)
     return $result;
 }
 
+function vbotReadMwwManifestDefaults($directory, $tfliteFileName)
+{
+    $out = ['has_manifest' => false];
+    if (!is_dir($directory) || !is_string($tfliteFileName) || $tfliteFileName === '') {
+        return $out;
+    }
+    $dirClean = rtrim($directory, '/\\');
+    $jsonPath = $dirClean . DIRECTORY_SEPARATOR . preg_replace('/\.tflite$/i', '.json', $tfliteFileName);
+    if (!is_file($jsonPath)) {
+        // Fallback: tìm tệp .json có trường "model" khớp tên .tflite
+        $jsonPath = null;
+        $entries = @scandir($dirClean);
+        if (is_array($entries)) {
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..' || strtolower(pathinfo($entry, PATHINFO_EXTENSION)) !== 'json') {
+                    continue;
+                }
+                $cand = $dirClean . DIRECTORY_SEPARATOR . $entry;
+                if (!is_file($cand) || filesize($cand) > 65536) {
+                    continue;
+                }
+                $decoded = json_decode((string)@file_get_contents($cand), true);
+                if (is_array($decoded) && isset($decoded['model']) && vbotUtf8Basename((string)$decoded['model']) === $tfliteFileName) {
+                    $jsonPath = $cand;
+                    break;
+                }
+            }
+        }
+    }
+    if (!$jsonPath || !is_file($jsonPath) || filesize($jsonPath) > 65536) {
+        return $out;
+    }
+    $manifest = json_decode((string)@file_get_contents($jsonPath), true);
+    if (!is_array($manifest)) {
+        return $out;
+    }
+    $micro = is_array($manifest['micro'] ?? null) ? $manifest['micro'] : [];
+    $rawCutoff = $micro['probability_cutoff'] ?? ($manifest['probability_cutoff'] ?? null);
+    if ($rawCutoff !== null && is_numeric($rawCutoff)) {
+        $out['probability_cutoff'] = round(max(0.05, min(0.999, (float)$rawCutoff)), 3);
+        $out['has_manifest'] = true;
+    }
+    $rawWin = $micro['sliding_window_size'] ?? ($manifest['sliding_window_size'] ?? null);
+    if ($rawWin !== null && is_numeric($rawWin)) {
+        $out['sliding_window_size'] = max(1, min(30, intval($rawWin)));
+        $out['has_manifest'] = true;
+    }
+    if (isset($manifest['wake_word']) && is_string($manifest['wake_word'])) {
+        $label = trim($manifest['wake_word']);
+        if ($label !== '') {
+            $out['wake_word'] = mb_substr($label, 0, 80, 'UTF-8');
+            $out['has_manifest'] = true;
+        }
+    }
+    return $out;
+}
+
 function vbotHotwordSaveConfig($configFilePath, array $configData)
 {
     global $VBot_Config_Load_Snapshot;
@@ -135,6 +192,9 @@ if (isset($_GET['hotword'])) {
                 'e_cu.tflite' => 0.95,
                 'vbot_oi.tflite' => 0.95,
                 'chao_ban.tflite' => 0.95,
+                'hey_vbot.tflite' => 0.95,
+                'ok_vbot.tflite' => 0.95,
+                'em_oi.tflite' => 0.95,
                 'okay_nabu.tflite' => 0.85,
                 'hey_jarvis.tflite' => 0.97,
                 'hey_mycroft.tflite' => 0.95,
@@ -142,21 +202,29 @@ if (isset($_GET['hotword'])) {
             ];
             $defaultWindows = [
                 'e_cu.tflite' => 5,
-                'vbot_oi.tflite' => 6,
-                'chao_ban.tflite' => 6,
+                'vbot_oi.tflite' => 5,
+                'chao_ban.tflite' => 5,
+                'hey_vbot.tflite' => 5,
+                'ok_vbot.tflite' => 5,
+                'em_oi.tflite' => 5,
             ];
             $defaultActiveSet = ['e_cu.tflite', 'vbot_oi.tflite', 'chao_ban.tflite'];
             $hasAnyDefaultVi = !empty(array_intersect($defaultActiveSet, $file_list));
             foreach ($file_list as $idx => $fname) {
+                $manifest = vbotReadMwwManifestDefaults($directory, $fname);
                 $isActive = $hasAnyDefaultVi
                     ? in_array($fname, $defaultActiveSet, true)
                     : ($fname === 'okay_nabu.tflite' || ($idx === 0 && !in_array('okay_nabu.tflite', $file_list, true)));
-                $mwwConfig[] = [
+                $row = [
                     'active' => $isActive,
                     'file_name' => $fname,
-                    'probability_cutoff' => $defaultCutoffs[$fname] ?? 0.85,
-                    'sliding_window_size' => $defaultWindows[$fname] ?? 5,
+                    'probability_cutoff' => $manifest['probability_cutoff'] ?? ($defaultCutoffs[$fname] ?? 0.85),
+                    'sliding_window_size' => $manifest['sliding_window_size'] ?? ($defaultWindows[$fname] ?? 5),
                 ];
+                if (!empty($manifest['wake_word'])) {
+                    $row['wake_word'] = $manifest['wake_word'];
+                }
+                $mwwConfig[] = $row;
             }
         }
         $response = ['lang' => 'microwakeword', 'config' => $mwwConfig, 'files_hotword' => $file_list, 'path_hotword' => $directory . '/'];
@@ -408,12 +476,17 @@ if (isset($_POST['action_hotword_microwakeword']) && $_POST['action_hotword_micr
             if (move_uploaded_file($fileTmpPath, $destinationPath)) {
                 @chmod($destinationPath, 0777);
                 if (!isset($existingNormalized[$name])) {
-                    $updatedConfig[] = [
+                    $manifest = vbotReadMwwManifestDefaults($uploadDir, $name);
+                    $newItem = [
                         'active' => true,
                         'file_name' => $name,
-                        'probability_cutoff' => 0.85,
-                        'sliding_window_size' => 5,
+                        'probability_cutoff' => $manifest['probability_cutoff'] ?? 0.85,
+                        'sliding_window_size' => $manifest['sliding_window_size'] ?? 5,
                     ];
+                    if (!empty($manifest['wake_word'])) {
+                        $newItem['wake_word'] = $manifest['wake_word'];
+                    }
+                    $updatedConfig[] = $newItem;
                     $existingNormalized[$name] = true;
                 }
                 $uploadSuccess[] = "Đã tải lên model '$name' và thêm vào danh sách microWakeWord.";
@@ -522,6 +595,9 @@ if (isset($_POST['reload_hotword_config_microwakeword'])) {
         'e_cu.tflite' => 0.95,
         'vbot_oi.tflite' => 0.95,
         'chao_ban.tflite' => 0.95,
+        'hey_vbot.tflite' => 0.95,
+        'ok_vbot.tflite' => 0.95,
+        'em_oi.tflite' => 0.95,
         'okay_nabu.tflite' => 0.85,
         'hey_jarvis.tflite' => 0.97,
         'hey_mycroft.tflite' => 0.95,
@@ -529,22 +605,46 @@ if (isset($_POST['reload_hotword_config_microwakeword'])) {
     ];
     $defaultWindows = [
         'e_cu.tflite' => 5,
-        'vbot_oi.tflite' => 6,
-        'chao_ban.tflite' => 6,
+        'vbot_oi.tflite' => 5,
+        'chao_ban.tflite' => 5,
+        'hey_vbot.tflite' => 5,
+        'ok_vbot.tflite' => 5,
+        'em_oi.tflite' => 5,
     ];
     $fileNames = vbotScanTfliteFiles($directory);
     $newConfig = [];
+    $manifestAppliedCount = 0;
     foreach ($fileNames as $idx => $fileName) {
+        $manifest = vbotReadMwwManifestDefaults($directory, $fileName);
+        if (!empty($manifest['has_manifest'])) {
+            $manifestAppliedCount++;
+        }
         if (isset($existingByName[$fileName])) {
-            $newConfig[] = $existingByName[$fileName];
+            $entry = $existingByName[$fileName];
+            if (!empty($manifest['has_manifest'])) {
+                if (isset($manifest['probability_cutoff'])) {
+                    $entry['probability_cutoff'] = $manifest['probability_cutoff'];
+                }
+                if (isset($manifest['sliding_window_size'])) {
+                    $entry['sliding_window_size'] = $manifest['sliding_window_size'];
+                }
+                if (!empty($manifest['wake_word'])) {
+                    $entry['wake_word'] = $manifest['wake_word'];
+                }
+            }
+            $newConfig[] = $entry;
             continue;
         }
-        $newConfig[] = [
+        $entry = [
             'active' => (in_array($fileName, ['e_cu.tflite', 'vbot_oi.tflite', 'chao_ban.tflite'], true) || ($idx === 0 && empty($existingByName))),
             'file_name' => $fileName,
-            'probability_cutoff' => $defaultCutoffs[$fileName] ?? 0.85,
-            'sliding_window_size' => $defaultWindows[$fileName] ?? 5,
+            'probability_cutoff' => $manifest['probability_cutoff'] ?? ($defaultCutoffs[$fileName] ?? 0.85),
+            'sliding_window_size' => $manifest['sliding_window_size'] ?? ($defaultWindows[$fileName] ?? 5),
         ];
+        if (!empty($manifest['wake_word'])) {
+            $entry['wake_word'] = $manifest['wake_word'];
+        }
+        $newConfig[] = $entry;
     }
     if (!empty($newConfig)) {
         $anyActive = false;
@@ -570,7 +670,12 @@ if (isset($_POST['reload_hotword_config_microwakeword'])) {
     if (!vbotHotwordSaveConfig($Config_filePath, $Config)) {
         vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Lỗi khi ghi cấu hình microWakeWord.'], 500);
     }
-    vbotApiJsonResponse(['status' => 'success', 'success' => true, 'message' => 'Đã quét và cập nhật danh sách model microWakeWord (.tflite) thành công.']);
+    $msg = 'Đã quét và cập nhật ' . count($newConfig) . ' model microWakeWord (.tflite) thành công';
+    if ($manifestAppliedCount > 0) {
+        $msg .= ' (đã nạp thông số mặc định từ ' . $manifestAppliedCount . ' tệp .json tương ứng)';
+    }
+    $msg .= '.';
+    vbotApiJsonResponse(['status' => 'success', 'success' => true, 'message' => $msg]);
 }
 
 //Cập nhật lại Dữ Liệu WakeUP Reply

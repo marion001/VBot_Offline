@@ -210,6 +210,50 @@ function sliderDisplayValue(key, fallback) {
   return pending ? pending.value : Math.max(0, Math.min(100, Number(fallback || 0)));
 }
 
+function rgbToHsv(r, g, b) {
+  const rn = Math.max(0, Math.min(255, Number(r) || 0)) / 255;
+  const gn = Math.max(0, Math.min(255, Number(g) || 0)) / 255;
+  const bn = Math.max(0, Math.min(255, Number(b) || 0)) / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const delta = max - min;
+  let h = 0;
+  if (delta > 0) {
+    if (max === rn) h = 60 * (((gn - bn) / delta) % 6);
+    else if (max === gn) h = 60 * (((bn - rn) / delta) + 2);
+    else h = 60 * (((rn - gn) / delta) + 4);
+  }
+  if (h < 0) h += 360;
+  const s = max === 0 ? 0 : (delta / max) * 100;
+  return {
+    hue: Math.round(h) % 360,
+    saturation: Math.max(0, Math.min(100, Math.round(s))),
+  };
+}
+
+function hsvToRgb(hue, saturation, value = 100) {
+  const h = ((Number(hue) || 0) % 360 + 360) % 360;
+  const s = Math.max(0, Math.min(100, Number(saturation) || 0)) / 100;
+  const v = Math.max(0, Math.min(100, Number(value) || 0)) / 100;
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (h < 60) { r = c; g = x; b = 0; }
+  else if (h < 120) { r = x; g = c; b = 0; }
+  else if (h < 180) { r = 0; g = c; b = x; }
+  else if (h < 240) { r = 0; g = x; b = c; }
+  else if (h < 300) { r = x; g = 0; b = c; }
+  else { r = c; g = 0; b = x; }
+  return [
+    Math.max(0, Math.min(255, Math.round((r + m) * 255))),
+    Math.max(0, Math.min(255, Math.round((g + m) * 255))),
+    Math.max(0, Math.min(255, Math.round((b + m) * 255))),
+  ];
+}
+
 function createChild(key, name, model, category = Categories.SWITCH) {
   const child = new Accessory(name, uuid.generate(`vbot:homekit:${config.serialNumber}:${key}`));
   child.category = category;
@@ -241,6 +285,16 @@ const groups = {
 // Accessory độc lập để Home hiển thị một tile Đánh Thức VBot riêng, không bị
 // gom vào các nhóm Giọng nói, Media hoặc Hệ thống.
 const wakeupAccessory = createChild("wakeup", "Đánh Thức VBot", "VBot Wakeup Button", Categories.SWITCH);
+// Accessory độc lập cho Điều khiển hiệu ứng đèn LED RGB (đồng bộ 2 chiều với WebUI & Home Assistant).
+const ledLightAccessory = createChild("led-light", "Đèn LED VBot", "VBot RGB LED Light", Categories.LIGHTBULB);
+const ledLightControl = setControlName(new Service.Lightbulb("Đèn LED VBot", "vbot-led-light"), "Đèn LED VBot");
+ledLightControl.setPrimaryService();
+ledLightControl
+  .setCharacteristic(Characteristic.On, false)
+  .setCharacteristic(Characteristic.Brightness, 100)
+  .setCharacteristic(Characteristic.Hue, 36)
+  .setCharacteristic(Characteristic.Saturation, 61);
+ledLightAccessory.addService(ledLightControl);
 
 const useSpeaker = ["speaker", "hybrid"].includes(config.accessoryType);
 const useTelevision = ["television", "hybrid"].includes(config.accessoryType);
@@ -539,6 +593,7 @@ for (const definition of config.actionControls) {
 const bridgedGroups = [
   ...Object.values(groups).filter(child => child.services.length > 1),
   wakeupAccessory,
+  ledLightAccessory,
 ];
 bridge.addBridgedAccessories(bridgedGroups);
 
@@ -558,6 +613,8 @@ let latest = {
   continueListening: false, cacheTts: false, mediaPlayerActive: false, chatGpt: false,
   googleGemini: false, xiaozhi: false, defaultAssistant: false, olli: false,
   zaloAssistant: false, difyAi: false, devAssistant: false, processing: false,
+  manualLightSupported: false, manualLightOn: false, manualLightRgb: [255, 180, 100],
+  manualLightBrightness: 100, manualLightEffect: "solid",
 };
 let lastError = "";
 const activeErrorSignatures = new Set();
@@ -766,6 +823,115 @@ wakeupControl.getCharacteristic(Characteristic.On).onGet(() => false).onSet(valu
   resetMomentaryControl(wakeupControl);
   return dispatchControl("Yêu cầu đánh thức VBot", () => client.wakeUp());
 });
+
+const manualLightLocal = {
+  on: false,
+  brightness: 100,
+  hue: 36,
+  saturation: 61,
+  effect: "solid",
+};
+let manualLightPending = null;
+let manualLightTimer = null;
+let manualLightSending = false;
+
+function flushManualLightUpdate() {
+  if (manualLightSending || !manualLightPending) return;
+  manualLightSending = true;
+  const batch = manualLightPending;
+  manualLightPending = null;
+  manualLightTimer = null;
+  let payload;
+  let label;
+  if (batch.on === false) {
+    payload = { action: "turn_off", on: false };
+    label = "Yêu cầu tắt Đèn LED VBot";
+  } else {
+    payload = { action: "turn_on", on: true };
+    if (batch.colorChanged) {
+      payload.rgb_color = hsvToRgb(manualLightLocal.hue, manualLightLocal.saturation, 100);
+      payload.effect = "solid";
+      manualLightLocal.effect = "solid";
+    }
+    if (batch.brightnessChanged) {
+      payload.brightness = Math.max(1, Math.min(255, Math.round(manualLightLocal.brightness * 255 / 100)));
+    }
+    label = batch.colorChanged
+      ? `Yêu cầu đổi màu Đèn LED VBot RGB(${payload.rgb_color.join(",")})`
+      : batch.brightnessChanged
+        ? `Yêu cầu đổi độ sáng Đèn LED VBot ${manualLightLocal.brightness}%`
+        : "Yêu cầu bật Đèn LED VBot";
+  }
+  runControl(label, () => client.setManualLight(payload))
+    .catch(() => {})
+    .finally(() => {
+      manualLightSending = false;
+      if (manualLightPending && !manualLightTimer) {
+        manualLightTimer = setTimeout(() => flushManualLightUpdate(), SLIDER_DEBOUNCE_MS);
+      }
+    });
+}
+
+function queueManualLightUpdate(patch = {}, immediate = false) {
+  if (!manualLightPending) {
+    manualLightPending = { on: null, colorChanged: false, brightnessChanged: false };
+  }
+  if (typeof patch.on === "boolean") {
+    manualLightLocal.on = patch.on;
+    manualLightPending.on = patch.on;
+  }
+  if (patch.hue != null) {
+    manualLightLocal.hue = ((Math.round(Number(patch.hue) || 0) % 360) + 360) % 360;
+    manualLightLocal.on = true;
+    manualLightPending.on = true;
+    manualLightPending.colorChanged = true;
+  }
+  if (patch.saturation != null) {
+    manualLightLocal.saturation = Math.max(0, Math.min(100, Math.round(Number(patch.saturation) || 0)));
+    manualLightLocal.on = true;
+    manualLightPending.on = true;
+    manualLightPending.colorChanged = true;
+  }
+  if (patch.brightness != null) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(patch.brightness) || 0)));
+    manualLightLocal.brightness = pct;
+    if (pct === 0) {
+      manualLightLocal.on = false;
+      manualLightPending.on = false;
+      manualLightPending.brightnessChanged = false;
+    } else {
+      manualLightLocal.on = true;
+      manualLightPending.on = true;
+      manualLightPending.brightnessChanged = true;
+    }
+  }
+  if (manualLightTimer) {
+    clearTimeout(manualLightTimer);
+    manualLightTimer = null;
+  }
+  if (immediate && !manualLightSending) {
+    void flushManualLightUpdate();
+  } else {
+    manualLightTimer = setTimeout(() => void flushManualLightUpdate(), SLIDER_DEBOUNCE_MS);
+  }
+  return Promise.resolve();
+}
+
+ledLightControl.getCharacteristic(Characteristic.On)
+  .onGet(() => manualLightLocal.on)
+  .onSet(value => {
+    const nextOn = Boolean(value);
+    return queueManualLightUpdate({ on: nextOn }, !nextOn);
+  });
+ledLightControl.getCharacteristic(Characteristic.Brightness)
+  .onGet(() => manualLightLocal.brightness)
+  .onSet(value => queueManualLightUpdate({ brightness: value }));
+ledLightControl.getCharacteristic(Characteristic.Hue)
+  .onGet(() => manualLightLocal.hue)
+  .onSet(value => queueManualLightUpdate({ hue: value }));
+ledLightControl.getCharacteristic(Characteristic.Saturation)
+  .onGet(() => manualLightLocal.saturation)
+  .onSet(value => queueManualLightUpdate({ saturation: value }));
 micControl.getCharacteristic(Characteristic.On).onGet(() => latest.micOn).onSet(value =>
   dispatchControl(value ? "Yêu cầu bật Micro" : "Yêu cầu tắt Micro", () => client.setFeature("mic_on_off", value)));
 conversationControl.getCharacteristic(Characteristic.On).onGet(() => latest.conversationMode).onSet(value =>
@@ -805,6 +971,21 @@ client.on("state", state => {
     updateIfChanged(volumeControl, Characteristic.Brightness, displayedVolume);
   }
   updateIfChanged(wakeupControl, Characteristic.On, false);
+  if (!manualLightPending && !manualLightSending && !manualLightTimer) {
+    const rgb = Array.isArray(state.manualLightRgb) && state.manualLightRgb.length === 3
+      ? state.manualLightRgb
+      : [255, 180, 100];
+    const hsv = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+    manualLightLocal.on = Boolean(state.manualLightOn);
+    manualLightLocal.brightness = Math.max(0, Math.min(100, Number(state.manualLightBrightness ?? 100)));
+    manualLightLocal.hue = hsv.hue;
+    manualLightLocal.saturation = hsv.saturation;
+    manualLightLocal.effect = String(state.manualLightEffect || "solid");
+    updateIfChanged(ledLightControl, Characteristic.On, manualLightLocal.on);
+    updateIfChanged(ledLightControl, Characteristic.Brightness, manualLightLocal.brightness);
+    updateIfChanged(ledLightControl, Characteristic.Hue, manualLightLocal.hue);
+    updateIfChanged(ledLightControl, Characteristic.Saturation, manualLightLocal.saturation);
+  }
   updateIfChanged(micControl, Characteristic.On, state.micOn);
   updateIfChanged(conversationControl, Characteristic.On, state.conversationMode);
   updateIfChanged(
@@ -956,6 +1137,9 @@ function shutdown(signal) {
   momentaryResetTimers.clear();
   for (const entry of sliderWriteTimers.values()) clearTimeout(entry.timer);
   sliderWriteTimers.clear();
+  if (manualLightTimer) clearTimeout(manualLightTimer);
+  manualLightTimer = null;
+  manualLightPending = null;
   remoteStateLatch = null;
   bridge.unpublish();
   setTimeout(() => process.exit(0), 100).unref();

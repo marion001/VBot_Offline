@@ -62,40 +62,59 @@ def analyze_pcm(pcm_bytes: bytes):
     return duration, peak, rms
 
 
-def record_one_clip(device_index: int, use_arecord: bool, alsa_device: str, stop_event: threading.Event) -> bytes:
-    chunks = []
-    if not use_arecord:
-        try:
-            from pvrecorder import PvRecorder
+class MicSession:
+    """Mở PvRecorder đúng 1 lần duy nhất cho cả phiên thu để tránh lỗi mmap() trên Pi 32-bit."""
 
-            rec = PvRecorder(device_index=device_index, frame_length=FRAME_LENGTH)
-            rec.start()
+    def __init__(self, device_index: int, use_arecord: bool, alsa_device: str):
+        self.device_index = device_index
+        self.use_arecord = use_arecord
+        self.alsa_device = alsa_device
+        self._rec = None
+        if not self.use_arecord:
+            try:
+                from pvrecorder import PvRecorder
+
+                self._rec = PvRecorder(device_index=device_index, frame_length=FRAME_LENGTH)
+                print(f"[MIC] Dùng PvRecorder (mở 1 phiên duy nhất, device={device_index}: {self._rec.selected_device})")
+            except Exception as e:
+                print(f"  [!] PvRecorder không mở được ({e}) -> tự chuyển sang arecord ({alsa_device})")
+                self.use_arecord = True
+
+    def record_clip(self, stop_event: threading.Event) -> bytes:
+        chunks = []
+        if self._rec is not None and not self.use_arecord:
+            self._rec.start()
             try:
                 while not stop_event.is_set():
-                    pcm = rec.read()
+                    pcm = self._rec.read()
                     chunks.append(array.array("h", pcm).tobytes())
             finally:
-                rec.stop()
-                rec.delete()
+                self._rec.stop()
             return b"".join(chunks)
-        except Exception as e:
-            print(f"  [!] PvRecorder không mở được ({e}) -> tự chuyển sang arecord ({alsa_device})")
 
-    cmd = ["arecord", "-q", "-D", alsa_device, "-r", str(SAMPLE_RATE), "-c", "1", "-f", "S16_LE", "-t", "raw"]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
-    try:
-        while not stop_event.is_set():
-            data = proc.stdout.read(FRAME_LENGTH * SAMPLE_WIDTH)
-            if not data:
-                break
-            chunks.append(data)
-    finally:
-        proc.terminate()
+        cmd = ["arecord", "-q", "-D", self.alsa_device, "-r", str(SAMPLE_RATE), "-c", "1", "-f", "S16_LE", "-t", "raw"]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
         try:
-            proc.wait(timeout=2)
-        except Exception:
-            proc.kill()
-    return b"".join(chunks)
+            while not stop_event.is_set():
+                data = proc.stdout.read(FRAME_LENGTH * SAMPLE_WIDTH)
+                if not data:
+                    break
+                chunks.append(data)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except Exception:
+                proc.kill()
+        return b"".join(chunks)
+
+    def close(self):
+        if self._rec is not None:
+            try:
+                self._rec.delete()
+            except Exception:
+                pass
+            self._rec = None
 
 
 def main():
@@ -127,6 +146,7 @@ def main():
     print("   [q] + Enter : Thoát")
     print("============================================================")
 
+    mic = MicSession(args.device, args.arecord, args.alsa_device)
     try:
         while True:
             cmd = input(f"\n>> Nhấn [Enter] để THU file #{idx:03d} (hoặc p=nghe lại, r=xóa vừa thu, q=thoát): ").strip().lower()
@@ -155,7 +175,7 @@ def main():
 
             def _worker():
                 try:
-                    holder["pcm"] = record_one_clip(args.device, args.arecord, args.alsa_device, stop_event)
+                    holder["pcm"] = mic.record_clip(stop_event)
                 except Exception as exc:
                     holder["error"] = exc
 
@@ -191,6 +211,8 @@ def main():
             print(f"  [✓ ĐÃ LƯU] {out_path.name} | dài={dur:.2f}s | peak={peak}/32767 | rms={rms:.0f}{warn}")
     except KeyboardInterrupt:
         print("\nĐã dừng bằng Ctrl+C.")
+    finally:
+        mic.close()
 
     total_files = len(list(out_dir.glob(f"{args.prefix}_*.wav")))
     print(f"\nHoàn tất! Phiên này thu thêm {saved_count} file (tổng trong thư mục: {total_files} file WAV).")

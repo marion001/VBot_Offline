@@ -46,7 +46,8 @@ def _load_mww_rs(lib_dir=None):
                 lib = ctypes.CDLL(str(lib_path))
                 lib.vbot_mww_abi_version.argtypes = []
                 lib.vbot_mww_abi_version.restype = ctypes.c_int
-                if lib.vbot_mww_abi_version() in (1, 2):
+                abi = int(lib.vbot_mww_abi_version())
+                if abi >= 1:
                     lib.vbot_mww_create.argtypes = [ctypes.c_char_p]
                     lib.vbot_mww_create.restype = ctypes.c_void_p
                     lib.vbot_mww_add_model.argtypes = [
@@ -64,7 +65,7 @@ def _load_mww_rs(lib_dir=None):
                         ctypes.POINTER(ctypes.c_float),
                     ]
                     lib.vbot_mww_feed_batch.restype = ctypes.c_int
-                    if lib.vbot_mww_abi_version() >= 2:
+                    if abi >= 2:
                         lib.vbot_mww_set_frontend_lib.argtypes = [
                             ctypes.c_void_p,
                             ctypes.c_char_p,
@@ -77,6 +78,21 @@ def _load_mww_rs(lib_dir=None):
                             ctypes.POINTER(ctypes.c_float),
                         ]
                         lib.vbot_mww_process_pcm.restype = ctypes.c_int
+                    if abi >= 3:
+                        lib.vbot_mww_poll_idle_loop.argtypes = [
+                            ctypes.c_void_p,
+                            ctypes.c_void_p,
+                            ctypes.c_void_p,
+                            ctypes.c_void_p,
+                            ctypes.c_void_p,
+                            ctypes.c_int,
+                            ctypes.c_int,
+                            ctypes.c_int,
+                            ctypes.POINTER(ctypes.c_int),
+                            ctypes.POINTER(ctypes.c_float),
+                            ctypes.POINTER(ctypes.c_int),
+                        ]
+                        lib.vbot_mww_poll_idle_loop.restype = ctypes.c_int
                     lib.vbot_mww_reset.argtypes = [ctypes.c_void_p]
                     lib.vbot_mww_reset.restype = ctypes.c_int
                     lib.vbot_mww_destroy.argtypes = [ctypes.c_void_p]
@@ -360,6 +376,53 @@ class MicroWakeWordDetector:
             elif idx > 0:
                 del self._rs_audio_buf[:idx]
         return detected_idx
+
+    def poll_idle_rust(
+        self,
+        alsa_read_addr,
+        alsa_handle,
+        mic_proc_addr,
+        mic_proc_handle,
+        frame_samples=512,
+        max_frames=8,
+        reset_mic_fifo=0,
+        stop_flag=None,
+    ):
+        """Chạy gộp tối đa max_frames khung (ALSA mic -> MicProcessor -> MicroFrontend -> TFLite) trong Rust (0 GIL)."""
+        if not self._rs_native_fe or not self._rs_engine or not hasattr(self._rs_lib, "vbot_mww_poll_idle_loop"):
+            return -5, 0
+        with self._lock:
+            if self._closed or not self._rs_engine:
+                return -5, 0
+            now = time.monotonic()
+            if (now - self._last_trigger_mono) < self._cooldown_sec:
+                return -5, 0
+            out_prob = self._rs_out_prob
+            out_prob.value = 0.0
+            frames_read = ctypes.c_int(0)
+            stop_ptr = ctypes.byref(stop_flag) if stop_flag is not None else None
+            rc = int(self._rs_lib.vbot_mww_poll_idle_loop(
+                self._rs_engine,
+                alsa_read_addr,
+                alsa_handle,
+                mic_proc_addr or None,
+                mic_proc_handle or None,
+                int(frame_samples),
+                int(max_frames),
+                int(reset_mic_fifo),
+                stop_ptr,
+                ctypes.byref(out_prob),
+                ctypes.byref(frames_read),
+            ))
+            n_read = int(frames_read.value)
+            if rc >= 0:
+                self._last_trigger_mono = time.monotonic()
+                file_name, wake_label, _ = self._rs_models_meta[rc]
+                self.last_detected_name = file_name
+                self.last_detected_wake_word = wake_label
+                self.last_detected_probability = float(out_prob.value)
+                return rc, n_read
+            return rc, n_read
 
     def process_i16_ptr(self, pcm_ptr, num_samples):
         """Fast-path 0-copy: đẩy thẳng con trỏ int16* vào Rust (FrontendProcessSamples + TFLite C, 0 GIL)."""

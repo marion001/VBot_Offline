@@ -1,29 +1,33 @@
 {
-    "version": "1.5.3",
+    "version": "1.5.4",
     "projectName": "WebUI VBot Offline",
-    "description": "Bổ sung quản lý từ khóa offline microWakeWord v2 trong Config.php, nâng cấp trang học lệnh Internal IR (cảnh báo mã trùng, công tắc chống kích hoạt thao tác trùng khi đang học, ô Câu phản hồi dạng textarea nhiều dòng), tăng cường bảo mật & tối ưu Face.php (hiển thị tên chủ thiết bị, HMAC face_token riêng cho SSE, hỗ trợ Reverse Proxy/HTTPS, tự giải phóng SSE khi đóng tab) và chuẩn hóa cập nhật OTA.",
-    "releaseDate": "10/12/2026",
+    "description": "Bổ sung hướng dẫn chi tiết thu âm trên Pi (lưu sạch tại /tmp) và tự huấn luyện hotword microWakeWord v2 bằng Google Colab trong FAQ.php (kèm nút tải nhanh notebook .ipynb và nút chuyển nhanh từ Config.php), nâng cấp nút Scan Và Ghi Mới microWakeWord tự đọc ngưỡng mặc định từ tệp .json đi kèm, thêm tùy chỉnh 3 mốc thời gian nhớ thiết bị Home Assistant và sửa lỗi ẩn mã QR ghép đôi Apple HomeKit khi tệp SVG có chú thích Setup URI ở đầu tệp.",
+    "releaseDate": "11/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Thêm mục cấu hình microWakeWord v2 trong Config.php, Config.js và Hotword_pv_ppn.php: bật/tắt nhiều từ khóa .tflite song song, chỉnh Ngưỡng (Cutoff), Cửa sổ trượt (Sliding Window) và Ring Buffer kèm hướng dẫn ? trực quan; hỗ trợ chọn microWakeWord cho cả loa chính lẫn Server Socket Streaming."
-        },
-        {
-            "type": "feature",
-            "description": "Nâng cấp Internal_IR.php & Internal_IR_Ajax.php: hiển thị cảnh báo trùng mã lệnh kèm tên lệnh đã học, bổ sung công tắc mặc định tắt 'Kích hoạt Thao tác khi nhận mã trùng' trên modal học lệnh để tránh kích hoạt ngoài ý muốn khi học lại mã cũ, chuyển ô nhập 'Câu phản hồi' sang textarea hỗ trợ nhiều dòng."
+            "description": "Bổ sung mục hướng dẫn chi tiết 'Hướng Dẫn Tự Huấn Luyện (Train) Hotword microWakeWord v2 Bằng Google Colab' trong FAQ.php (#accordion_button_mww_train_hotword): hướng dẫn từng bước thu mẫu giọng thật (positive) và mẫu nhiễu nền (negative) lưu sạch trong /tmp/mww_train trên Raspberry Pi, quy trình chạy 9 bước trên Google Colab T4 miễn phí, nút tải trực tiếp tệp train_vietnamese_colab.ipynb ngay cạnh mỗi vị trí nhắc tới và cách nạp/tinh chỉnh ngưỡng Cutoff & Sliding Window trên VBot."
         },
         {
             "type": "improvement",
-            "description": "Cải tiến & tăng cường bảo mật Face.php: hiển thị tên chủ thiết bị (contact_info.full_name) gọn đẹp trên thanh tiêu đề, thay lộ master VBot-API-Key bằng HMAC face_token chỉ đọc riêng cho SSE khi chưa đăng nhập, tự đi qua Reverse Proxy (/vbot_api_external/) tương thích HTTPS/Cloudflare Tunnel/Tailscale Funnel, tự đóng SSE & WakeLock khi rời trang kèm backoff kết nối lại và dừng hoạt họa khi ẩn tab."
+            "description": "Thêm nút 'Hướng Dẫn Train Hotword' ngay trong phần cấu hình microWakeWord v2 của Config.php, tự động mở và bung đúng mục hướng dẫn tương ứng trong FAQ.php."
+        },
+        {
+            "type": "improvement",
+            "description": "Nâng cấp nút 'Scan Và Ghi Mới' microWakeWord (Hotword_pv_ppn.php): khi quét thư mục resource/microwakeword/models/ hoặc tải lên tệp .tflite, hệ thống tự đọc tệp .json đi kèm (nếu có) để điền mặc định probability_cutoff, sliding_window_size và tên wake_word chuẩn mà vẫn giữ nguyên trạng thái bật/tắt hiện có của người dùng."
         },
         {
             "type": "fix",
-            "description": "Tăng cường an toàn thao tác tệp .tflite (kiểm tra magic header TFL3, ghi nguyên tử, tải xuống/xóa an toàn, chống XSS), bọc kiểm tra an toàn khóa scan_on_boot trong Config.php khi nâng cấp từ bản cũ và chuẩn hóa khớp thư mục con keep_file_directory trong Configuration.php."
+            "description": "Khắc phục lỗi Config.php báo 'Chưa có mã QR' ghép đôi Apple HomeKit dù tệp HomeKit_Pairing_QR.svg đã được tạo thành công (tự loại bỏ chú thích XML <!-- X-HM://... --> ở đầu tệp SVG trước khi kiểm tra và mã hóa base64)."
+        },
+        {
+            "type": "improvement",
+            "description": "Thêm khung 'Mốc thời gian nhớ thiết bị' (kèm hướng dẫn giải thích chi tiết trong dấu ?) tại mục Cấu Hình Kết Nối Tới Home Assistant (HASS) của Config.php để chỉnh trực tiếp 3 mốc thời gian nhớ thiết bị / hỏi làm rõ / ngữ cảnh AI (tự dùng mặc định 120s/30s/60s nếu Config.json cũ chưa có khóa)."
         }
     ],
     "author": "Vũ Tuyển",
     "code_by": "Vũ Tuyển",
     "designed_by": "BootstrapMade",
     "status": "stable",
-    "previousVersion": "1.4.9"
+    "previousVersion": "1.5.3"
 }

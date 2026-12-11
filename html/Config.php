@@ -742,6 +742,17 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['home_assistant']['realtime_state_ws_url_mode'] = in_array($hassWsUrlMode, ['auto', 'internal', 'external'], true) ? $hassWsUrlMode : 'auto';
   $Config['home_assistant']['custom_commands']['active'] = isset($_POST['hass_custom_commands_active']) ? true : false;
   $Config['home_assistant']['custom_commands']['minimum_threshold'] = floatval($_POST['hass_custom_commands_threshold']);
+  $hassMemDefaults = is_array($Config['home_assistant']['device_memory_timeouts'] ?? null)
+    ? $Config['home_assistant']['device_memory_timeouts']
+    : [];
+  $rawHassCtrlSec = $_POST['hass_memory_control_context_sec'] ?? ($hassMemDefaults['control_context_sec'] ?? 120);
+  $rawHassClarSec = $_POST['hass_memory_clarification_choice_sec'] ?? ($hassMemDefaults['clarification_choice_sec'] ?? 30);
+  $rawHassAiSec = $_POST['hass_memory_ai_context_sec'] ?? ($hassMemDefaults['ai_context_sec'] ?? 60);
+  $Config['home_assistant']['device_memory_timeouts'] = [
+    'control_context_sec' => is_numeric($rawHassCtrlSec) ? max(0, min(3600, intval($rawHassCtrlSec))) : 120,
+    'clarification_choice_sec' => is_numeric($rawHassClarSec) ? max(5, min(300, intval($rawHassClarSec))) : 30,
+    'ai_context_sec' => is_numeric($rawHassAiSec) ? max(0, min(3600, intval($rawHassAiSec))) : 60,
+  ];
 
   # Cập nhật cấu hình điều khiển Tuya Local
   $Config['local_tuya'] = is_array($Config['local_tuya'] ?? null) ? $Config['local_tuya'] : [];
@@ -3499,7 +3510,8 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                         </div>
                         <center>
                           <button type="button" class="btn btn-primary rounded-pill" onclick="loadConfigHotword('microwakeword')" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="Hiển thị danh sách model microWakeWord">Danh Sách Model microWakeWord</button>
-                          <button type="button" class="btn btn-warning rounded-pill" onclick="reload_hotword_config('microwakeword')" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="Quét các file .tflite trong resource/microwakeword/models để cập nhật Config.json">Scan Và Ghi Mới</button>
+                          <button type="button" class="btn btn-warning rounded-pill" onclick="reload_hotword_config('microwakeword')" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="Quét các file .tflite (tự đọc thông số mặc định từ tệp .json tương ứng nếu có) trong resource/microwakeword/models để cập nhật Config.json">Scan Và Ghi Mới</button>
+                          <a href="FAQ.php#accordion_button_mww_train_hotword" target="_blank" rel="noopener noreferrer" class="btn btn-success rounded-pill" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="Xem hướng dẫn thu âm trên Pi và tự huấn luyện (Train) từ đánh thức microWakeWord v2 bằng Google Colab"><i class="bi bi-book"></i> Hướng Dẫn Train Hotword</a>
                         </center>
                         <br />
                         <table class="table table-bordered border-primary">
@@ -4300,8 +4312,9 @@ echo htmlspecialchars($textareaContent_tts_viettel);
               $homekitConfig = isset($Config['homekit']) && is_array($Config['homekit']) ? $Config['homekit'] : [];
               $homekitQrPath = '/home/pi/VBot_Node/HomeKit/HomeKit_Pairing_QR.svg';
               $homekitQrSvg = @file_get_contents($homekitQrPath);
-              $homekitQrDataUri = (is_string($homekitQrSvg) && strpos(ltrim($homekitQrSvg), '<svg') === 0)
-                ? 'data:image/svg+xml;base64,' . base64_encode($homekitQrSvg) : '';
+              $homekitQrSvgClean = is_string($homekitQrSvg) ? preg_replace('/^\s*(?:<!--[\s\S]*?-->\s*)*/', '', $homekitQrSvg) : '';
+              $homekitQrDataUri = (is_string($homekitQrSvgClean) && strpos($homekitQrSvgClean, '<svg') === 0)
+                ? 'data:image/svg+xml;base64,' . base64_encode($homekitQrSvgClean) : '';
               $homekitPairingDigits = preg_replace('/[^0-9]/', '', (string)($homekitConfig['pincode'] ?? '031-45-154'));
             ?>
             <div class="card accordion" id="accordion_button_setting_homekit">
@@ -4567,6 +4580,47 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                    <p class="small text-danger">Danh sách chặn ưu tiên hơn danh sách cho phép và hoạt động độc lập khi được bật. Bật nhưng để trống: không chặn thêm thực thể nào. Áp dụng cả tìm theo tên/alias/entity_id, Area và lệnh tùy chỉnh. Khi bật danh sách chặn, lệnh tùy chỉnh phải chỉ rõ entity_id, không dùng đích Area/device/floor/label hoặc không rõ đích. Lưu và khởi động lại VBot để áp dụng.</p>
                     </div></div>
                    </div>
+                   </div>
+                   </div>
+                   <div class="rounded mb-3">
+                   <div class="alert alert-info mb-0" role="alert">
+                     <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Mốc thời gian nhớ thiết bị</h6>
+                     <p class="small mb-3">Điều chỉnh thời gian (tính bằng giây) VBot ghi nhớ thiết bị Home Assistant vừa điều khiển để hiểu câu nói tắt trong phiên hội thoại.</p>
+                     <?php
+                       $hassMemCfg = is_array($Config['home_assistant']['device_memory_timeouts'] ?? null)
+                         ? $Config['home_assistant']['device_memory_timeouts']
+                         : [];
+                       $hassMemControlSec = isset($hassMemCfg['control_context_sec']) && is_numeric($hassMemCfg['control_context_sec'])
+                         ? intval($hassMemCfg['control_context_sec']) : 120;
+                       $hassMemClarifySec = isset($hassMemCfg['clarification_choice_sec']) && is_numeric($hassMemCfg['clarification_choice_sec'])
+                         ? intval($hassMemCfg['clarification_choice_sec']) : 30;
+                       $hassMemAiSec = isset($hassMemCfg['ai_context_sec']) && is_numeric($hassMemCfg['ai_context_sec'])
+                         ? intval($hassMemCfg['ai_context_sec']) : 60;
+                       echo input_field(
+                         'hass_memory_control_context_sec',
+                         'Nhớ thiết bị vừa điều khiển (giây)',
+                         $hassMemControlSec,
+                         'required', 'number', '1', '0', '3600',
+                         'Khoảng thời gian (tính bằng giây) tầng điều khiển Home Assistant ghi nhớ thiết bị bạn vừa thao tác thành công (đèn, công tắc, quạt, điều hòa, rèm...).<br><br><b>Tác dụng thực tế:</b> Trong thời gian này, bạn có thể ra lệnh ngắn gọn mà không cần đọc lại tên thiết bị. Ví dụ: vừa nói "Bật điều hòa phòng ngủ" xong, chỉ cần nói tiếp "giảm xuống 25 độ", "đang bật hay tắt" hoặc "tắt đi" là loa tự hiểu áp dụng cho điều hòa phòng ngủ. Mỗi lần thao tác thành công, đồng hồ sẽ tự đếm lại từ đầu.<br><br><b>Phạm vi &amp; Khuyến nghị:</b> Từ 0 đến 3600 giây (mặc định <b>120 giây = 2 phút</b>). Đặt <b>0</b> nếu muốn tắt tính năng nhớ để luôn yêu cầu đọc đủ tên thiết bị. Lưu ý: nếu đặt quá lâu, câu lệnh ngắn nói về sau có thể vô tình tác động nhầm vào thiết bị cũ.',
+                         'border-success', '', '', '', '', ''
+                       );
+                       echo input_field(
+                         'hass_memory_clarification_choice_sec',
+                         'Chờ chọn thiết bị khi hỏi làm rõ (giây)',
+                         $hassMemClarifySec,
+                         'required', 'number', '1', '5', '300',
+                         'Khoảng thời gian (tính bằng giây) hệ thống giữ danh sách gợi ý để chờ bạn chọn khi câu lệnh khớp với nhiều thiết bị có tên giống nhau.<br><br><b>Tác dụng thực tế:</b> Ví dụ khi bạn nói "Bật đèn phòng khách" nhưng nhà có 3 đèn ("Đèn phòng khách 1", "Đèn phòng khách 2", "Đèn phòng khách 3"), loa sẽ đọc danh sách và hỏi bạn chọn cái nào. Đồng hồ chỉ bắt đầu đếm <b>sau khi loa đọc xong câu hỏi</b>, nên câu hỏi dài không làm hụt thời gian chờ. Trong khoảng này, bạn chỉ cần trả lời "số 1", "cái thứ hai" hoặc "tất cả". Quá thời gian này, phiên chọn tự hủy để trở lại bình thường.<br><br><b>Phạm vi &amp; Khuyến nghị:</b> Từ 5 đến 300 giây (mặc định <b>30 giây</b> — đủ thoải mái để suy nghĩ và trả lời, không bị kẹt phiên chờ quá lâu).',
+                         'border-success', '', '', '', '', ''
+                       );
+                       echo input_field(
+                         'hass_memory_ai_context_sec',
+                         'Nhớ ngữ cảnh thiết bị ở chế độ AI (giây)',
+                         $hassMemAiSec,
+                         'required', 'number', '1', '0', '3600',
+                         'Khoảng thời gian (tính bằng giây) tầng AI (Groq / Google Gemini / OpenAI-Compatible) lưu giữ ngữ cảnh thiết bị vừa gọi công cụ và tối đa 2 lượt hội thoại ngắn hạn gần nhất.<br><br><b>Tác dụng thực tế:</b> Khi chạy Chế độ AI (hoặc gọi trợ lý AI trong chế độ từ khóa), AI sẽ biết thiết bị nào vừa được điều khiển để hiểu câu nói nối tiếp tự nhiên (ví dụ: "Bật đèn ngủ" &rarr; "Tắt đi giúp tôi", hoặc khi AI hỏi lại để làm rõ và bạn trả lời bổ sung). Hết thời gian này, ngữ cảnh ngắn hạn của AI tự xóa sạch để không bị nhiễu sang chủ đề mới và tiết kiệm token gửi lên AI.<br><br><b>Phạm vi &amp; Khuyến nghị:</b> Từ 0 đến 3600 giây (mặc định <b>60 giây = 1 phút</b>; muốn AI nhớ lâu tương đương tầng HASS có thể tăng lên <b>120 giây</b>; đặt <b>0</b> để tắt hoàn toàn nhớ ngữ cảnh ngắn hạn của AI).',
+                         'border-success', '', '', '', '', ''
+                       );
+                     ?>
                    </div>
                    </div>
                  </div>

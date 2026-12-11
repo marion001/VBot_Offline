@@ -395,6 +395,11 @@
             "active": false,
             "minimum_threshold": 0.9,
             "custom_command_file": "resource/hass/Home_Assistant_Custom.json"
+        },
+        "device_memory_timeouts": {
+            "control_context_sec": 120,
+            "clarification_choice_sec": 30,
+            "ai_context_sec": 60
         }
     },
     "local_tuya": {

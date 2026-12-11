@@ -46,6 +46,19 @@ function normalizeState(payload = {}) {
     devAssistant: Boolean(payload.dev_custom_assistant),
     processing: Boolean(payload.vbot_processing || payload.tts_active || payload.wake_me_up),
     ledBrightness: Math.max(0, Math.min(100, Math.round((Number(payload.led_brightness) || 0) * 100 / 255))),
+    manualLightSupported: Boolean(payload.manual_light && payload.manual_light.supported === true),
+    manualLightOn: Boolean(payload.manual_light && payload.manual_light.on === true),
+    manualLightRgb: Array.isArray(payload.manual_light?.rgb_color) && payload.manual_light.rgb_color.length === 3
+      ? payload.manual_light.rgb_color.map(c => Math.max(0, Math.min(255, Math.round(Number(c) || 0))))
+      : [255, 180, 100],
+    manualLightBrightness: Math.max(
+      0,
+      Math.min(
+        100,
+        Math.round(((payload.manual_light?.brightness == null ? 255 : Number(payload.manual_light.brightness)) || 0) * 100 / 255),
+      ),
+    ),
+    manualLightEffect: String(payload.manual_light?.effect || "solid"),
     musicLocal: Boolean(media.music_local_active),
     podcast: Boolean(media.podcast_active),
     radioSource: Boolean(media.radio_active),
@@ -369,6 +382,21 @@ class VBotClient extends EventEmitter {
 
   setLedBrightness(value) {
     return this.command(2, "led", { action: "brightness", value: clampVolume(value) });
+  }
+
+  setManualLight(fields = {}) {
+    const action = fields.action === "turn_on" || fields.action === "turn_off" ? fields.action : "control";
+    const payload = { action };
+    if (fields.action && action === "control") payload.light_action = fields.action;
+    if (typeof fields.on === "boolean") payload.on = fields.on;
+    if (Array.isArray(fields.rgb_color) && fields.rgb_color.length === 3) {
+      payload.rgb_color = fields.rgb_color.map(c => Math.max(0, Math.min(255, Math.round(Number(c) || 0))));
+    }
+    if (fields.brightness != null) {
+      payload.brightness = Math.max(0, Math.min(255, Math.round(Number(fields.brightness))));
+    }
+    if (fields.effect) payload.effect = String(fields.effect);
+    return this.command(2, "led", payload);
   }
 
   wakeUp(source = null, remoteKey = null) {

@@ -28,6 +28,7 @@ if (isset($_GET['audio_native_download'])) {
     'checksum' => [$audioNativeRoot . '/resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip.sha256', 'text/plain; charset=utf-8'],
     'manual' => [$audioNativeRoot . '/resource/tools/README_INSTALL_WEBRTC21_PJSIP_MANUAL.md', 'text/plain; charset=utf-8'],
     'prebuilt' => [$audioNativeRoot . '/resource/tools/README_INSTALL_WEBRTC21_PJSIP_PREBUILT.md', 'text/plain; charset=utf-8'],
+    'mww_colab_ipynb' => [$audioNativeRoot . '/resource/microwakeword/train_vietnamese_colab.ipynb', 'application/x-ipynb+json; charset=utf-8'],
   ];
   $audioNativeKey = $_GET['audio_native_download'];
   if (!is_string($audioNativeKey) || !isset($audioNativeFiles[$audioNativeKey])) {
@@ -2987,6 +2988,184 @@ systemctl --user restart VBot_Offline.service</code></pre>
                   <div class="alert alert-danger mb-0">
                     Không chạy lệnh xóa hoặc đổi tên <code>persist</code> trên loa đang ghép đôi bình
                     thường, nếu không loa đó cũng sẽ bị mất pairing và phải thêm lại vào Apple Home.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card accordion mt-3" id="accordion_button_mww_train_hotword">
+              <div class="card-body">
+                <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_button_mww_train_hotword" aria-expanded="false" aria-controls="collapse_button_mww_train_hotword">
+                  <i class="bi bi-mic-fill"></i> Hướng Dẫn Tự Huấn Luyện (Train) Hotword microWakeWord v2 Bằng Google Colab
+                </h5>
+                <div id="collapse_button_mww_train_hotword" class="accordion-collapse collapse" data-bs-parent="#accordion_button_mww_train_hotword">
+                  <div class="alert alert-info">
+                    <b>microWakeWord v2</b> hoạt động <b>100% Offline</b>, cực nhẹ cho cả Raspberry Pi Zero, không cần AccessKey và cho phép bạn tự tạo bất kỳ từ đánh thức tiếng Việt nào theo ý thích (ví dụ: <i>"Hey VBot"</i> / <i>"Hây Vê Bót"</i>, <i>"Em ơi"</i>, <i>"Vê Bót ơi"</i>, <i>"Chào bạn"</i>, <i>"Ê cu"</i>...).<br />
+                    Toàn bộ quá trình gồm <b>3 phần</b> (mất khoảng <b>25 – 30 phút</b>, dùng <b>Google Colab T4 GPU miễn phí</b>):
+                    <ol class="mb-0 mt-1">
+                      <li>Thu mẫu giọng thật &amp; mẫu nhiễu nền trực tiếp trên micro của Raspberry Pi (lưu gọn trong <code>/tmp/</code> cho sạch thẻ nhớ).</li>
+                      <li>Tải dữ liệu lên <b>Google Colab</b> và chạy file notebook có sẵn của VBot (<code>train_vietnamese_colab.ipynb</code>) <a href="FAQ.php?audio_native_download=mww_colab_ipynb" class="btn btn-sm btn-success rounded-pill ms-1 py-0 px-2" download="train_vietnamese_colab.ipynb"><i class="bi bi-download"></i> Tải xuống</a>.</li>
+                      <li>Nạp file <code>.tflite</code> vào WebUI VBot và tinh chỉnh ngưỡng nhạy.</li>
+                    </ol>
+                  </div>
+
+                  <hr />
+                  <h6><strong>Phần 1: Thu mẫu giọng thật &amp; nhiễu nền trực tiếp trên Raspberry Pi (lưu sạch tại <code>/tmp</code>)</strong></h6>
+                  <p>
+                    Thu âm trực tiếp bằng chính micro gắn trên loa VBot giúp model khớp đặc tuyến micro và tiếng ồn thực tế trong phòng bạn,
+                    cho độ nhạy cao (<code>96% – 100%</code>) và gần như <b>0% báo nhầm</b>. Toàn bộ file thu được lưu trong <code>/tmp/mww_train</code>
+                    (nằm trên vùng tạm nên <b>không làm rác thẻ nhớ</b> và tự sạch khi khởi động lại Pi).
+                  </p>
+
+                  <p><strong>Bước 1.1: SSH vào Raspberry Pi và tạm dừng VBot để nhả micro</strong></p>
+                  <pre class="bg-dark text-light p-3 rounded"><code>systemctl --user stop VBot_Offline.service
+cd /home/pi/VBot_Offline/resource/microwakeword</code></pre>
+                  <div class="alert alert-secondary py-2">
+                    <small>Nếu bạn đang chạy VBot thủ công trong terminal bằng <code>python3 Start.py</code>, hãy nhấn <code>Ctrl + C</code> để dừng trước khi thu âm.</small>
+                  </div>
+
+                  <p><strong>Bước 1.2: Thu 30 – 50 mẫu lệnh giọng thật (Positive) vào <code>/tmp/mww_train/positive</code></strong></p>
+                  <p class="mb-2">Thay <code>hey_vbot</code> bằng tên từ khóa không dấu của bạn (ví dụ: <code>hey_vbot</code>, <code>em_oi</code>, <code>chao_ban</code>, <code>vbot_oi</code>, <code>e_cu</code>):</p>
+                  <pre class="bg-dark text-light p-3 rounded"><code>python3 record_samples.py --prefix hey_vbot --out /tmp/mww_train/positive</code></pre>
+                  <ul>
+                    <li>Nhấn <b><code>Enter</code> lần 1</b>: Bắt đầu thu &rarr; đọc rõ từ đánh thức &rarr; nhấn <b><code>Enter</code> lần 2</b> để dừng và lưu file WAV (chuẩn <code>16kHz, 16-bit, Mono</code>).</li>
+                    <li>Gõ <b><code>p</code> + <code>Enter</code></b>: Nghe lại file vừa thu qua loa.</li>
+                    <li>Gõ <b><code>r</code> + <code>Enter</code></b>: Xóa file vừa thu để thu lại (nếu đọc nhầm hoặc bị rè).</li>
+                    <li>Gõ <b><code>q</code> + <code>Enter</code></b>: Thoát khi đã thu đủ số mẫu.</li>
+                  </ul>
+                  <div class="alert alert-success py-2">
+                    <b>Mẹo thu để model siêu nhạy ở mọi khoảng cách:</b>
+                    <ul class="mb-0 mt-1">
+                      <li>Đa dạng khoảng cách: gần loa <code>0.5 m</code>, vừa <code>1.5 m</code>, xa <code>3 m</code>.</li>
+                      <li>Đa dạng sắc thái: nói nhanh / vừa / chậm, giọng nhỏ nhẹ / bình thường / hơi to; nếu có thể nên nhờ thêm 1–2 người nhà (nam/nữ) đọc thêm vài mẫu.</li>
+                      <li>Quan sát chỉ số <code>peak</code> hiện trên màn hình: đẹp nhất từ <code>2.000 – 28.000</code> (nếu <code>&lt; 400</code> là mic hơi nhỏ; <code>&gt;= 32.700</code> là quá sát gây rè).</li>
+                      <li>Nếu gặp lỗi không mở được <code>PvRecorder</code> trên một số mạch âm thanh, thêm cờ: <code>python3 record_samples.py --prefix hey_vbot --out /tmp/mww_train/positive --arecord --alsa-device default</code>.</li>
+                    </ul>
+                  </div>
+
+                  <p><strong>Bước 1.3: Thu 40 – 60 mẫu nhiễu nền &amp; hội thoại phòng thật (Negative) vào <code>/tmp/mww_train/negative</code></strong></p>
+                  <p class="mb-2">
+                    Mẫu nhiễu nền giúp model học cách <b>bỏ qua tiếng quạt, TV, nhạc và lời nói bình thường</b> để không tự đánh thức nhầm.
+                    Bạn <b>chỉ cần thu 1 lần duy nhất</b> và có thể tái sử dụng cho mọi từ đánh thức khác về sau:
+                  </p>
+                  <pre class="bg-dark text-light p-3 rounded"><code>python3 auto_record_negatives.py --count 40 --duration 3 --prefix neg_room --out /tmp/mww_train/negative</code></pre>
+                  <p class="mb-2">Script sẽ tự động ghi liên tiếp <b>40 file &times; 3 giây</b> (~2 phút). Trong lúc máy đang tự thu, hãy chia làm 3 giai đoạn (<b>TUYỆT ĐỐI KHÔNG đọc từ đánh thức!</b>):</p>
+                  <ul>
+                    <li><b>1/3 đầu (~13 file đầu):</b> Để phòng yên tĩnh hoặc bật quạt / điều hòa bình thường.</li>
+                    <li><b>1/3 giữa (~13 file giữa):</b> Mở TV, YouTube hoặc nhạc có lời tiếng Việt ở mức âm lượng sinh hoạt hằng ngày.</li>
+                    <li><b>1/3 cuối (~14 file cuối):</b> Nói chuyện tự nhiên các câu &amp; từ phát âm gần giống từ đánh thức (ví dụ khi train <i>"Hây Vê Bót"</i> thì đọc <i>"hây bạn"</i>, <i>"về bến"</i>, <i>"bót quá"</i>, <i>"rô bốt"</i>, <i>"về nhà"</i>...).</li>
+                  </ul>
+                  <div class="alert alert-secondary py-2">
+                    <small>Nếu cần dùng ALSA trực tiếp thay cho PvRecorder, thêm cờ: <code>--arecord --alsa-device default</code>.</small>
+                  </div>
+
+                  <p><strong>Bước 1.4: Kiểm tra số lượng file, bật lại VBot và lấy dữ liệu về máy tính</strong></p>
+                  <pre class="bg-dark text-light p-3 rounded"><code># Kiểm tra số file WAV đã thu trong /tmp
+ls -1 /tmp/mww_train/positive/*.wav | wc -l
+ls -1 /tmp/mww_train/negative/*.wav | wc -l
+
+# Bật lại VBot hoạt động bình thường
+systemctl --user start VBot_Offline.service</code></pre>
+                  <p class="mb-2">Dùng <b>WinSCP</b>, <b>FileZilla</b> hoặc lệnh <code>scp</code> để tải <b>3 mục</b> sau từ Pi về máy tính:</p>
+                  <ol>
+                    <li>Thư mục mẫu lệnh giọng thật: <code>/tmp/mww_train/positive/</code></li>
+                    <li>Thư mục mẫu nhiễu nền phòng thật: <code>/tmp/mww_train/negative/</code></li>
+                    <li>File notebook Google Colab có sẵn của VBot: <code>/home/pi/VBot_Offline/resource/microwakeword/train_vietnamese_colab.ipynb</code> <a href="FAQ.php?audio_native_download=mww_colab_ipynb" class="btn btn-sm btn-success rounded-pill ms-1 py-0 px-2" download="train_vietnamese_colab.ipynb"><i class="bi bi-download"></i> Tải xuống</a></li>
+                  </ol>
+                  <p class="mb-2">Sau khi đã copy xong về máy tính, bạn có thể xóa ngay thư mục tạm cho gọn (hoặc để Pi tự xóa khi khởi động lại):</p>
+                  <pre class="bg-dark text-light p-3 rounded"><code>rm -rf /tmp/mww_train</code></pre>
+
+                  <hr />
+                  <h6><strong>Phần 2: Huấn luyện model trên Google Colab (T4 GPU miễn phí)</strong></h6>
+                  <ol>
+                    <li class="mb-2">
+                      <b>Mở Google Colab &amp; chọn GPU T4:</b><br />
+                      Truy cập <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">colab.research.google.com</a> &rarr; chọn <b>File &rarr; Upload notebook</b> &rarr; chọn file <code>train_vietnamese_colab.ipynb</code> <a href="FAQ.php?audio_native_download=mww_colab_ipynb" class="btn btn-sm btn-success rounded-pill ms-1 py-0 px-2" download="train_vietnamese_colab.ipynb"><i class="bi bi-download"></i> Tải xuống</a> vừa tải về máy.<br />
+                      Sau đó vào menu <b>Runtime &rarr; Change runtime type &rarr; Hardware accelerator: <code>T4 GPU</code></b> &rarr; bấm <b>Save</b>.
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 1 trên Colab (Cài đặt thư viện &amp; kiểm tra GPU):</b><br />
+                      Bấm nút chạy (&#9654;) ô <b>Bước 1</b> để tự động cài thư viện và kiểm tra GPU T4. Khi chạy xong, <b>bắt buộc</b> chọn menu <b>Runtime &rarr; Restart session</b> (chỉ cần làm 1 lần đầu).
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 2 trên Colab (Cấu hình từ đánh thức tiếng Việt):</b><br />
+                      Chỉnh 4 mục chính ngay đầu ô Bước 2 rồi bấm chạy:
+                      <ul>
+                        <li><code>MODEL_ID</code>: tên file không dấu, viết thường, nối bằng gạch dưới (vd <code>"hey_vbot"</code>, <code>"em_oi"</code>, <code>"chao_ban"</code>).</li>
+                        <li><code>WAKE_WORD_NAME</code>: tên hiển thị (vd <code>"Hey VBot"</code>).</li>
+                        <li><code>POSITIVE_PHRASES</code>: 5–6 biến thể phiên âm tiếng Việt / dấu câu để TTS đọc đúng âm (vd <code>["Hây Vê Bót", "hây vê bót", "Hây Vê Bót!", "Hây vi bót", "Hây vê bốt"]</code>).</li>
+                        <li><code>HARD_NEGATIVE_PHRASES</code>: 30–50 câu tiếng Việt phát âm gần giống, câu TV hay nói, và <b>tên các từ đánh thức khác</b> để chống nhận nhầm chéo.</li>
+                      </ul>
+                      <div class="alert alert-danger py-2 mt-1 mb-1">
+                        <b>QUAN TRỌNG (tránh xung đột nhãn):</b> Tuyệt đối <b>KHÔNG</b> đưa câu chứa nguyên vẹn từ đánh thức vào <code>HARD_NEGATIVE_PHRASES</code>
+                        (ví dụ: khi train <code>"Hây Vê Bót"</code> thì không được viết <code>"Hây Vê Bót ơi"</code> hay <code>"Hây Vê Bót bật đèn"</code> trong danh sách này).
+                      </div>
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 3 trên Colab (Sinh mẫu TTS tiếng Việt 4 nguồn):</b><br />
+                      Chạy để Colab tự động tạo hàng trăm biến thể giọng Bắc / Trung / Nam từ <code>Edge-TTS</code>, <code>gTTS</code>, <code>TTS Mặc Định Free</code> và <code>Google Cloud TTS</code>.
+                      Khi có hộp thoại chọn file, bạn có thể chọn file <code>tts_token_google_cloud.json</code> (lấy từ thư mục VBot) để tăng thêm 10 giọng Google Cloud chất lượng cao (miễn phí trong Free Tier), hoặc bấm hủy/bỏ qua nếu chỉ cần 3 nguồn TTS miễn phí còn lại.
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 4 trên Colab (Tải lên mẫu giọng thật):</b><br />
+                      Chạy ô Bước 4 &rarr; bấm <b>Choose Files</b> &rarr; chọn toàn bộ <code>30 – 50</code> file <code>.wav</code> trong thư mục <code>positive</code> bạn đã thu trên Pi (Colab tự động nhân bản <code>&times;3</code>).
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 5 &amp; Bước 5b trên Colab (Hard Negative &amp; nhiễu nền phòng thật):</b><br />
+                      Chạy <b>Bước 5</b> để sinh mẫu câu gần âm tiếng Việt. Sau đó chạy <b>Bước 5b</b> &rarr; bấm <b>Choose Files</b> &rarr; chọn toàn bộ <code>40</code> file <code>.wav</code> trong thư mục <code>negative</code> đã thu từ Pi.
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 6 &amp; Bước 7 trên Colab (Tải dữ liệu nền quốc tế &amp; tạo Spectrogram):</b><br />
+                      Chạy lần lượt <b>Bước 6</b> (tải tiếng vang phòng MIT RIR, nhiễu AudioSet/FMA và tập Negative chuẩn, mất ~3–5 phút) rồi chạy <b>Bước 7</b> (trộn nhiễu + trích xuất đặc trưng Spectrogram <code>10ms</code>).
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 8 trên Colab (Huấn luyện MixedNet streaming):</b><br />
+                      Chạy ô Bước 8. Colab tự train <b>15.000 bước chia 2 chặng</b> (<code>12.000</code> bước <code>lr = 0.001</code> + <code>3.000</code> bước cuối hạ <code>lr = 0.0002</code> để tinh chỉnh mịn trọng số), mất khoảng <b>15 – 22 phút</b> trên GPU T4.
+                    </li>
+                    <li class="mb-2">
+                      <b>Bước 9 trên Colab (Xuất 2 bản model &amp; chấm điểm tự động):</b><br />
+                      Chạy ô Bước 9. Colab tự xuất ra <b>3 file</b> và tự động tải về máy tính của bạn:
+                      <ul>
+                        <li><code>{MODEL_ID}_best.tflite</code> (bản điểm AUC cao nhất)</li>
+                        <li><code>{MODEL_ID}_last.tflite</code> (bản cuối sau khi hạ learning rate — thường rất sạch, ít báo nhầm)</li>
+                        <li><code>{MODEL_ID}.json</code> (file cấu hình dùng kèm nếu nạp cho ESPHome/VBot)</li>
+                      </ul>
+                      Hãy xem bảng <b>chấm điểm trực tiếp trên giọng thật + nhiễu phòng thật</b> ngay cuối Bước 9 để biết Colab gợi ý chọn bản <code>_best</code> hay <code>_last</code>.
+                    </li>
+                  </ol>
+                  <div class="alert alert-warning py-2">
+                    <b>Mẹo tiết kiệm hạn mức GPU T4 miễn phí trên Colab:</b>
+                    <ul class="mb-0 mt-1">
+                      <li>Nếu muốn train tiếp từ khóa thứ 2 ngay trên cùng tab Colab: quay lên <b>Bước 2</b> đổi <code>MODEL_ID</code> &rarr; chạy <code>Bước 2 &rarr; 3 &rarr; 4 &rarr; 5 &rarr; 5b</code> &rarr; <b>bỏ qua Bước 6</b> (vì dữ liệu nền vẫn còn sẵn) &rarr; chạy <code>7 &rarr; 8 &rarr; 9</code> (chỉ mất ~15 phút/từ).</li>
+                      <li>Tải model xong nhớ vào <b>Runtime &rarr; Disconnect and delete runtime</b> để Google không trừ tiếp thời gian GPU nhàn rỗi.</li>
+                    </ul>
+                  </div>
+
+                  <hr />
+                  <h6><strong>Phần 3: Nạp model đã train vào VBot và tinh chỉnh ngưỡng chuẩn</strong></h6>
+                  <ol class="mb-2">
+                    <li class="mb-1">
+                      Chọn bản thắng cuộc từ Bước 9 (<code>{MODEL_ID}_best.tflite</code> hoặc <code>{MODEL_ID}_last.tflite</code>) rồi <b>đổi tên gọn lại thành <code>{MODEL_ID}.tflite</code></b> (viết thường, không dấu, không khoảng trắng — ví dụ: <code>hey_vbot.tflite</code>).
+                    </li>
+                    <li class="mb-1">
+                      Mở <b>WebUI VBot &rarr; Cấu hình (Config) &rarr; Cấu Hình WakeUP Hotword Engine &rarr; chọn <code>microWakeWord (Offline, Không Cần Key)</code></b>.
+                    </li>
+                    <li class="mb-1">
+                      Bấm <b>Danh Sách Model microWakeWord</b> &rarr; chọn file <code>.tflite</code> để tải lên (hoặc chép trực tiếp vào <code>/home/pi/VBot_Offline/resource/microwakeword/models/</code> rồi bấm <b>Scan Và Ghi Mới</b>).
+                    </li>
+                    <li class="mb-1">
+                      Bật công tắc <b>Kích Hoạt</b> cho từ khóa mới và đặt thông số khuyến nghị:
+                      <ul>
+                        <li><b>Ngưỡng (<code>Cutoff</code>):</b> Mặc định nên đặt <b><code>0.92 – 0.95</code></b>. Nếu mở TV/nhạc lớn vẫn thỉnh thoảng nhận nhầm &rarr; tăng lên <code>0.96 – 0.97</code>; nếu gọi từ xa hơi khó nhận &rarr; giảm xuống <code>0.85 – 0.90</code>.</li>
+                        <li><b>Cửa sổ trượt (<code>sliding_window_size</code>):</b> Khuyến nghị <b><code>5</code></b> để phản hồi nhanh và ổn định.</li>
+                      </ul>
+                    </li>
+                    <li class="mb-0">
+                      Bấm <b>Lưu Cài Đặt</b> và khởi động lại VBot để bắt đầu sử dụng từ đánh thức mới.
+                    </li>
+                  </ol>
+                  <div class="alert alert-info mb-0">
+                    <b>Dùng chung cho ESPHome / Home Assistant:</b> Bạn có thể dùng cặp file <code>{MODEL_ID}.tflite</code> + <code>{MODEL_ID}.json</code> vừa tải từ Bước 9 (nhớ kiểm tra trường <code>"model"</code> trong file <code>.json</code> khớp đúng tên file <code>.tflite</code>).
                   </div>
                 </div>
               </div>
