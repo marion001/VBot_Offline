@@ -296,4 +296,39 @@ async def execute(name, args, lib):
         return result(action,{'device_id':device_id,'entry_key':entry_key,'dps_id':selected['dps_id'],
                               'device_name':selected['device_name'],'entry_name':selected['entry_name'],
                               'command':command},message,ok)
+    if name=='_VBot_Bluetooth':
+        if not (bool(getattr(lib,'bluetooth_active',False)) or Path('/run/vbot-bt-source-status.json').is_file()):
+            raise ValueError('Chức năng Bluetooth trên VBot đang tắt')
+        import Data_Processing as _dp_bt
+        bt_vc=_dp_bt._load_bt_voice_control() if hasattr(_dp_bt,'_load_bt_voice_control') else None
+        if bt_vc is None:
+            raise ValueError('Không nạp được bộ điều khiển Bluetooth')
+        if action=='list':
+            rows=await asyncio.to_thread(bt_vc.list_devices_with_bindings,True)
+            return result(action,rows,f'Danh sách {len(rows)} thiết bị Bluetooth đã ghép đôi / đã gán câu lệnh')
+        if action not in ('connect','disconnect'):
+            raise ValueError('Thao tác Bluetooth chỉ hỗ trợ list, connect hoặc disconnect')
+        mac=str(args.get('mac') or '').strip().upper()
+        query_name=str(args.get('name') or '').strip()
+        target_mac=bt_vc.normalize_mac(mac) if mac else ''
+        if mac and not target_mac:
+            raise ValueError('Địa chỉ MAC Bluetooth không hợp lệ (cần dạng AA:BB:CC:DD:EE:FF)')
+        res=await asyncio.to_thread(
+            bt_vc.handle_voice_intent,
+            action,
+            query_name,
+            'xiaozhi',
+            target_mac,
+            '',
+            '',
+            False,
+        )
+        ok=bool((res or {}).get('ok'))
+        msg=str((res or {}).get('message') or 'Đã xử lý yêu cầu Bluetooth.')
+        payload={
+            'device':(res or {}).get('device'),
+            'needs_clarification':bool((res or {}).get('needs_clarification')),
+            'candidates':[{'mac':c.get('mac'),'name':c.get('name'),'connected':bool(c.get('connected'))} for c in ((res or {}).get('candidates') or [])],
+        }
+        return result(action,payload,msg,ok)
     raise ValueError('MCP chưa được hỗ trợ')

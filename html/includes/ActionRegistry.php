@@ -29,12 +29,17 @@ function vbotActionRegistryStates(): array
 function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=false): array
 {
   static $requestCache = [];
+  $root = dirname(__DIR__, 2);
+  $btStatusPath = '/run/vbot-bt-source-status.json';
+  $btVoicePath = $root.'/resource/bluetooth/voice_commands.json';
   $cacheKey = hash('sha256', serialize([
     $includeDeviceActions,
     $Config['smart_config']['led']['led_type'] ?? '',
     $Config['media_player']['radio_data'] ?? [],
     $Config['wake_on_lan']['active'] ?? null,
     $Config['internal_ir']['json_file'] ?? 'resource/internal_ir/commands.json',
+    is_file($btStatusPath) ? @filemtime($btStatusPath) : 0,
+    is_file($btVoicePath) ? @filemtime($btVoicePath) : 0,
   ]));
   if (array_key_exists($cacheKey, $requestCache)) return $requestCache[$cacheKey];
 
@@ -66,7 +71,78 @@ function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=fal
     }
   }
   if (!$includeDeviceActions) return $options;
-  $root = dirname(__DIR__, 2);
+  $btVoiceCfg = is_file($btVoicePath) && (@filesize($btVoicePath) ?: 0) <= 262144
+    ? json_decode((string)@file_get_contents($btVoicePath), true) : [];
+  $btSavedEntries = [];
+  if (is_array($btVoiceCfg)) {
+    if (isset($btVoiceCfg['devices']) && is_array($btVoiceCfg['devices'])) {
+      foreach ($btVoiceCfg['devices'] as $entry) {
+        if (!is_array($entry)) continue;
+        $mac = strtoupper(trim((string)($entry['mac'] ?? '')));
+        if (!preg_match('/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/D', $mac)) continue;
+        $btSavedEntries[$mac] = $entry;
+      }
+    } else {
+      foreach (['connect', 'disconnect'] as $btSide) {
+        $entry = is_array($btVoiceCfg[$btSide] ?? null) ? $btVoiceCfg[$btSide] : [];
+        $mac = strtoupper(trim((string)($entry['mac'] ?? '')));
+        if ($mac === '' || !preg_match('/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/D', $mac)) continue;
+        if (!isset($btSavedEntries[$mac])) {
+          $btSavedEntries[$mac] = ['mac'=>$mac, 'name'=>trim((string)($entry['name'] ?? $mac)), 'role'=>(string)($entry['role'] ?? ''),
+            'connect_active'=>false, 'connect_phrase'=>'', 'disconnect_active'=>false, 'disconnect_phrase'=>''];
+        }
+        $btSavedEntries[$mac][$btSide.'_active'] = !empty($entry['active']);
+        $btSavedEntries[$mac][$btSide.'_phrase'] = trim((string)($entry['phrase'] ?? ''));
+      }
+    }
+  }
+  $btDevices = [];
+  $btStatus = is_file($btStatusPath) && (@filesize($btStatusPath) ?: 0) <= 1048576
+    ? json_decode((string)@file_get_contents($btStatusPath), true) : [];
+  foreach (is_array($btStatus['devices'] ?? null) ? $btStatus['devices'] : [] as $btDev) {
+    if (!is_array($btDev) || (empty($btDev['paired']) && empty($btDev['connected']))) continue;
+    $mac = strtoupper(trim((string)($btDev['mac'] ?? '')));
+    if (!preg_match('/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/D', $mac)) continue;
+    $btDevices[$mac] = [
+      'mac' => $mac,
+      'name' => trim((string)($btDev['name'] ?? $mac)) ?: $mac,
+      'sink' => !empty($btDev['audio_sink']),
+      'source' => !empty($btDev['audio_source']),
+      'available' => true,
+    ];
+  }
+  foreach ($btSavedEntries as $mac => $entry) {
+    if (!isset($btDevices[$mac])) {
+      $btDevices[$mac] = [
+        'mac' => $mac,
+        'name' => trim((string)($entry['name'] ?? $mac)) ?: $mac,
+        'sink' => ($entry['role'] ?? '') === 'output',
+        'source' => ($entry['role'] ?? '') === 'input',
+        'available' => false,
+      ];
+    }
+  }
+  $activeConnectEntries = array_values(array_filter($btSavedEntries, static function ($e) { return !empty($e['connect_active']); }));
+  $activeDisconnectEntries = array_values(array_filter($btSavedEntries, static function ($e) { return !empty($e['disconnect_active']); }));
+  if (count($activeConnectEntries) === 1) {
+    $onlyConn = $activeConnectEntries[0];
+    $cLabel = trim((string)($onlyConn['name'] ?? '')) ?: (string)$onlyConn['mac'];
+    $cAvail = !empty($btDevices[$onlyConn['mac']]['available']) ? '' : ' — Thiết Bị Không Khả Dụng';
+    $options['bt_connect'] = 'Bluetooth: Kết nối thiết bị mặc định ('.$cLabel.$cAvail.')';
+  }
+  if (count($activeDisconnectEntries) === 1) {
+    $onlyDisc = $activeDisconnectEntries[0];
+    $dLabel = trim((string)($onlyDisc['name'] ?? '')) ?: (string)$onlyDisc['mac'];
+    $dAvail = !empty($btDevices[$onlyDisc['mac']]['available']) ? '' : ' — Thiết Bị Không Khả Dụng';
+    $options['bt_disconnect'] = 'Bluetooth: Ngắt kết nối thiết bị mặc định ('.$dLabel.$dAvail.')';
+  }
+  foreach ($btDevices as $btInfo) {
+    $hexToken = str_replace(':', '', $btInfo['mac']);
+    $roleSuffix = $btInfo['sink'] ? ' [Loa/Tai nghe]' : ($btInfo['source'] ? ' [Điện thoại]' : '');
+    $availSuffix = !empty($btInfo['available']) ? '' : ' [Thiết Bị Không Khả Dụng]';
+    $options['bt_connect:'.$hexToken] = 'Bluetooth: Kết nối tới '.$btInfo['name'].' ('.$btInfo['mac'].')'.$roleSuffix.$availSuffix;
+    $options['bt_disconnect:'.$hexToken] = 'Bluetooth: Ngắt kết nối '.$btInfo['name'].' ('.$btInfo['mac'].')'.$roleSuffix.$availSuffix;
+  }
   $routinePath = $root.'/resource/voice_routines/voice_routines.json';
   if (!is_file($routinePath)) $routinePath = $root.'/resource/voice_routines.json';
   $routines = is_file($routinePath) && (@filesize($routinePath) ?: 0) <= 1048576
@@ -149,7 +225,7 @@ function vbotActionRegistryNormalize(array $Config, $action): string
   if (array_key_exists($action, vbotActionRegistryOptions($Config, true))) return $action;
   if (array_key_exists($action, vbotActionRegistryOptions($Config))) return $action;
   if (preg_match('/^(?:toggle:)?(?:(?:routine|wol):[A-Za-z0-9_-]{1,64}|playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12}|ir:[0-9a-f]{40}|tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|hass:[A-Za-z0-9_-]{1,220})$/D', $action)
-      || preg_match('/^led_effect:[a-z][a-z0-9_]{0,63}$/D', $action)) return $action;
+      || preg_match('/^(?:led_effect:[a-z][a-z0-9_]{0,63}|bt_(?:connect|disconnect):[0-9A-Fa-f]{12})$/D', $action)) return $action;
   return 'none';
 }
 

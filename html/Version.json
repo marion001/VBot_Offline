@@ -1,33 +1,33 @@
 {
-    "version": "1.5.4",
+    "version": "1.5.5",
     "projectName": "WebUI VBot Offline",
-    "description": "Bổ sung hướng dẫn chi tiết thu âm trên Pi (lưu sạch tại /tmp) và tự huấn luyện hotword microWakeWord v2 bằng Google Colab trong FAQ.php (kèm nút tải nhanh notebook .ipynb và nút chuyển nhanh từ Config.php), nâng cấp nút Scan Và Ghi Mới microWakeWord tự đọc ngưỡng mặc định từ tệp .json đi kèm, thêm tùy chỉnh 3 mốc thời gian nhớ thiết bị Home Assistant và sửa lỗi ẩn mã QR ghép đôi Apple HomeKit khi tệp SVG có chú thích Setup URI ở đầu tệp.",
-    "releaseDate": "11/12/2026",
+    "description": "Thiết kế lại mục Gán câu lệnh điều khiển thiết bị Bluetooth đa thiết bị trong Bluetooth_Source.php (kèm xem/tải lên/sao lưu/khôi phục JSON tối đa 5 bản và cảnh báo thiết bị không khả dụng), đồng bộ hành động Bluetooth vào Scheduler/Voice Routines/IR/XiaoZhi MCP (_VBot_Bluetooth), sửa lỗi dấu tiếng Việt khi lưu từ Apache locale C và tăng tốc rõ rệt các API AJAX Bluetooth_Source.php, Check_Connection.php và Wifi_Act.php.",
+    "releaseDate": "12/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Bổ sung mục hướng dẫn chi tiết 'Hướng Dẫn Tự Huấn Luyện (Train) Hotword microWakeWord v2 Bằng Google Colab' trong FAQ.php (#accordion_button_mww_train_hotword): hướng dẫn từng bước thu mẫu giọng thật (positive) và mẫu nhiễu nền (negative) lưu sạch trong /tmp/mww_train trên Raspberry Pi, quy trình chạy 9 bước trên Google Colab T4 miễn phí, nút tải trực tiếp tệp train_vietnamese_colab.ipynb ngay cạnh mỗi vị trí nhắc tới và cách nạp/tinh chỉnh ngưỡng Cutoff & Sliding Window trên VBot."
+            "description": "Thiết kế lại toàn diện mục Gán câu lệnh điều khiển thiết bị Bluetooth trên Bluetooth_Source.php & bluetooth-source.js: cho phép chọn nhiều thiết bị Bluetooth, gán câu lệnh Kết nối và Ngắt kết nối độc lập kèm công tắc Kích hoạt riêng cho từng câu lệnh, hiển thị danh sách đã lưu ngay bên dưới với thao tác Sửa/Xóa, cảnh báo 'Thiết Bị Không Khả Dụng' nếu thiết bị đã bị xóa khỏi hệ thống và đổ màu nền phân tầng rõ ràng."
+        },
+        {
+            "type": "feature",
+            "description": "Bổ sung quản lý dữ liệu JSON câu lệnh Bluetooth ngay trên Bluetooth_Source.php: xem & sao chép toàn bộ JSON cấu hình, tải lên tệp JSON khôi phục trực tiếp, sao lưu thủ công và khôi phục/xóa từ thư mục Backup_Bluetooth_Voice (tự động giữ tối đa 5 bản sao lưu gần nhất)."
+        },
+        {
+            "type": "feature",
+            "description": "Đồng bộ đầy đủ hành động kết nối/ngắt Bluetooth (chung & theo từng thiết bị đã gán) vào ActionRegistry.php, Scheduler.php, Voice_Routines.php, Internal_IR_Ajax.php và bổ sung công cụ _VBot_Bluetooth vào mục MCP Nội Bộ Hệ Thống (System VBot Control) trên XiaoZhi_MCP.php."
         },
         {
             "type": "improvement",
-            "description": "Thêm nút 'Hướng Dẫn Train Hotword' ngay trong phần cấu hình microWakeWord v2 của Config.php, tự động mở và bung đúng mục hướng dẫn tương ứng trong FAQ.php."
-        },
-        {
-            "type": "improvement",
-            "description": "Nâng cấp nút 'Scan Và Ghi Mới' microWakeWord (Hotword_pv_ppn.php): khi quét thư mục resource/microwakeword/models/ hoặc tải lên tệp .tflite, hệ thống tự đọc tệp .json đi kèm (nếu có) để điền mặc định probability_cutoff, sliding_window_size và tên wake_word chuẩn mà vẫn giữ nguyên trạng thái bật/tắt hiện có của người dùng."
+            "description": "Tăng tốc phản hồi các trang AJAX trên Raspberry Pi: Bluetooth_Source.php gọi trực tiếp binary Rust vbot-bt-source-watch cho 9 thao tác trạng thái/điều khiển (nhanh hơn ~7x, bỏ khởi chạy Python/dbus-python), Check_Connection.php chạy ping song song cục bộ và kiểm tra shairport-sync không cần mở SSH, Wifi_Act.php gộp lệnh nmcli (giảm từ 5 xuống 3 fork, tiết kiệm ~600 ms/lần tải) và gộp đọc mật khẩu Wi-Fi thành 1 lệnh SSH duy nhất."
         },
         {
             "type": "fix",
-            "description": "Khắc phục lỗi Config.php báo 'Chưa có mã QR' ghép đôi Apple HomeKit dù tệp HomeKit_Pairing_QR.svg đã được tạo thành công (tự loại bỏ chú thích XML <!-- X-HM://... --> ở đầu tệp SVG trước khi kiểm tra và mã hóa base64)."
-        },
-        {
-            "type": "improvement",
-            "description": "Thêm khung 'Mốc thời gian nhớ thiết bị' (kèm hướng dẫn giải thích chi tiết trong dấu ?) tại mục Cấu Hình Kết Nối Tới Home Assistant (HASS) của Config.php để chỉnh trực tiếp 3 mốc thời gian nhớ thiết bị / hỏi làm rõ / ngữ cảnh AI (tự dùng mặc định 120s/30s/60s nếu Config.json cũ chưa có khóa)."
+            "description": "Khắc phục lỗi mất dấu tiếng Việt khi lưu câu lệnh Bluetooth dưới Apache locale C bằng cách truyền payload UTF-8 dạng Base64 (--payload-b64) kết hợp mb_strlen/mb_substr, cắt BOM UTF-8 khi tải lên JSON và căn chỉnh lại khoảng cách thẻ dưới thanh tìm kiếm trên Bluetooth_Source.php."
         }
     ],
     "author": "Vũ Tuyển",
     "code_by": "Vũ Tuyển",
     "designed_by": "BootstrapMade",
     "status": "stable",
-    "previousVersion": "1.5.3"
+    "previousVersion": "1.5.4"
 }

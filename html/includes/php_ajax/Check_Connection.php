@@ -183,6 +183,82 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['yaml_test_control_hom
     vbotApiJsonResponse($response, $response['success'] ? 200 : 502);
 }
 
+function vbotLocalParallelPing(array $ipList, $retryCount = 2, $timeoutSec = 1)
+{
+    if (!function_exists('proc_open')) {
+        return null;
+    }
+    $pingBin = is_executable('/usr/bin/ping') ? '/usr/bin/ping' : (is_executable('/bin/ping') ? '/bin/ping' : '');
+    if ($pingBin === '') {
+        return null;
+    }
+    $results = [];
+    $pending = [];
+    foreach ($ipList as $rawIp) {
+        $ip = trim((string)$rawIp);
+        if ($ip === '') {
+            continue;
+        }
+        $validIp = filter_var($ip, FILTER_VALIDATE_IP) !== false;
+        $validHost = !$validIp && strlen($ip) <= 253 && preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/D', $ip);
+        if (!$validIp && !$validHost) {
+            $results[$ip] = ['success' => false, 'message' => 'offline'];
+            continue;
+        }
+        $pending[$ip] = 0;
+    }
+    if (empty($pending)) {
+        return ['success' => true, 'data' => $results];
+    }
+    $maxWorkers = 20;
+    $nullDev = ['/dev/null', 'w'];
+    $descriptors = [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
+    for ($attempt = 1; $attempt <= max(1, (int)$retryCount) && !empty($pending); $attempt++) {
+        $queue = array_keys($pending);
+        $nextPending = [];
+        $running = [];
+        $idx = 0;
+        $total = count($queue);
+        while ($idx < $total || !empty($running)) {
+            while ($idx < $total && count($running) < $maxWorkers) {
+                $ip = $queue[$idx++];
+                $cmd = [$pingBin, '-c', '1', '-W', (string)max(1, (int)$timeoutSec), $ip];
+                $proc = @proc_open($cmd, $descriptors, $pipes);
+                if (!is_resource($proc)) {
+                    return null;
+                }
+                $running[$ip] = $proc;
+            }
+            $progressed = false;
+            foreach ($running as $ip => $proc) {
+                $status = proc_get_status($proc);
+                if (!$status['running']) {
+                    $exitCode = isset($status['exitcode']) ? (int)$status['exitcode'] : -1;
+                    $closeCode = proc_close($proc);
+                    if ($exitCode < 0) {
+                        $exitCode = (int)$closeCode;
+                    }
+                    unset($running[$ip]);
+                    $progressed = true;
+                    if ($exitCode === 0) {
+                        $results[$ip] = ['success' => true, 'message' => 'online'];
+                    } else {
+                        $nextPending[$ip] = $attempt;
+                    }
+                }
+            }
+            if (!$progressed && !empty($running)) {
+                usleep(15000);
+            }
+        }
+        $pending = $nextPending;
+    }
+    foreach ($pending as $ip => $_) {
+        $results[$ip] = ['success' => false, 'message' => 'offline'];
+    }
+    return ['success' => true, 'data' => $results];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ping_status'])) {
     if (!isset($_POST['ip']) || empty($_POST['ip'])) {
         vbotApiJsonResponse([
@@ -192,8 +268,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ping_status'])) {
         ], 400);
     }
     $ip_input = $_POST['ip'];
+    $ipList = [];
     if (is_array($ip_input)) {
-        $ip_input = implode(",", $ip_input);
+        foreach ($ip_input as $entry) {
+            foreach (explode(',', (string)$entry) as $part) {
+                $part = trim($part);
+                if ($part !== '') {
+                    $ipList[] = $part;
+                }
+            }
+        }
+        $ip_input = implode(",", $ipList);
+    } else {
+        foreach (explode(',', (string)$ip_input) as $part) {
+            $part = trim($part);
+            if ($part !== '') {
+                $ipList[] = $part;
+            }
+        }
+    }
+    $localPing = vbotLocalParallelPing($ipList, 2, 1);
+    if (is_array($localPing)) {
+        vbotApiJsonResponse($localPing);
     }
     $ip_input = escapeshellarg($ip_input);
     $pingScript = escapeshellarg($Config['web_interface']['path'].'/includes/php_ajax/Ping.py');
@@ -478,18 +574,35 @@ if (isset($_GET['check_version_airplay'])) {
         'update'          => false,
         'message'         => 'Không có bản cập nhật mới nào'
     ];
-    $connection = ssh2_connect($ssh_host, $ssh_port);
-    if (!$connection) {
-        $result['message'] = 'Không thể kết nối SSH.';
-        vbotApiJsonResponse($result, 502);
+    $current = '';
+    foreach (['/usr/local/bin/shairport-sync', '/usr/bin/shairport-sync'] as $localShairport) {
+        if (is_executable($localShairport)) {
+            $current = trim((string)@shell_exec(escapeshellarg($localShairport) . ' -V 2>&1'));
+            if ($current !== '') {
+                break;
+            }
+        }
     }
-    if (!@ssh2_auth_password($connection, $ssh_user, $ssh_password)) {
-        $result['message'] = 'Xác thực SSH thất bại.';
-        vbotApiJsonResponse($result, 401);
+    if ($current === '') {
+        $localCheck = trim((string)@shell_exec('shairport-sync -V 2>&1'));
+        if ($localCheck !== '' && stripos($localCheck, 'not found') === false) {
+            $current = $localCheck;
+        }
     }
-    $stream = ssh2_exec($connection, "shairport-sync -V");
-    stream_set_blocking($stream, true);
-    $current = trim(stream_get_contents($stream));
+    if ($current === '') {
+        $connection = ssh2_connect($ssh_host, $ssh_port);
+        if (!$connection) {
+            $result['message'] = 'Không thể kết nối SSH.';
+            vbotApiJsonResponse($result, 502);
+        }
+        if (!@ssh2_auth_password($connection, $ssh_user, $ssh_password)) {
+            $result['message'] = 'Xác thực SSH thất bại.';
+            vbotApiJsonResponse($result, 401);
+        }
+        $stream = ssh2_exec($connection, "shairport-sync -V");
+        stream_set_blocking($stream, true);
+        $current = trim(stream_get_contents($stream));
+    }
     // shairport-sync -V includes the git revision and build features, e.g.
     // "5.6.1-1-g...-AirPlay2...".  The WebUI should expose only the
     // semantic release version and ignore the packaging/revision suffix.
@@ -502,6 +615,7 @@ if (isset($_GET['check_version_airplay'])) {
     $url = "https://api.github.com/repos/marion001/shairport-sync/contents/Version.json";
     $context = stream_context_create([
         "http" => [
+            "timeout" => 8,
             "header" =>
                 "User-Agent: VBot\r\n" .
                 "Accept: application/vnd.github+json\r\n"

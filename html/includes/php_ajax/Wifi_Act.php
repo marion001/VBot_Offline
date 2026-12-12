@@ -55,6 +55,7 @@ function networkInfo($connectionName = null) {
     putenv("LC_ALL=C.UTF-8");
     if (empty($connectionName)) {
         return [
+            "ssid" => "",
             "ipMode" => "N/A",
             "ip" => "N/A",
             "dns" => "N/A",
@@ -63,7 +64,8 @@ function networkInfo($connectionName = null) {
             "gatewaySource" => "N/A"
         ];
     }
-    $raw = shell_exec('nmcli connection show uuid '.escapeshellarg($connectionName));
+    $raw = (string)shell_exec('LC_ALL=C.UTF-8 nmcli connection show uuid '.escapeshellarg($connectionName));
+    $ssid = "";
     $method = "";
     $ip = "";
     $gateway = "";
@@ -71,6 +73,9 @@ function networkInfo($connectionName = null) {
     $ignoreAutoDNS = "";
     foreach (explode("\n", $raw) as $line) {
         $line = trim($line);
+        if (strpos($line, "802-11-wireless.ssid:") === 0) {
+            $ssid = trim(substr($line, strlen("802-11-wireless.ssid:")));
+        }
         if (strpos($line, "ipv4.method:") === 0) {
             $method = trim(substr($line, strlen("ipv4.method:")));
         }
@@ -95,6 +100,7 @@ function networkInfo($connectionName = null) {
 	$gatewayDisplay = !empty($gateway) ? $gateway : "N/A";     // Gateway
 	$gatewaySource = !empty($gateway) ? (($method === "manual") ? "Gateway Được Cấu Hình Thủ Công" : "Gateway Được Route, Modem Cấp Phát") : "N/A"; // nguồn Gateway
     return [
+        "ssid" => $ssid,
         "ipMode" => $ipMode,
         "ip" => $ipDisplay,
         "dns" => $dnsDisplay,
@@ -300,35 +306,33 @@ if (isset($_GET['Get_Password_Wifi'])) {
         vbotApiJsonResponse($response, 400);
     }
     $configFilePath = '/etc/NetworkManager/system-connections/';
-    $stream = ssh2_exec($connection, "ls \"$configFilePath\"");
-    stream_set_blocking($stream, true);
-    $files = explode("\n", trim(stream_get_contents($stream)));
-    foreach ($files as $file) {
-        if (!empty($file)) {
-            $file = trim($file, '"');
-            $configFile = $configFilePath . $file;
-            $stream = ssh2_exec($connection, 'sudo cat '.escapeshellarg($configFile));
-            if (!$stream) {
-                continue;
-            }
-            stream_set_blocking($stream, true);
-            $configContent = stream_get_contents($stream);
+    // Gộp tìm file khớp UUID và đọc nội dung trong đúng 1 lệnh SSH (bỏ vòng lặp N+1 sudo cat)
+    $singleCmd = 'f=$(sudo grep -rlFi -- ' . escapeshellarg('uuid=' . $desiredUuid) . ' ' . escapeshellarg($configFilePath) . ' 2>/dev/null | head -n 1); '
+        . 'if [ -n "$f" ]; then printf "VBOT_NM_FILE:%s\n" "$(basename -- "$f")"; sudo cat -- "$f"; fi';
+    $stream = ssh2_exec($connection, $singleCmd);
+    if ($stream) {
+        stream_set_blocking($stream, true);
+        $rawOut = (string)stream_get_contents($stream);
+        fclose($stream);
+        if (strncmp($rawOut, 'VBOT_NM_FILE:', 13) === 0) {
+            $nlPos = strpos($rawOut, "\n");
+            $matchedFile = $nlPos === false ? trim(substr($rawOut, 13)) : trim(substr($rawOut, 13, $nlPos - 13));
+            $configContent = $nlPos === false ? '' : substr($rawOut, $nlPos + 1);
             preg_match('/^ssid=(.*)$/m', $configContent, $ssidMatches);
             preg_match('/^psk=(.*)$/m', $configContent, $passwordMatches);
             preg_match('/^uuid=(.*)$/m', $configContent, $uuidMatches);
             preg_match('/^timestamp=(.*)$/m', $configContent, $timestampMatches);
             preg_match('/^seen-bssids=(.*)$/m', $configContent, $bssidMatches);
-            $formattedTimestamp = !empty($timestampMatches[1]) ? date("H:i:s d-m-Y", $timestampMatches[1]) : null;
+            $formattedTimestamp = !empty($timestampMatches[1]) ? date("H:i:s d-m-Y", (int)$timestampMatches[1]) : null;
             if (!empty($uuidMatches[1]) && strcasecmp(trim($uuidMatches[1]), $desiredUuid) === 0) {
-                $wifiInfo = [
-                    'file' => $file,
-                    'ssid' => trim($ssidMatches[1]),
-                    'uuid' => !empty($uuidMatches[1]) ? trim($uuidMatches[1]) : null,
+                $response['data'][] = [
+                    'file' => $matchedFile,
+                    'ssid' => isset($ssidMatches[1]) ? trim($ssidMatches[1]) : $desiredSSID,
+                    'uuid' => trim($uuidMatches[1]),
                     'timestamp' => $formattedTimestamp,
                     'seen_bssids' => !empty($bssidMatches[1]) ? rtrim(trim($bssidMatches[1]), ';') : null,
                     'password' => !empty($passwordMatches[1]) ? trim($passwordMatches[1]) : 'Không có mật khẩu'
                 ];
-                $response['data'][] = $wifiInfo;
             }
         }
     }
@@ -395,14 +399,28 @@ if (isset($_GET['Show_Wifi_List'])) {
 if (isset($_GET['Wifi_Network_Information'])) {
     putenv("LANG=C.UTF-8");
     putenv("LC_ALL=C.UTF-8");
-	// Ưu tiên interface Wi-Fi đang kết nối do NetworkManager báo về.
+	// Lấy cả interface Wi-Fi lẫn UUID đang kích hoạt trong 1 lệnh nmcli duy nhất (giảm từ 5 xuống 3 fork)
 	$wifiInterface = '';
-	$deviceStatus = (string) shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 nmcli --escape yes -t -f DEVICE,TYPE,STATE device status 2>/dev/null');
-	foreach (array_filter(explode("\n", trim($deviceStatus))) as $deviceLine) {
-		$deviceParts = vbotNmcliSplitTerseLine($deviceLine);
-		if (($deviceParts[1] ?? '') === 'wifi' && ($deviceParts[2] ?? '') === 'connected') {
-			$wifiInterface = $deviceParts[0] ?? '';
+	$activeUuid = '';
+	$activeProfiles = (string) shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 nmcli --escape yes -t -f UUID,TYPE,DEVICE connection show --active 2>/dev/null');
+	foreach (array_filter(explode("\n", trim($activeProfiles))) as $line) {
+		$parts = vbotNmcliSplitTerseLine($line);
+		if (in_array($parts[1] ?? '', ['wifi', '802-11-wireless'], true) && !empty($parts[2])) {
+			$wifiInterface = $parts[2];
+			if (vbotWifiValidUuid($parts[0] ?? '')) {
+				$activeUuid = $parts[0];
+			}
 			break;
+		}
+	}
+	if ($wifiInterface === '') {
+		$deviceStatus = (string) shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 nmcli --escape yes -t -f DEVICE,TYPE,STATE device status 2>/dev/null');
+		foreach (array_filter(explode("\n", trim($deviceStatus))) as $deviceLine) {
+			$deviceParts = vbotNmcliSplitTerseLine($deviceLine);
+			if (($deviceParts[1] ?? '') === 'wifi' && ($deviceParts[2] ?? '') === 'connected') {
+				$wifiInterface = $deviceParts[0] ?? '';
+				break;
+			}
 		}
 	}
 	if ($wifiInterface === '') {
@@ -464,15 +482,11 @@ if (isset($_GET['Wifi_Network_Information'])) {
     $wifiData['Tx_Excessive_Retries'] = isset($txExcessiveRetriesMatches[1]) ? $txExcessiveRetriesMatches[1] : 'N/A';
     $wifiData['Invalid_Misc'] = isset($invalidMiscMatches[1]) ? $invalidMiscMatches[1] : 'N/A';
     $wifiData['Missed_Beacon'] = isset($missedBeaconMatches[1]) ? $missedBeaconMatches[1] : 'N/A';
-    $activeUuid='';
-    $activeProfiles=(string)shell_exec('LC_ALL=C.UTF-8 nmcli --escape yes -t -f UUID,TYPE,DEVICE connection show --active');
-    foreach (explode("\n",trim($activeProfiles)) as $line) {
-        $parts=vbotNmcliSplitTerseLine($line);
-        if (in_array($parts[1]??'', ['wifi','802-11-wireless'],true) && ($parts[2]??'')===$wifiInterface && vbotWifiValidUuid($parts[0]??'')) { $activeUuid=$parts[0]; break; }
+    $wifiData['uuid'] = $activeUuid;
+    $net = networkInfo($activeUuid ?: null);
+    if ($activeUuid !== '' && !empty($net['ssid'])) {
+        $wifiData['ESSID'] = $net['ssid'];
     }
-    $wifiData['uuid']=$activeUuid;
-    if ($activeUuid!=='') $wifiData['ESSID']=rtrim((string)shell_exec('LC_ALL=C.UTF-8 nmcli -e no -g 802-11-wireless.ssid connection show uuid '.escapeshellarg($activeUuid)),"\r\n");
-    $net=networkInfo($activeUuid ?: null);
 	$wifiData['DHCP_Mode'] = $net['ipMode'];
 	$wifiData['IP'] = $net['ip'];
 	$wifiData['DNS'] =  $net['dns'];

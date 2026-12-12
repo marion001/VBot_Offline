@@ -3,14 +3,18 @@
 import os
 import sys
 
-if __name__ == '__main__' and len(sys.argv) == 2 and sys.argv[1] in ('watch', 'status'):
+_RUST_FAST_ACTIONS = frozenset({
+    'watch', 'status', 'connect', 'select', 'disconnect', 'device_disconnect',
+    'sink_connect', 'sink_disconnect', 'local', 'autoconnect',
+})
+if __name__ == '__main__' and len(sys.argv) >= 2 and sys.argv[1] in _RUST_FAST_ACTIONS:
     if os.environ.get('VBOT_USE_PYTHON_BT_WATCH', '').strip().lower() not in ('1', 'true', 'yes'):
         _this_dir = os.path.dirname(os.path.realpath(__file__))
         _rust_bin = os.path.join(_this_dir, 'bin', 'vbot-bt-source-watch')
         if os.path.isfile(_rust_bin) and os.access(_rust_bin, os.X_OK):
             _vbot_root = os.path.abspath(os.path.join(_this_dir, '..', '..'))
             try:
-                os.execv(_rust_bin, [_rust_bin, sys.argv[1], '--root', _vbot_root])
+                os.execv(_rust_bin, [_rust_bin] + sys.argv[1:] + ['--root', _vbot_root])
             except OSError:
                 pass
 
@@ -482,7 +486,8 @@ def watch():
                 bus.remove_signal_receiver(handler, **options)
 
 
-def execute(action, mac='', auto=False, fix_coexistence=True, max_connections=None):
+def execute(action, mac='', auto=False, fix_coexistence=True, max_connections=None, connect_timeout=15):
+    connect_timeout = max(3, min(30, int(connect_timeout or 15)))
     if action == 'install':
         return install(fix_coexistence=fix_coexistence)
     if action == 'watch':
@@ -602,7 +607,7 @@ def execute(action, mac='', auto=False, fix_coexistence=True, max_connections=No
             if action == 'sink_connect':
                 props.Set('org.bluez.Device1', 'Trusted', dbus.Boolean(True), timeout=5)
                 try:
-                    device.ConnectProfile(SOURCE, timeout=15)
+                    device.ConnectProfile(SOURCE, timeout=connect_timeout)
                 except dbus.exceptions.DBusException as error:
                     if error.get_dbus_name() not in ('org.bluez.Error.AlreadyConnected', 'org.bluez.Error.AlreadyExists'):
                         raise
@@ -622,7 +627,7 @@ def execute(action, mac='', auto=False, fix_coexistence=True, max_connections=No
             try:
                 props.Set('org.bluez.Device1', 'Trusted', dbus.Boolean(True), timeout=5)
                 try:
-                    device.ConnectProfile(SINK, timeout=15)
+                    device.ConnectProfile(SINK, timeout=connect_timeout)
                 except dbus.exceptions.DBusException as error:
                     if error.get_dbus_name() not in ('org.bluez.Error.AlreadyConnected', 'org.bluez.Error.AlreadyExists'):
                         raise
@@ -667,6 +672,7 @@ def main():
     parser.add_argument('--max-connections', type=int, default=None)
     parser.add_argument('--mac', default='')
     parser.add_argument('--enabled', choices=['0', '1'], default='0')
+    parser.add_argument('--connect-timeout', type=int, default=15)
     parser.add_argument('--skip-coexistence', action='store_true', help='Install Source without changing Wi-Fi firmware')
     args = parser.parse_args()
     try:
@@ -680,7 +686,7 @@ def main():
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     raise RuntimeError('Một thao tác Bluetooth Source đang chạy; hãy thử lại sau')
-                data = execute(args.action, args.mac.upper(), args.enabled == '1', fix_coexistence=not args.skip_coexistence, max_connections=args.max_connections if args.max_connections is not None else (2 if args.action == 'input_connection_limit' else 5))
+                data = execute(args.action, args.mac.upper(), args.enabled == '1', fix_coexistence=not args.skip_coexistence, max_connections=args.max_connections if args.max_connections is not None else (2 if args.action == 'input_connection_limit' else 5), connect_timeout=args.connect_timeout)
         print(json.dumps({'success': True, **(data or {})}, ensure_ascii=False))
     except Exception as error:
         print(json.dumps({'success': False, 'message': str(error)}, ensure_ascii=False))

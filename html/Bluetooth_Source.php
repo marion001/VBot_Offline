@@ -12,7 +12,7 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
 <main id="main" class="main">
   <div class="pagetitle"><h1>Quản Lý Thiết Bị Bluetooth — A2DP Sink / Source</h1><nav><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php">Trang chủ</a></li><li class="breadcrumb-item active">Quản Lý Thiết Bị Bluetooth</li></ol></nav></div>
   <section class="section">
-    <div class="page-search-toolbar" data-search-items="#source-input-devices tr, #source-devices tr, #source-other-devices tr" data-search-watch="#source-input-devices, #source-devices, #source-other-devices" data-search-sections=".section .card" aria-label="Tìm kiếm và điều hướng thiết bị Bluetooth"><div class="row g-2 align-items-center"><div class="col-12 col-lg"><div class="input-group"><span class="input-group-text border-primary"><i class="bi bi-search text-primary"></i></span><input type="search" class="form-control border-primary page-search-input" placeholder="Tìm tên thiết bị, địa chỉ MAC hoặc trạng thái..." autocomplete="off"><button type="button" class="btn btn-outline-secondary page-search-clear" title="Xóa nội dung tìm kiếm"><i class="bi bi-x-lg"></i></button></div></div><div class="col-12 col-lg-auto"><select class="form-select border-primary page-search-navigation" aria-label="Đi tới thiết bị Bluetooth hoặc khu vực"><option value="">Đi tới thiết bị hoặc khu vực...</option></select></div></div><div class="alert alert-info py-2 mt-2 mb-0 page-search-empty" role="status" style="display:none"><i class="bi bi-info-circle"></i> Không tìm thấy thiết bị Bluetooth phù hợp.</div></div>
+    <div class="page-search-toolbar mb-3" data-search-items="#bt-voice-list-body tr, #source-input-devices tr, #source-devices tr, #source-other-devices tr" data-search-watch="#bt-voice-list-body, #source-input-devices, #source-devices, #source-other-devices" data-search-sections=".section .card" aria-label="Tìm kiếm và điều hướng thiết bị Bluetooth"><div class="row g-2 align-items-center"><div class="col-12 col-lg"><div class="input-group"><span class="input-group-text border-primary"><i class="bi bi-search text-primary"></i></span><input type="search" class="form-control border-primary page-search-input" placeholder="Tìm tên thiết bị, địa chỉ MAC hoặc trạng thái..." autocomplete="off"><button type="button" class="btn btn-outline-secondary page-search-clear" title="Xóa nội dung tìm kiếm"><i class="bi bi-x-lg"></i></button></div></div><div class="col-12 col-lg-auto"><select class="form-select border-primary page-search-navigation" aria-label="Đi tới thiết bị Bluetooth hoặc khu vực"><option value="">Đi tới thiết bị hoặc khu vực...</option></select></div></div><div class="alert alert-info py-2 mt-2 mb-0 page-search-empty" role="status" style="display:none"><i class="bi bi-info-circle"></i> Không tìm thấy thiết bị Bluetooth phù hợp.</div></div>
     <div class="card"><div class="card-body pt-3">
       <h2 class="h5">Thiết lập nâng cao</h2>
       <div class="row align-items-center g-2 mb-3">
@@ -41,6 +41,117 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
       <dl class="row mb-0"><dt class="col-sm-3">Tên Bluetooth VBot</dt><dd class="col-sm-9" id="source-alias">—</dd><dt class="col-sm-3">Loa Bluetooth đã chọn</dt><dd class="col-sm-9" id="source-selected">—</dd></dl>
       <p class="small text-muted mt-3 mb-0">Dùng chung tên Bluetooth, giữ chức năng nhận nhạc và Bluetooth PAN. Đầu ra áp dụng cho nhạc qua đường âm thanh chung, kể cả AirPlay/Bluetooth khi VBot dừng. Cuộc gọi và các âm thanh phát trực tiếp ngoài đường chung vẫn dùng loa VBot. Khi mất kết nối đầu ra sẽ quay về loa VBot. Bluetooth có độ trễ riêng; cần kiểm thử wake word với loa ngoài.</p>
     </div></div>
+    <div class="card border border-primary shadow-sm" id="bt-voice-card" style="overflow:hidden">
+      <div class="card-header py-3" style="background:linear-gradient(90deg,#e9f2ff 0%,#f4f9ff 100%);border-bottom:1px solid #cfe2ff">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          <h2 class="h5 mb-0 fw-bold" style="color:#084298"><i class="bi bi-mic-fill me-1"></i> Gán câu lệnh điều khiển thiết bị Bluetooth <i class="bi bi-question-circle text-primary" style="cursor:pointer" onclick="show_message('Chỉ kết nối được với thiết bị Bluetooth đã ghép đôi / kết nối trước đó. Bạn có thể chọn từng thiết bị Bluetooth để gán riêng câu lệnh kết nối và câu lệnh ngắt kết nối (mỗi câu lệnh có nút Kích hoạt độc lập). Sau khi nhấn Lưu, thiết bị sẽ xuất hiện trong danh sách bên dưới để chỉnh sửa hoặc xóa. Nếu thiết bị bị xóa khỏi hệ thống Bluetooth, danh sách vẫn giữ lại và báo Thiết Bị Không Khả Dụng. Toàn bộ thiết bị và lệnh được đồng bộ tự động với Lập lịch (Scheduler) và Kịch bản giọng nói (Voice Routines).')"></i></h2>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary btn-sm bg-white" href="Scheduler.php"><i class="bi bi-calendar-event"></i> Lập lịch</a>
+            <a class="btn btn-outline-primary btn-sm bg-white" href="Voice_Routines.php"><i class="bi bi-list-task"></i> Kịch bản giọng nói</a>
+            <a class="btn btn-outline-primary btn-sm bg-white" href="XiaoZhi_MCP.php#mcp-builtin-section"><i class="bi bi-plug"></i> XiaoZhi MCP</a>
+          </div>
+        </div>
+      </div>
+      <div class="card-body pt-3" style="background:#fcfdff">
+      <p class="small text-muted mb-3">Chọn thiết bị Bluetooth đã kết nối trước đó, nhập câu lệnh <strong>kết nối</strong> và <strong>ngắt kết nối</strong> kèm trạng thái kích hoạt tương ứng rồi nhấn <strong>Lưu</strong>. Hỗ trợ nhiều thiết bị với các câu lệnh riêng biệt, đồng bộ với <strong>Scheduler</strong>, <strong>Voice Routines</strong>, <strong>Trợ lý ảo AI</strong> và <strong>XiaoZhi MCP</strong>.</p>
+      <div class="rounded p-3 mb-3" style="background:#f2f7ff;border:1px solid #b6d4fe">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <strong style="color:#0a58ca"><i class="bi bi-sliders me-1"></i> Thiết lập câu lệnh cho thiết bị</strong>
+          <span class="badge bg-warning text-dark d-none" id="bt-voice-edit-badge"></span>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold mb-1" for="bt-voice-device-mac" style="color:#084298">Chọn thiết bị Bluetooth (đã kết nối trước đó)</label>
+          <select class="form-select border-primary bg-white" id="bt-voice-device-mac">
+            <option value="">-- Chọn thiết bị Bluetooth đã ghép đôi --</option>
+          </select>
+        </div>
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="rounded p-3 h-100" style="background:#edf9f2;border:1px solid #a3cfbb">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label fw-semibold text-success mb-0" for="bt-voice-connect-phrase"><i class="bi bi-bluetooth"></i> Câu lệnh kết nối</label>
+                <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                  <input type="checkbox" class="form-check-input border-success mt-0" role="switch" id="bt-voice-connect-active" checked>
+                  <label class="form-check-label small fw-semibold text-success" for="bt-voice-connect-active">Kích hoạt</label>
+                </div>
+              </div>
+              <input type="text" class="form-control border-success bg-white" id="bt-voice-connect-phrase" maxlength="120" placeholder="Ví dụ: kết nối bluetooth, kết nối loa phòng khách...">
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="rounded p-3 h-100" style="background:#fff2f3;border:1px solid #f1aeb5">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label fw-semibold text-danger mb-0" for="bt-voice-disconnect-phrase"><i class="bi bi-plug"></i> Câu lệnh ngắt kết nối</label>
+                <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                  <input type="checkbox" class="form-check-input border-danger mt-0" role="switch" id="bt-voice-disconnect-active" checked>
+                  <label class="form-check-label small fw-semibold text-danger" for="bt-voice-disconnect-active">Kích hoạt</label>
+                </div>
+              </div>
+              <input type="text" class="form-control border-danger bg-white" id="bt-voice-disconnect-phrase" maxlength="120" placeholder="Ví dụ: ngắt kết nối bluetooth, ngắt loa phòng khách...">
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+          <button type="button" class="btn btn-success" id="bt-voice-save"><i class="bi bi-save"></i> Lưu gán câu lệnh</button>
+          <button type="button" class="btn btn-outline-secondary bg-white d-none" id="bt-voice-cancel-edit"><i class="bi bi-x-circle"></i> Hủy chỉnh sửa</button>
+          <span class="small text-muted" id="bt-voice-summary"></span>
+        </div>
+      </div>
+      <div class="rounded p-3 mb-3" style="background:#f5fbff;border:1px solid #b6effb">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h3 class="h6 mb-0 fw-bold" style="color:#055160"><i class="bi bi-list-check me-1"></i> Danh sách thiết bị đã gán câu lệnh (<span id="bt-voice-count">0</span>)</h3>
+          <button type="button" class="btn btn-outline-primary btn-sm bg-white" id="bt-voice-json-view-quick"><i class="bi bi-filetype-json"></i> Xem toàn bộ JSON</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-striped align-middle mb-0 bg-white" style="--bs-table-border-color:#cfe2ff">
+            <thead style="background:#e7f1ff;color:#084298">
+              <tr>
+                <th>Thiết bị / MAC</th>
+                <th>Câu lệnh kết nối</th>
+                <th>Câu lệnh ngắt kết nối</th>
+                <th style="width:150px">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="bt-voice-list-body">
+              <tr><td colspan="4" class="text-muted text-center py-3">Đang tải danh sách câu lệnh đã lưu…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="rounded p-3" id="bt-voice-backup-section" style="background:#fffbf0;border:1px solid #ffe69c">
+        <h3 class="h6 fw-bold mb-1" style="color:#664d03"><i class="bi bi-hdd-stack me-1"></i> Xem dữ liệu JSON, tải lên, sao lưu và khôi phục</h3>
+        <p class="small text-muted mb-3">Tệp dữ liệu: <code>resource/bluetooth/voice_commands.json</code>. Giữ tối đa 5 bản sao lưu trong <code>html/Backup_Upgrade/Backup_Bluetooth_Voice</code>. Tự động sao lưu trước khi khôi phục hoặc tải lên tệp mới.</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-outline-primary btn-sm bg-white" id="bt-voice-json-view"><i class="bi bi-code-square"></i> Xem JSON đã lưu</button>
+          <button type="button" class="btn btn-primary btn-sm" id="bt-voice-json-download"><i class="bi bi-download"></i> Tải xuống JSON</button>
+          <button type="button" class="btn btn-success btn-sm" id="bt-voice-backup-create"><i class="bi bi-cloud-arrow-up"></i> Tạo bản sao lưu</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm bg-white" id="bt-voice-backup-refresh"><i class="bi bi-arrow-clockwise"></i> Tải lại danh sách</button>
+        </div>
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="rounded p-3 bg-white h-100" style="border:1px solid #f1dca7">
+              <label for="bt-voice-backup-select" class="form-label small fw-semibold mb-1" style="color:#664d03">Bản sao lưu trên thiết bị</label>
+              <select id="bt-voice-backup-select" class="form-select border-warning mb-2">
+                <option value="">-- Chưa có bản sao lưu --</option>
+              </select>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" id="bt-voice-backup-view"><i class="bi bi-eye"></i> Xem JSON</button>
+                <button type="button" class="btn btn-primary btn-sm" id="bt-voice-backup-download"><i class="bi bi-download"></i> Tải xuống</button>
+                <button type="button" class="btn btn-warning btn-sm" id="bt-voice-backup-restore"><i class="bi bi-arrow-counterclockwise"></i> Khôi phục bản này</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="bt-voice-backup-delete"><i class="bi bi-trash"></i> Xóa</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="rounded p-3 bg-white h-100" style="border:1px solid #f1dca7">
+              <label for="bt-voice-import-file" class="form-label small fw-semibold mb-1" style="color:#664d03">Tải lên file JSON để thay thế / khôi phục (tối đa 80 KB)</label>
+              <input type="file" id="bt-voice-import-file" accept=".json,application/json" class="form-control border-warning mb-2">
+              <button type="button" class="btn btn-success btn-sm" id="bt-voice-import-btn"><i class="bi bi-upload"></i> Tải lên và khôi phục</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
     <div class="card"><div class="card-body pt-3">
       <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <h2 class="h5 mb-0"><b>Điện thoại, loa và tai nghe — A2DP Sink / Source</b></h2>
@@ -58,6 +169,22 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
     </div></div>
   </section>
 </main>
+<div class="modal fade" id="bt-voice-json-modal" tabindex="-1" aria-labelledby="bt-voice-json-title" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" id="bt-voice-json-title"><i class="bi bi-filetype-json"></i> Xem JSON câu lệnh Bluetooth</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+    </div>
+    <div class="modal-body">
+      <pre id="bt-voice-json-content" class="bg-light border rounded p-3 mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh"></pre>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-primary" id="bt-voice-json-copy"><i class="bi bi-clipboard"></i> Sao chép JSON</button>
+      <button type="button" class="btn btn-primary" id="bt-voice-json-modal-download"><i class="bi bi-download"></i> Tải xuống</button>
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+    </div>
+  </div></div>
+</div>
 <div class="modal fade" id="bt-key-modal" tabindex="-1" aria-labelledby="bt-key-modal-title" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form id="bt-key-form">
@@ -80,7 +207,7 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
 <script>window.vbotSourceCsrf=<?= json_encode($sourceCsrf,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;</script>
 <link rel="stylesheet" href="assets/css/searchable-select.css?v=<?php echo $Cache_UI_Ver; ?>-search-menu-4">
 <script src="assets/js/searchable-select.js?v=<?php echo $Cache_UI_Ver; ?>-search-menu-4"></script>
-<script src="assets/js/bluetooth-source.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
+<script src="assets/js/bluetooth-source.js?v=<?php echo $Cache_UI_Ver; ?>-voice-4"></script>
 <script src="assets/js/bluetooth-keys.js?v=<?php echo $Cache_UI_Ver; ?>-search-menu-5"></script>
 <script src="assets/js/page-search-navigation.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
 </body></html>

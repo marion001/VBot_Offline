@@ -231,6 +231,31 @@
         },
         "required": ["action"]
       }
+    },
+    {
+      "name": "_VBot_Bluetooth",
+      "description": "Liệt kê thiết bị Bluetooth đã ghép đôi / đã gán câu lệnh trong Bluetooth_Source.php, kết nối lại thiết bị đã từng kết nối trước đó, hoặc ngắt kết nối thiết bị Bluetooth đang kết nối. Dùng action=list để xem danh sách thiết bị (MAC, tên, trạng thái khả dụng/kết nối và câu lệnh đã gán), sau đó gọi action=connect hoặc action=disconnect với mac hoặc name chính xác. Chỉ kết nối được thiết bị đã ghép đôi và còn khả dụng trên hệ thống; nếu có nhiều thiết bị mà người dùng chưa nêu rõ tên, hãy hỏi lại tên cụ thể.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["list", "connect", "disconnect"]
+          },
+          "mac": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "Địa chỉ MAC chính xác dạng AA:BB:CC:DD:EE:FF lấy từ action=list"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Tên thiết bị Bluetooth hoặc câu lệnh đã gán trong Bluetooth_Source.php"
+          }
+        },
+        "required": ["action"]
+      }
     }
   ],
   "extensions": {

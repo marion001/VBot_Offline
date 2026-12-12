@@ -1384,6 +1384,10 @@ include 'html_head.php';
             if (($savedSchedule['task'] ?? '') === 'vbot_action' && preg_match('/^wol:[A-Za-z0-9_-]{1,64}$/D', $savedAction) && !isset($vbotActionOptions[$savedAction])) {
               $vbotActionOptions[$savedAction] = 'Máy tính Wake-on-LAN không còn tồn tại: '.substr($savedAction, 4);
             }
+            if (($savedSchedule['task'] ?? '') === 'vbot_action' && preg_match('/^bt_(connect|disconnect):([0-9A-Fa-f]{12})$/D', $savedAction, $btMatch) && !isset($vbotActionOptions[$savedAction])) {
+              $btMacFormatted = implode(':', str_split(strtoupper($btMatch[2]), 2));
+              $vbotActionOptions[$savedAction] = ($btMatch[1] === 'connect' ? 'Bluetooth: Kết nối tới ' : 'Bluetooth: Ngắt kết nối ').$btMacFormatted.' (đã lưu)';
+            }
           }
           // Hiển thị trực tiếp từng thao tác trong danh sách loại tác vụ. Giá trị
           // vẫn được chuẩn hóa về task=vbot_action + parameter khi lưu JSON.

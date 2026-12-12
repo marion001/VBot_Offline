@@ -1,35 +1,31 @@
 {
-    "version": "1.5.4",
+    "version": "1.5.5",
     "projectName": "Program VBot Offline",
-    "description": "Streaming token SSE trực tiếp từ AI (Groq / Gemini / OpenAI-Compatible) sang TTS cuốn chiếu thời gian thực, hoàn thiện 13 thành phần Rust Native (bổ sung Rust Bluetooth Agent, Rust Vector Kho Tri Thức AI, PCM DSP ABI v4 và vòng lặp chờ đánh thức gộp Rust ABI v3), thêm phụ kiện Đèn LED RGB độc lập trên Apple HomeKit và bổ sung bộ hotword tiếng Việt microWakeWord v2 mới (Hey VBot, OK VBot, Ê cu bản tinh chỉnh).",
-    "releaseDate": "11/12/2026",
+    "description": "Điều khiển kết nối/ngắt Bluetooth đa thiết bị bằng giọng nói (từ khóa, AI Function Calling, Scheduler, Voice Routines & XiaoZhi MCP _VBot_Bluetooth), hoàn thiện bộ 14 thành phần Rust Native (bổ sung libvbot_dbus_rs.so ABI v4, nâng cấp vbot-bt-source-watch CLI, libvbot_hw_rs.so /dev/gpiochip0 và libvbot_aec3_rs.so ABI v7 ALSA Mixer + batch snapshot), tối ưu HTTP Keep-Alive/Prewarm AI-TTS-STT-OAuth2, đọc nhiệt độ CPU qua sysfs không fork và chuẩn hóa log AI Stream.",
+    "releaseDate": "12/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Streaming SSE AI -> TTS cuốn chiếu thời gian thực (AI_Engine.py & Data_Processing.py): bật stream trực tiếp cho Groq, Google Gemini (:streamGenerateContent?alt=sse) và OpenAI-Compatible (Ollama/LM Studio/OpenRouter) kể cả nhánh tự trả lời sau tra cứu rỗng; tự lọc khối <think>/thought, tách mã cảm xúc [emotion] ngay token đầu cho Face UI, đẩy câu 1 sang TTS phát ngay trong lúc AI đang sinh các câu tiếp theo với hàng đợi giới hạn 2 slot song song (Semaphore(2), cắt ngang không lãng phí TTS) và phát hiện tool_calls không lọt thoại nhầm. Mở rộng TTS cuốn chiếu cân bằng cho cả trợ lý cũ trong Assistant.py."
+            "description": "Điều khiển kết nối/ngắt thiết bị Bluetooth đa thiết bị bằng giọng nói (voice_control.py, Data_Processing.py, AI_Skill_Registry.py, AI_Action_Dispatcher.py, Scheduler.py, Voice_Routines.py, VBot_XiaoAI.py): hỗ trợ gán câu lệnh riêng cho từng thiết bị trong resource/bluetooth/voice_commands.json (schema v2, tối đa 64 thiết bị), hỏi làm rõ khi có nhiều thiết bị đã ghép đôi, hoạt động đồng nhất ở cả chế độ thường, Pre-AI 0-token, chế độ AI (tool bluetooth_control), lịch hẹn/kịch bản giọng nói và công cụ MCP nội bộ XiaoZhi (_VBot_Bluetooth); Việt hóa thông báo lỗi BlueZ tự nhiên kèm ngưỡng chờ 10-12 giây."
         },
         {
             "type": "feature",
-            "description": "Hoàn thiện hệ sinh thái 13 binary/thư viện Rust Native (ARMv7 GLIBC 2.30, 100% có fallback Python): bổ sung vbot-bt-agent (thay thế Bluetooth Agent Python — giảm PSS từ 5.9 MB xuống 1.3 MB, toàn bộ 7 daemon nền VBot chạy thuần Rust), libvbot_kb_rs.so (tăng tốc tạo vector 256 chiều Kho Tri Thức 4.6x và chấm cosine 2000 đoạn 161x, bỏ nạp NumPy), nâng cấp libvbot_aec3_rs.so lên ABI v4 (RMS/scale/downmix/resample/trim silence giúp chuyển WAV STT không cần pydub/ffmpeg) và libvbot_mww_rs.so lên ABI v3 (gộp vòng lặp chờ đánh thức ALSA Mic -> WebRTC MicProcessor -> MicroFrontend -> TFLite ngoài GIL giảm 8x lượt đánh thức Python)."
-        },
-        {
-            "type": "feature",
-            "description": "Apple HomeKit (VBot_HomeKit.js & vbot-client.js): bổ sung phụ kiện độc lập Đèn LED VBot (Categories.LIGHTBULB) hỗ trợ Bật/Tắt, Độ sáng và Bảng màu RGB/HSV đầy đủ, gom lệnh chống spam và đồng bộ trạng thái 2 chiều thời gian thực qua SSE với WebUI & Home Assistant."
+            "description": "Hoàn thiện bộ 14 binary/thư viện Rust Native (ARMv7 GLIBC 2.31, 100% có fallback Python): bổ sung libvbot_dbus_rs.so (ABI v4 — lắng nghe D-Bus AirPlay/Bluetooth/DLNA tắt sạch 0 giây trễ, đọc trạng thái systemd và gọi BlueZ trực tiếp trong tiến trình chỉ ~11 ms, 0 fork Python), mở rộng vbot-bt-source-watch xử lý native toàn bộ lệnh connect/select/disconnect/local/autoconnect (nhanh hơn 7x-10x), nâng cấp libvbot_hw_rs.so đọc nút nhấn vật lý & Rotary Encoder trực tiếp qua /dev/gpiochip0 (sẵn sàng Bookworm/Pi 5) kèm net_if_addrs, và nâng cấp libvbot_aec3_rs.so lên ABI v7 (điều khiển âm lượng ALSA Mixer trực tiếp & đọc batch snapshot mixer 1 lần gọi FFI nhanh hơn ~36x, bỏ fork amixer)."
         },
         {
             "type": "improvement",
-            "description": "Bổ sung và nâng cấp bộ từ khóa tiếng Việt microWakeWord v2 (resource/microwakeword/models/) chuẩn cửa sổ trượt 5: hey_vbot.tflite ('Hey VBot' — 100% nhận giọng thật, 0/40 báo nhầm), ok_vbot.tflite ('OK VBot'), em_oi.tflite ('Em ơi') và bản tinh chỉnh mới e_cu.tflite ('Ê cu' — 100% nhận, 0/40 báo nhầm); sửa record_samples.py giữ 1 phiên PvRecorder duy nhất tránh cảnh báo mmap() khi thu liên tục trên 30 mẫu."
+            "description": "Tối ưu độ trễ hội thoại AI/TTS/STT và giảm fork hệ thống (Lib_System.py, TTS_Processing.py, VBot.py, Streaming.py): nâng aiohttp TCPConnector keepalive_timeout lên 55 giây, cấu hình ThreadLocalSession pool 16 kết nối keep-alive, mở rộng prewarm TLS 0-token cho đầy đủ AI/TTS/STT (bao gồm Google Cloud TTS/STT, Edge SSML, Google Translate và luồng đánh thức từ xa ESP32/Android), làm nóng trước OAuth2 access token Google Cloud TTS REST lúc khởi động/đánh thức và chuyển read_cpu_temperature() sang đọc trực tiếp /sys/class/thermal/thermal_zone0/temp (~0.15 ms, nhanh hơn ~79x so với vcgencmd, giữ fallback)."
+        },
+        {
+            "type": "improvement",
+            "description": "Chuẩn hóa định dạng log phản hồi AI Stream trong AI_Engine.py theo cấu trúc thống nhất [AI Engine - <Provider>][Stream-01-1239ms] áp dụng chung cho Groq, Google Gemini, OpenAI-Compatible và nhánh tự trả lời sau tra cứu."
         },
         {
             "type": "fix",
-            "description": "Rà soát chuyên sâu và vá các lỗi ẩn: chặn đánh thức ma (stale wakeword race) khi cắt ngang vòng lặp gộp Rust trong VBot.py, bọc xử lý rớt mạng giữa luồng SSE trong answer_after_empty_tool_async tránh đọc đè câu fallback, bổ sung log lỗi TTS cho nhánh streaming, ràng buộc kích thước bộ đệm FFI trước khi gọi Rust vbot_kb_cosine_batch, tối ưu đọc bytes trong atomic_write_json (Lib_System.py) và chuẩn hóa luồng điều khiển non-blocking cho đèn LED HomeKit."
-        },
-        {
-            "type": "improvement",
-            "description": "Cho phép tùy chỉnh 3 mốc thời gian nhớ thiết bị Home Assistant trong Config.json -> home_assistant.device_memory_timeouts (control_context_sec=120s, clarification_choice_sec=30s, ai_context_sec=60s; tự dùng mặc định nếu thiếu khóa)."
+            "description": "Rà soát chuyên sâu và vá các lỗi biên trong chuỗi Bluetooth giọng nói, AI/Scheduler/XiaoZhi MCP: khóa ghi flock và tự phân quyền chủ sở hữu cho voice_commands.json khi chạy qua sudo, kiểm tra trùng câu lệnh đang bật, xử lý chuẩn UTF-8 tiếng Việt qua Base64 và bảo vệ fallback an toàn khi thiết bị không phản hồi."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.5.3"
+    "previousVersion": "1.5.4"
 }

@@ -68,7 +68,7 @@ def validate_action(action):
     registry = json.loads((ROOT / 'resource/action_registry.json').read_text(encoding='utf-8-sig'))
     if action in {item['id'] for item in registry['actions']}:
         return
-    if re.fullmatch(r'playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12}', action):
+    if re.fullmatch(r'playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12}|bt_(?:connect|disconnect):[0-9A-Fa-f]{12}|led_effect:[a-z][a-z0-9_]{0,63}', action):
         return
     if re.fullmatch(r'(?:toggle:)?(?:ir:[0-9a-f]{40}|tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|hass:[A-Za-z0-9_-]{1,220}|wol:[A-Za-z0-9_-]{1,64})', action):
         return
@@ -80,9 +80,29 @@ def validate_action(action):
 
 
 def connected():
-    import dbus
-    bus = dbus.SystemBus()
-    objects = dbus.Interface(bus.get_object('org.bluez', '/'), 'org.freedesktop.DBus.ObjectManager').GetManagedObjects(timeout=5)
+    objects = None
+    try:
+        import sys as _sys
+        rs_mod = _sys.modules.get('_vbot_dbus_rs_mod')
+        if rs_mod is None:
+            import importlib.util as _ilu
+            rs_path = ROOT / 'resource' / 'tools' / 'dbus_rs.py'
+            if rs_path.is_file():
+                spec = _ilu.spec_from_file_location('_vbot_dbus_rs_mod', str(rs_path))
+                if spec is not None and spec.loader is not None:
+                    rs_mod = _ilu.module_from_spec(spec)
+                    _sys.modules['_vbot_dbus_rs_mod'] = rs_mod
+                    spec.loader.exec_module(rs_mod)
+        if rs_mod is not None and hasattr(rs_mod, 'call_void_reply_json'):
+            ok, data = rs_mod.call_void_reply_json('org.bluez', '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects', timeout_ms=5000)
+            if ok and isinstance(data, dict):
+                objects = data
+    except Exception:
+        objects = None
+    if objects is None:
+        import dbus
+        bus = dbus.SystemBus()
+        objects = dbus.Interface(bus.get_object('org.bluez', '/'), 'org.freedesktop.DBus.ObjectManager').GetManagedObjects(timeout=5)
     return [dict(mac=str(p['Address']).upper(), name=str(p.get('Alias') or p.get('Name') or 'Thiết bị Bluetooth'), names={str(p.get('Alias', '')), str(p.get('Name', ''))})
             for interfaces in objects.values() for p in [interfaces.get('org.bluez.Device1', {})]
             if p.get('Connected') and p.get('Address')]

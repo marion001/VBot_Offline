@@ -767,7 +767,7 @@ include 'html_head.php';
             <div class="card-body">
               <h5 class="card-title" id="mcp-builtin-section">MCP Nội Bộ Hệ Thống System VBot Control <i class="bi bi-question-circle-fill" onclick="show_message('Máy chủ, Server khi được kết nối sẽ có thể tương tác được với hệ thống VBot')"></i></h5>
               <p class="small text-muted">Các MCP mới mặc định tắt. Chọn công tắc tương ứng rồi lưu và khởi động lại VBot để cập nhật danh sách công cụ XiaoZhi. Chức năng gốc cũng cần được bật trong Config.php.</p>
-              <p class="small"><a href="Calendar_Events.php">Sự kiện, ngày lễ, kỉ niệm</a> · <a href="Voice_Routines.php">Kịch bản nhiều bước</a> · <a href="LAN_Calls.php">Gọi LAN</a> · <a href="Wake_On_LAN.php">Wake-on-LAN</a> · <a href="Internal_IR.php">IR Remote GPIO</a> · <a href="HASS_Customize.php">Home Assistant tùy chỉnh (Custom HASS)</a></p>
+              <p class="small"><a href="Calendar_Events.php">Sự kiện, ngày lễ, kỉ niệm</a> · <a href="Voice_Routines.php">Kịch bản nhiều bước</a> · <a href="LAN_Calls.php">Gọi LAN</a> · <a href="Wake_On_LAN.php">Wake-on-LAN</a> · <a href="Internal_IR.php">IR Remote GPIO</a> · <a href="HASS_Customize.php">Home Assistant tùy chỉnh (Custom HASS)</a> · <a href="Bluetooth_Source.php">Bluetooth (Gán câu lệnh)</a></p>
               <p class="small text-muted">MCP <code>_VBot_HASS_Custom</code> đọc các tác vụ đã lưu trong Custom HASS, liệt kê và chạy theo tên hoặc ID. Tác vụ đang tắt sẽ không được thực thi; không cần chép dữ liệu sang file MCP.</p>
 <?php
 if (!$MCP_data_json || !isset($MCP_data_json['tools'])) {
@@ -823,6 +823,56 @@ foreach ($MCP_data_json['tools'] as $tool) {
             .'<span class="badge '.($xiaozhi_ready?'bg-success':'bg-danger').'">XiaoZhi '.($xiaozhi_ready?'đang bật':'đang tắt').'</span> '
             .'<span class="badge '.($events_ready?'bg-success':'bg-danger').'">Calendar Events '.($events_ready?'đang bật':'đang tắt').'</span></small>'
             .'<div class="small text-muted mt-1">Tool chỉ được gửi tới server XiaoZhi khi hai điều kiện trên và công tắc MCP này đều bật.</div></div>';
+    }
+    if (($tool['name'] ?? '') === '_VBot_Bluetooth') {
+        $bt_status_file = '/run/vbot-bt-source-status.json';
+        $bt_voice_file = $VBot_Offline.'resource/bluetooth/voice_commands.json';
+        $bt_paired_map = [];
+        if (is_file($bt_status_file) && is_readable($bt_status_file)) {
+            $bt_status_raw = json_decode((string) @file_get_contents($bt_status_file), true);
+            foreach (is_array($bt_status_raw['devices'] ?? null) ? $bt_status_raw['devices'] : [] as $bt_dev) {
+                if (!is_array($bt_dev) || (empty($bt_dev['paired']) && empty($bt_dev['connected']))) continue;
+                $bt_mac = strtoupper(trim((string) ($bt_dev['mac'] ?? '')));
+                if ($bt_mac === '') continue;
+                $bt_paired_map[$bt_mac] = [
+                    'name' => trim((string) ($bt_dev['name'] ?? $bt_mac)) ?: $bt_mac,
+                    'connected' => !empty($bt_dev['connected']),
+                ];
+            }
+        }
+        $bt_saved_list = [];
+        if (is_file($bt_voice_file) && is_readable($bt_voice_file)) {
+            $bt_voice_raw = json_decode((string) @file_get_contents($bt_voice_file), true);
+            if (is_array($bt_voice_raw['devices'] ?? null)) {
+                $bt_saved_list = $bt_voice_raw['devices'];
+            } elseif (is_array($bt_voice_raw)) {
+                foreach (['connect', 'disconnect'] as $bt_side) {
+                    if (is_array($bt_voice_raw[$bt_side] ?? null) && !empty($bt_voice_raw[$bt_side]['mac'])) {
+                        $bt_saved_list[] = $bt_voice_raw[$bt_side];
+                    }
+                }
+            }
+        }
+        $bt_badges = [];
+        $bt_seen = [];
+        foreach ($bt_paired_map as $bt_mac => $bt_info) {
+            $bt_seen[$bt_mac] = true;
+            $label = htmlspecialchars($bt_info['name'], ENT_QUOTES, 'UTF-8');
+            $cls = $bt_info['connected'] ? 'bg-success' : 'bg-primary';
+            $bt_badges[] = '<span class="badge '.$cls.' me-1 mb-1">'.$label.($bt_info['connected'] ? ' (Đang nối)' : '').'</span>';
+        }
+        foreach ($bt_saved_list as $bt_saved) {
+            if (!is_array($bt_saved)) continue;
+            $bt_mac = strtoupper(trim((string) ($bt_saved['mac'] ?? '')));
+            if ($bt_mac === '' || isset($bt_seen[$bt_mac])) continue;
+            $label = htmlspecialchars(trim((string) ($bt_saved['name'] ?? $bt_mac)) ?: $bt_mac, ENT_QUOTES, 'UTF-8');
+            $bt_badges[] = '<span class="badge bg-danger me-1 mb-1">'.$label.' — Thiết Bị Không Khả Dụng</span>';
+        }
+        $playlist_choices_html .= '<div class="mt-2 p-2 border rounded bg-light">'
+            .'<small class="text-dark"><b><i class="bi bi-bluetooth"></i> Thiết bị Bluetooth khả dụng / đã gán câu lệnh:</b></small><br>'
+            .($bt_badges ? implode('', $bt_badges) : '<span class="small text-muted">Chưa có thiết bị Bluetooth nào đã ghép đôi.</span>')
+            .'<div class="small text-muted mt-1">Quản lý thiết bị & gán câu lệnh tại <a href="Bluetooth_Source.php">Bluetooth_Source.php</a>.</div>'
+            .'</div>';
     }
     echo "<tr>
             <th scope='row' style='text-align: center; vertical-align: middle;'>{$stt_mcp}</th>

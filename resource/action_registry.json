@@ -5,6 +5,8 @@
     {"id": "wakeup", "label": "Đánh thức VBot"},
     {"id": "lan_call_toggle", "label": "Gọi LAN: Nhận hoặc kết thúc cuộc gọi"},
     {"id": "lan_call_end", "label": "Gọi LAN: Kết thúc / từ chối cuộc gọi"},
+    {"id": "bt_connect", "label": "Bluetooth: Kết nối thiết bị mặc định (đã gán)"},
+    {"id": "bt_disconnect", "label": "Bluetooth: Ngắt kết nối thiết bị đang kết nối"},
     {"id": "volume_up", "label": "Tăng âm lượng"},
     {"id": "volume_down", "label": "Giảm âm lượng"},
     {"id": "volume_max", "label": "Âm lượng lớn nhất"},

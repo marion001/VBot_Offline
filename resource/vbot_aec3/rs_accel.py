@@ -117,6 +117,39 @@ def load_rust_aec3():
                 ]
                 lib.vbot_pcm_trim_silence_s16.restype = C.c_int
 
+            # Native ALSA Mixer control API (ABI v5, 0-fork amixer replacement)
+            if abi >= 5:
+                lib.vbot_alsa_mixer_set_volume_pct.argtypes = [C.c_char_p, C.c_char_p, C.c_int]
+                lib.vbot_alsa_mixer_set_volume_pct.restype = C.c_int
+                lib.vbot_alsa_mixer_get_volume_pct.argtypes = [C.c_char_p, C.c_char_p]
+                lib.vbot_alsa_mixer_get_volume_pct.restype = C.c_int
+                lib.vbot_alsa_mixer_set_raw.argtypes = [C.c_char_p, C.c_char_p, C.c_long, C.c_int]
+                lib.vbot_alsa_mixer_set_raw.restype = C.c_int
+                lib.vbot_alsa_mixer_set_enum.argtypes = [C.c_char_p, C.c_char_p, C.c_char_p]
+                lib.vbot_alsa_mixer_set_enum.restype = C.c_int
+                lib.vbot_alsa_mixer_get_summary.argtypes = [C.c_char_p, C.c_char_p, C.c_char_p, C.c_size_t]
+                lib.vbot_alsa_mixer_get_summary.restype = C.c_int
+
+            # Persistent ALSA PCM S16_LE playback stream API (ABI v6, replaces Popen('aplay') in LAN_Calls)
+            if abi >= 6:
+                lib.vbot_alsa_stream_open.argtypes = [C.c_char_p, C.c_int, C.c_int, C.c_int]
+                lib.vbot_alsa_stream_open.restype = C.c_void_p
+                lib.vbot_alsa_stream_write.argtypes = [C.c_void_p, C.c_char_p, C.c_size_t]
+                lib.vbot_alsa_stream_write.restype = C.c_int
+                lib.vbot_alsa_stream_interrupt.argtypes = [C.c_void_p]
+                lib.vbot_alsa_stream_interrupt.restype = None
+                lib.vbot_alsa_stream_close.argtypes = [C.c_void_p]
+                lib.vbot_alsa_stream_close.restype = None
+
+            # Batch ALSA Mixer snapshot API (ABI v7, single snd_mixer_open, 0 amixer forks)
+            if abi >= 7:
+                lib.vbot_alsa_mixer_get_summaries_batch_alloc.argtypes = [
+                    C.c_char_p, C.c_char_p, C.POINTER(C.c_size_t),
+                ]
+                lib.vbot_alsa_mixer_get_summaries_batch_alloc.restype = C.c_void_p
+                lib.vbot_alsa_mixer_free_str.argtypes = [C.c_void_p]
+                lib.vbot_alsa_mixer_free_str.restype = None
+
             _LIB = lib
             return lib
         except OSError:
@@ -242,3 +275,248 @@ def play_alsa_pcm_s16(pcm_bytes, sample_rate=44100, channels=2, volume_scale=1.0
     buf = (C.c_int16 * (num_frames * int(channels))).from_buffer_copy(pcm_bytes[:num_frames * frame_bytes])
     rc = int(lib.vbot_alsa_play_pcm_s16(dev_arg, buf, int(num_frames), int(sample_rate), int(channels), float(volume_scale)))
     return rc == 1
+
+
+def _alsa_mixer_rs_lib():
+    if os.environ.get('VBOT_USE_PYTHON_ALSA_MIXER', '').strip().lower() in ('1', 'true', 'yes'):
+        return None
+    lib = load_rust_aec3()
+    if lib is None or not hasattr(lib, 'vbot_alsa_mixer_set_volume_pct'):
+        return None
+    return lib
+
+
+def alsa_mixer_set_volume_pct(control, pct, card=None):
+    """Đặt âm lượng ALSA mixer theo % (0..100) trực tiếp qua libasound (0 fork amixer)."""
+    lib = _alsa_mixer_rs_lib()
+    if lib is None or not control:
+        return False
+    card_b = str(card).encode('utf-8') if card else None
+    ctl_b = str(control).encode('utf-8')
+    return int(lib.vbot_alsa_mixer_set_volume_pct(card_b, ctl_b, int(pct))) == 1
+
+
+def alsa_mixer_get_volume_pct(control, card=None):
+    """Đọc âm lượng ALSA mixer theo % (0..100) trực tiếp qua libasound; trả None nếu lỗi."""
+    lib = _alsa_mixer_rs_lib()
+    if lib is None or not control:
+        return None
+    card_b = str(card).encode('utf-8') if card else None
+    ctl_b = str(control).encode('utf-8')
+    val = int(lib.vbot_alsa_mixer_get_volume_pct(card_b, ctl_b))
+    return val if 0 <= val <= 100 else None
+
+
+def alsa_mixer_set_raw(control, raw_value=-1, switch_mode=-1, card=None):
+    """Đặt giá trị raw ALSA mixer và/hoặc công tắc (switch_mode: -1 giữ nguyên, 0 off, 1 on, 2 cap, 3 nocap)."""
+    lib = _alsa_mixer_rs_lib()
+    if lib is None or not control:
+        return False
+    card_b = str(card).encode('utf-8') if card else None
+    ctl_b = str(control).encode('utf-8')
+    return int(lib.vbot_alsa_mixer_set_raw(card_b, ctl_b, int(raw_value), int(switch_mode))) == 1
+
+
+def alsa_mixer_set_enum(control, item_name, card=None):
+    """Đặt giá trị enum ALSA mixer (vd: 'ALC Function' -> 'Off') trực tiếp qua libasound."""
+    lib = _alsa_mixer_rs_lib()
+    if lib is None or not control or not item_name:
+        return False
+    card_b = str(card).encode('utf-8') if card else None
+    ctl_b = str(control).encode('utf-8')
+    item_b = str(item_name).encode('utf-8')
+    return int(lib.vbot_alsa_mixer_set_enum(card_b, ctl_b, item_b)) == 1
+
+
+def alsa_mixer_get_summary(control, card=None):
+    """Đọc tóm tắt trạng thái 1 control ALSA mixer trực tiếp qua libasound; trả None nếu lỗi."""
+    lib = _alsa_mixer_rs_lib()
+    if lib is None or not control:
+        return None
+    card_b = str(card).encode('utf-8') if card else None
+    ctl_b = str(control).encode('utf-8')
+    buf = C.create_string_buffer(256)
+    rc = int(lib.vbot_alsa_mixer_get_summary(card_b, ctl_b, buf, 256))
+    if rc < 0:
+        return None
+    return buf.value.decode('utf-8', errors='replace')
+
+
+def alsa_mixer_get_summaries_batch(controls, card=None):
+    """Đọc tóm tắt nhiều control ALSA mixer trong 1 lần mở card duy nhất (ABI v7, 0 fork amixer)."""
+    lib = _alsa_mixer_rs_lib()
+    if lib is None or not hasattr(lib, 'vbot_alsa_mixer_get_summaries_batch_alloc'):
+        return None
+    clean = [str(c).strip() for c in (controls or ()) if str(c).strip()]
+    if not clean:
+        return {}
+    card_b = str(card).encode('utf-8') if card else None
+    ctls_b = '\n'.join(clean).encode('utf-8')
+    out_len = C.c_size_t(0)
+    ptr = lib.vbot_alsa_mixer_get_summaries_batch_alloc(card_b, ctls_b, C.byref(out_len))
+    if not ptr:
+        return None
+    try:
+        raw = C.string_at(ptr, int(out_len.value)).decode('utf-8', errors='replace')
+    finally:
+        lib.vbot_alsa_mixer_free_str(ptr)
+    try:
+        import json as _json
+        data = _json.loads(raw)
+        if isinstance(data, dict):
+            return {c: str(data.get(c, '')) for c in clean}
+    except Exception:
+        pass
+    return None
+
+
+class RustAlsaStream:
+    """Luồng phát PCM S16_LE trực tiếp qua ALSA bằng Rust (ABI v6), thay thế Popen(['aplay', ...])."""
+
+    def __init__(self, device=None, sample_rate=16000, channels=1, latency_us=60000):
+        if os.environ.get('VBOT_DISABLE_RUST_ALSA_PLAY', '').strip().lower() in ('1', 'true', 'yes'):
+            raise RuntimeError('Rust ALSA stream disabled by env')
+        lib = load_rust_aec3()
+        if lib is None or not hasattr(lib, 'vbot_alsa_stream_open'):
+            raise RuntimeError('libvbot_aec3_rs ABI v6 không khả dụng')
+        dev_b = device.encode('utf-8') if isinstance(device, str) and device else None
+        h = lib.vbot_alsa_stream_open(dev_b, int(sample_rate), int(channels), int(latency_us))
+        if not h:
+            raise RuntimeError(f'Không mở được ALSA stream device={device or "default"}')
+        self._lib = lib
+        self._handle = h
+        self._closed = False
+
+    def write(self, pcm_bytes):
+        if self._closed or not self._handle:
+            raise RuntimeError('ALSA phát âm thanh đã dừng')
+        if not pcm_bytes:
+            return 0
+        raw = pcm_bytes if isinstance(pcm_bytes, bytes) else bytes(pcm_bytes)
+        rc = int(self._lib.vbot_alsa_stream_write(self._handle, raw, len(raw)))
+        if rc < 0:
+            raise RuntimeError(f'ALSA phát âm thanh đã dừng (rc={rc})')
+        return rc
+
+    def interrupt(self):
+        h = self._handle
+        if h and not self._closed:
+            self._lib.vbot_alsa_stream_interrupt(h)
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        h = self._handle
+        self._handle = None
+        if h:
+            self._lib.vbot_alsa_stream_close(h)
+
+
+def open_alsa_stream(device=None, sample_rate=16000, channels=1, latency_us=60000):
+    """Mở RustAlsaStream; trả None nếu cần fallback về aplay."""
+    try:
+        return RustAlsaStream(device=device, sample_rate=sample_rate, channels=channels, latency_us=latency_us)
+    except Exception:
+        return None
+
+
+class RustAudioOpCompat:
+    """Drop-in replacement cho module `audioop` (bị xóa từ Python 3.13) dùng libvbot_aec3_rs (ABI v4+)."""
+
+    @staticmethod
+    def rms(fragment, width):
+        if width == 2:
+            val = pcm_rms_s16(fragment)
+            if val is not None:
+                return val
+        import array as _arr
+        import math as _math
+        if not fragment or width != 2:
+            return 0
+        samples = _arr.array('h')
+        samples.frombytes(fragment[:(len(fragment) // 2) * 2])
+        if not samples:
+            return 0
+        acc = sum(s * s for s in samples)
+        return int(_math.sqrt(acc / len(samples)))
+
+    @staticmethod
+    def mul(fragment, width, factor):
+        if width == 2:
+            res = pcm_scale_s16(fragment, factor)
+            if res is not None:
+                return res[0]
+        import array as _arr
+        if not fragment or width != 2:
+            return b''
+        g = float(factor)
+        samples = _arr.array('h')
+        samples.frombytes(fragment[:(len(fragment) // 2) * 2])
+        out = _arr.array('h', (max(-32768, min(32767, int(round(s * g)))) for s in samples))
+        return out.tobytes()
+
+    @staticmethod
+    def max(fragment, width):
+        if not fragment or width != 2:
+            return 0
+        import array as _arr
+        samples = _arr.array('h')
+        samples.frombytes(fragment[:(len(fragment) // 2) * 2])
+        if not samples:
+            return 0
+        lo = min(samples)
+        hi = max(samples)
+        return max(abs(lo), abs(hi))
+
+    @staticmethod
+    def tomono(fragment, width, lfactor, rfactor):
+        if width == 2 and abs(float(lfactor) - 0.5) < 1e-6 and abs(float(rfactor) - 0.5) < 1e-6:
+            res = pcm_to_mono_s16(fragment, 2)
+            if res is not None:
+                return res
+        import array as _arr
+        if not fragment or width != 2:
+            return b''
+        samples = _arr.array('h')
+        samples.frombytes(fragment[:(len(fragment) // 4) * 4])
+        lf, rf = float(lfactor), float(rfactor)
+        out = _arr.array(
+            'h',
+            (
+                max(-32768, min(32767, int(round(samples[i] * lf + samples[i + 1] * rf))))
+                for i in range(0, len(samples), 2)
+            ),
+        )
+        return out.tobytes()
+
+    @staticmethod
+    def ratecv(fragment, width, nchannels, inrate, outrate, state, _weightA=1, _weightB=0):
+        if width == 2 and nchannels == 1:
+            res = pcm_resample_linear_s16(fragment, inrate, outrate)
+            if res is not None:
+                return res, state
+        if inrate == outrate or not fragment:
+            return fragment, state
+        import array as _arr
+        samples = _arr.array('h')
+        samples.frombytes(fragment[:(len(fragment) // 2) * 2])
+        n_in = len(samples)
+        if n_in == 0:
+            return b'', state
+        n_out = max(1, int(round(n_in * float(outrate) / float(inrate))))
+        ratio = float(inrate) / float(outrate)
+        out = _arr.array('h')
+        for j in range(n_out):
+            pos = j * ratio
+            i0 = int(pos)
+            if i0 >= n_in - 1:
+                out.append(samples[-1])
+            else:
+                frac = pos - i0
+                out.append(max(-32768, min(32767, int(round(samples[i0] * (1.0 - frac) + samples[i0 + 1] * frac)))))
+        return out.tobytes(), state
+
+
+def get_audioop_compat():
+    return RustAudioOpCompat

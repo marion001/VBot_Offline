@@ -189,6 +189,15 @@
             "message": "Nội dung thông báo"
           }
         },
+        "bluetooth_control": {
+          "label": "Kết nối & Ngắt kết nối Bluetooth",
+          "description": "Kết nối lại thiết bị Bluetooth đã ghép đôi trước đó, ngắt kết nối thiết bị đang kết nối, hoặc xem danh sách thiết bị Bluetooth đã lưu / đã gán câu lệnh trong Bluetooth_Source.php.",
+          "parameters": {
+            "action": "connect (kết nối thiết bị đã ghép đôi), disconnect (ngắt kết nối thiết bị đang kết nối), list_devices (xem danh sách thiết bị Bluetooth đã lưu và câu lệnh đã gán)",
+            "device_name": "Tên thiết bị Bluetooth hoặc câu lệnh đã gán (để trống nếu chưa nêu rõ)",
+            "mac": "Địa chỉ MAC dạng AA:BB:CC:DD:EE:FF (tùy chọn nếu đã biết)"
+          }
+        },
         "system_control": {
           "label": "Thông tin & Lệnh hệ thống",
           "description": "Xem giờ, thứ mấy/ngày tháng hôm nay, IP hoặc khởi động lại VBot/thiết bị.",
@@ -383,6 +392,15 @@
           "description": "Play chime and announce a message aloud across the home.",
           "parameters": {
             "message": "Announcement text"
+          }
+        },
+        "bluetooth_control": {
+          "label": "Bluetooth Device Connect & Disconnect",
+          "description": "Reconnect a previously paired Bluetooth device, disconnect a connected Bluetooth device, or list paired/bound Bluetooth devices configured in Bluetooth_Source.php.",
+          "parameters": {
+            "action": "connect (paired devices only), disconnect (currently connected devices), or list_devices",
+            "device_name": "Bluetooth device name or bound voice phrase (empty if unspecified)",
+            "mac": "Optional Bluetooth MAC address AA:BB:CC:DD:EE:FF"
           }
         },
         "system_control": {
