@@ -182,7 +182,7 @@ function vbotApiIsSensitiveFilePath($path)
     $normalized = strtolower(str_replace('\\', '/', (string) $path));
     $baseName = basename($normalized);
     if (in_array($baseName, [
-        'config.json', 'config.json.bak', 'config_new.json', 'config_old.json',
+        'config.json', 'config.json.bak', 'config.json.before-lan-save.json', 'config_new.json', 'config_old.json',
         'client_secret.json', 'verify_token.json', 'profiles.json',
         'stt_token_google_cloud.json', 'tts_token_google_cloud.json',
     ], true)) {

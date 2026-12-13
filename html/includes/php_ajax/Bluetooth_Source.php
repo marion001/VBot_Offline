@@ -42,15 +42,21 @@ try {
             elseif (strlen($name)>240) $name=substr($name,0,240);
             $role=strtolower(trim((string)($decoded['role']??'')));
             if (!in_array($role,['','output','input','auto'],true)) $role='auto';
-            $rawConn=(string)($decoded['connect_phrase']??'');
-            $rawDisc=(string)($decoded['disconnect_phrase']??'');
-            $connNorm=preg_replace('/\s+/u',' ',$rawConn);
-            $discNorm=preg_replace('/\s+/u',' ',$rawDisc);
-            $connPhrase=trim($connNorm===null?$rawConn:$connNorm);
-            $discPhrase=trim($discNorm===null?$rawDisc:$discNorm);
+            $cleanMultilinePhrase=static function(string $raw): string {
+                $lines=preg_split('/\r\n|\r|\n/',$raw);
+                $out=[];
+                foreach (is_array($lines)?$lines:[] as $line) {
+                    $norm=preg_replace('/[ \t]+/u',' ',$line);
+                    $trimmed=trim($norm===null?$line:$norm);
+                    if ($trimmed!=='') $out[]=$trimmed;
+                }
+                return implode("\n",$out);
+            };
+            $connPhrase=$cleanMultilinePhrase((string)($decoded['connect_phrase']??''));
+            $discPhrase=$cleanMultilinePhrase((string)($decoded['disconnect_phrase']??''));
             $connLen=function_exists('mb_strlen')?mb_strlen($connPhrase,'UTF-8'):strlen($connPhrase);
             $discLen=function_exists('mb_strlen')?mb_strlen($discPhrase,'UTF-8'):strlen($discPhrase);
-            if ($connLen>120 || $discLen>120) throw new InvalidArgumentException('Câu lệnh Bluetooth tối đa 120 ký tự');
+            if ($connLen>500 || $discLen>500) throw new InvalidArgumentException('Câu lệnh Bluetooth tối đa 500 ký tự');
             $connActive=!empty($decoded['connect_active']);
             $discActive=!empty($decoded['disconnect_active']);
             if ($connActive && $connPhrase==='') throw new InvalidArgumentException('Vui lòng nhập câu lệnh kết nối khi bật Kích hoạt');
@@ -162,9 +168,14 @@ try {
     }
     if ($action==='status' && !empty($data['success'])) {
         $voiceFile=rtrim($VBot_Offline,'/\\').'/resource/bluetooth/voice_commands.json';
-        $voiceBindings=['version'=>2,'devices'=>[]];
+        $cfgBtTh=isset($Config['bluetooth']['voice_command_threshold']) && is_numeric($Config['bluetooth']['voice_command_threshold'])
+            ? round(max(0.50, min(1.00, (float)$Config['bluetooth']['voice_command_threshold'])), 2)
+            : 0.95;
+        $voiceBindings=['version'=>2,'minimum_threshold'=>$cfgBtTh,'devices'=>[]];
         if (is_file($voiceFile) && is_readable($voiceFile)) {
-            $parsedVoice=json_decode((string)file_get_contents($voiceFile),true);
+            $rawVoiceJson=(string)file_get_contents($voiceFile);
+            if (strncmp($rawVoiceJson,"\xEF\xBB\xBF",3)===0) $rawVoiceJson=substr($rawVoiceJson,3);
+            $parsedVoice=json_decode($rawVoiceJson,true);
             if (is_array($parsedVoice)) {
                 if (isset($parsedVoice['devices']) && is_array($parsedVoice['devices'])) {
                     $voiceBindings['devices']=array_values($parsedVoice['devices']);
@@ -194,7 +205,9 @@ try {
                 $bp=$btBackupDir.'/'.$bf;
                 if (!is_file($bp) || is_link($bp)) continue;
                 $bCount=0;
-                $bDoc=json_decode((string)@file_get_contents($bp),true);
+                $rawBJson=(string)@file_get_contents($bp);
+                if (strncmp($rawBJson,"\xEF\xBB\xBF",3)===0) $rawBJson=substr($rawBJson,3);
+                $bDoc=json_decode($rawBJson,true);
                 if (is_array($bDoc) && isset($bDoc['devices']) && is_array($bDoc['devices'])) $bCount=count($bDoc['devices']);
                 $btBackups[]=['name'=>$bf,'size'=>(int)@filesize($bp),'mtime'=>(int)@filemtime($bp),'count'=>$bCount];
             }

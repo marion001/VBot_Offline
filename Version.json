@@ -1,31 +1,35 @@
 {
-    "version": "1.5.5",
+    "version": "1.5.6",
     "projectName": "Program VBot Offline",
-    "description": "Điều khiển kết nối/ngắt Bluetooth đa thiết bị bằng giọng nói (từ khóa, AI Function Calling, Scheduler, Voice Routines & XiaoZhi MCP _VBot_Bluetooth), hoàn thiện bộ 14 thành phần Rust Native (bổ sung libvbot_dbus_rs.so ABI v4, nâng cấp vbot-bt-source-watch CLI, libvbot_hw_rs.so /dev/gpiochip0 và libvbot_aec3_rs.so ABI v7 ALSA Mixer + batch snapshot), tối ưu HTTP Keep-Alive/Prewarm AI-TTS-STT-OAuth2, đọc nhiệt độ CPU qua sysfs không fork và chuẩn hóa log AI Stream.",
-    "releaseDate": "12/12/2026",
+    "description": "Hỗ trợ 2 Micro Stereo với Rust Dual-Mic DSP (libvbot_aec3_rs.so ABI v9: GCC-PHAT DOA, Beamforming, Dual-AEC3, Fail-Safe 1 Mic), tăng tốc hội thoại với Smart EOS VAD + Gapless Streaming TTS (libmpg123 + Rust ALSA) + Smart Follow-up + TTS Barge-in, LED chỉ hướng DOA, đo độ trễ từng chặng Voice Latency, khớp câu lệnh Bluetooth nhiều dòng theo ngưỡng kiểu Home Assistant (mặc định 0.95) và tối ưu RAM khởi động (~99 MB RSS trên Pi Zero 2W).",
+    "releaseDate": "13/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Điều khiển kết nối/ngắt thiết bị Bluetooth đa thiết bị bằng giọng nói (voice_control.py, Data_Processing.py, AI_Skill_Registry.py, AI_Action_Dispatcher.py, Scheduler.py, Voice_Routines.py, VBot_XiaoAI.py): hỗ trợ gán câu lệnh riêng cho từng thiết bị trong resource/bluetooth/voice_commands.json (schema v2, tối đa 64 thiết bị), hỏi làm rõ khi có nhiều thiết bị đã ghép đôi, hoạt động đồng nhất ở cả chế độ thường, Pre-AI 0-token, chế độ AI (tool bluetooth_control), lịch hẹn/kịch bản giọng nói và công cụ MCP nội bộ XiaoZhi (_VBot_Bluetooth); Việt hóa thông báo lỗi BlueZ tự nhiên kèm ngưỡng chờ 10-12 giây."
+            "description": "Hỗ trợ 2 Micro Stereo đồng thời cho cả 3 phần cứng (2x INMP441 I2S chung bus L/R=GND & VDD, WM8960/ReSpeaker 2-Mics và USB Stereo) với lõi Rust Dual-Mic DSP trong libvbot_aec3_rs.so (ABI v9): tự cân bằng Gain R->L, ước lượng hướng giọng nói GCC-PHAT DOA, Delay-and-Sum Beamforming, Coherence Post-Filter, Dual-Channel AEC3 và cơ chế Fail-Safe tự động chuyển về kênh mic khỏe (hoặc 1 mic mặc định) khi 1 mic hỏng/rút bỏ."
         },
         {
             "type": "feature",
-            "description": "Hoàn thiện bộ 14 binary/thư viện Rust Native (ARMv7 GLIBC 2.31, 100% có fallback Python): bổ sung libvbot_dbus_rs.so (ABI v4 — lắng nghe D-Bus AirPlay/Bluetooth/DLNA tắt sạch 0 giây trễ, đọc trạng thái systemd và gọi BlueZ trực tiếp trong tiến trình chỉ ~11 ms, 0 fork Python), mở rộng vbot-bt-source-watch xử lý native toàn bộ lệnh connect/select/disconnect/local/autoconnect (nhanh hơn 7x-10x), nâng cấp libvbot_hw_rs.so đọc nút nhấn vật lý & Rotary Encoder trực tiếp qua /dev/gpiochip0 (sẵn sàng Bookworm/Pi 5) kèm net_if_addrs, và nâng cấp libvbot_aec3_rs.so lên ABI v7 (điều khiển âm lượng ALSA Mixer trực tiếp & đọc batch snapshot mixer 1 lần gọi FFI nhanh hơn ~36x, bỏ fork amixer)."
+            "description": "Tăng tốc chuỗi hội thoại giọng nói tự nhiên: Chốt câu STT thông minh (Smart EOS VAD + Adaptive RMS + Coherence 2 Mic), phát TTS nối câu không khoảng nghỉ (GaplessTTSStream giải mã trực tiếp trên RAM bằng libmpg123.so.0 + Rust ALSA 48kHz/2ch, độ trễ nối câu <1ms, tự xả buffer cuối câu không cắt chữ, fallback VLC tự động), Hội thoại nối tiếp thông minh (Smart Follow-up tự nhận câu kết thúc lịch sự, tùy chọn thoát êm hoặc phát dong.mp3) và Ngắt lời khi VBot đang đọc TTS (TTS Barge-in theo wake_up_in_media_player + AEC3 cho cả microWakeWord, Porcupine và Snowboy)."
+        },
+        {
+            "type": "feature",
+            "description": "Bổ sung LED chỉ hướng người nói (DOA) trong hiệu ứng THINK cho WS281x/APA102/ReSpeaker (>= 3 LED) kèm chế độ thử trực tiếp có tự hết hạn an toàn, chức năng Thu thử Micro 5 giây so sánh A/B lưu hoàn toàn trên RAM (tự giải phóng sau 5 phút) và Đo độ trễ từng chặng hội thoại (Voice Latency Breakdown — 10 lượt gần nhất trên RAM, hiển thị kèm Ngày Giờ, có công tắc bật/tắt log trong Config.json)."
+        },
+        {
+            "type": "feature",
+            "description": "Nâng cấp bộ khớp câu lệnh giọng nói Bluetooth (resource/bluetooth/voice_control.py & AI_Engine.py): hỗ trợ nhiều câu lệnh biến thể (mỗi dòng 1 câu lệnh), áp dụng cơ chế ngưỡng lọc mờ kiểu Home Assistant (Levenshtein + khoảng cách an toàn 0.05 + khóa chiều kết nối/ngắt kết nối, ngưỡng mặc định 0.95 đọc từ Config.json -> bluetooth.voice_command_threshold) và đồng bộ đầy đủ ngữ cảnh nhiều dòng cho chế độ AI."
         },
         {
             "type": "improvement",
-            "description": "Tối ưu độ trễ hội thoại AI/TTS/STT và giảm fork hệ thống (Lib_System.py, TTS_Processing.py, VBot.py, Streaming.py): nâng aiohttp TCPConnector keepalive_timeout lên 55 giây, cấu hình ThreadLocalSession pool 16 kết nối keep-alive, mở rộng prewarm TLS 0-token cho đầy đủ AI/TTS/STT (bao gồm Google Cloud TTS/STT, Edge SSML, Google Translate và luồng đánh thức từ xa ESP32/Android), làm nóng trước OAuth2 access token Google Cloud TTS REST lúc khởi động/đánh thức và chuyển read_cpu_temperature() sang đọc trực tiếp /sys/class/thermal/thermal_zone0/temp (~0.15 ms, nhanh hơn ~79x so với vcgencmd, giữ fallback)."
-        },
-        {
-            "type": "improvement",
-            "description": "Chuẩn hóa định dạng log phản hồi AI Stream trong AI_Engine.py theo cấu trúc thống nhất [AI Engine - <Provider>][Stream-01-1239ms] áp dụng chung cho Groq, Google Gemini, OpenAI-Compatible và nhánh tự trả lời sau tra cứu."
+            "description": "Tối ưu RAM & thời gian khởi động cho Pi Zero 2W (Def_Processing_Media.py, Lib_System.py, Api.py): Lazy-Import pytubefix (bỏ warmup sớm WEB_MUSIC khi khởi động), chuyển HomeAssistantCacheSync sang stdlib urllib.request (giảm RSS tiến trình xuống ~99 MB) và bổ sung chẩn đoán sức khỏe nguồn/nhiệt (vcgencmd get_throttled), RAM/RSS, đĩa, /dev/shm và voice_pipeline vào API /runtime/diagnostics."
         },
         {
             "type": "fix",
-            "description": "Rà soát chuyên sâu và vá các lỗi biên trong chuỗi Bluetooth giọng nói, AI/Scheduler/XiaoZhi MCP: khóa ghi flock và tự phân quyền chủ sở hữu cho voice_commands.json khi chạy qua sudo, kiểm tra trùng câu lệnh đang bật, xử lý chuẩn UTF-8 tiếng Việt qua Base64 và bảo vệ fallback an toàn khi thiết bị không phản hồi."
+            "description": "Rà soát và vá toàn bộ lỗi biên sau nâng cấp: sửa cờ MPG123_ADD_FLAGS=2 và vòng xả ALSA cuối câu trong GaplessTTSStream, sửa nội suy stereo 2 kênh trong RustAudioOpCompat.ratecv(), xử lý Fail-Safe kênh Phải khỏe trong dual_mic.rs & mono fallback AEC3, tách luồng tham chiếu direct PCM tránh đụng ReferenceListener, sửa Smart EOS trên stt_default và phân biệt 'dùng' với 'dừng' trong khóa chiều Bluetooth."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.5.4"
+    "previousVersion": "1.5.5"
 }

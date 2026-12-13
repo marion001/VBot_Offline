@@ -86,10 +86,10 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 - Zing MP3, NhacCuaTui, YouTube, radio, podcast và tin tức, tùy nguồn còn hoạt động và được bật.
 - **Spotify Connect (`go-librespot`):** phát nhạc trực tiếp từ ứng dụng Spotify trên điện thoại/máy tính tới VBot, đồng bộ thời gian thực tên bài, nghệ sĩ, album, ảnh bìa, thời lượng, vị trí và âm lượng hai chiều; điều khiển Play/Pause/Next/Prev/Stop từ WebUI, nút vật lý, giọng nói, REST API, MQTT, HomeKit và Home Assistant.
 - AirPlay thông qua Shairport Sync.
-- **Bluetooth Audio Sink & Source thông minh (`Bluetooth_Source.php` + `voice_control.py`):** nhận nhạc từ điện thoại và xuất âm thanh VBot ra nhiều loa/tai nghe Bluetooth ngoài; hỗ trợ **điều khiển kết nối / ngắt kết nối Bluetooth đa thiết bị bằng giọng nói** (gán câu lệnh riêng theo từng thiết bị trên WebUI kèm sao lưu/khôi phục JSON, hỏi làm rõ khi có nhiều thiết bị, đồng bộ vào AI Function Calling `bluetooth_control`, `Scheduler`, `Voice_Routines`, nút cứng và `XiaoZhi MCP _VBot_Bluetooth`).
+- **Bluetooth Audio Sink & Source thông minh (`Bluetooth_Source.php` + `voice_control.py`):** nhận nhạc từ điện thoại và xuất âm thanh VBot ra nhiều loa/tai nghe Bluetooth ngoài; hỗ trợ **điều khiển kết nối / ngắt kết nối Bluetooth đa thiết bị bằng giọng nói** (nhập nhiều câu lệnh biến thể dạng `<textarea>` mỗi câu lệnh 1 dòng theo từng thiết bị kèm sao lưu/khôi phục JSON, khớp mờ kiểu Home Assistant theo ngưỡng mặc định `0.95` trong `Config.php` kèm khóa chiều kết nối/ngắt kết nối, hỏi làm rõ khi có nhiều thiết bị, đồng bộ vào AI Function Calling `bluetooth_control`, `Scheduler`, `Voice_Routines`, nút cứng và `XiaoZhi MCP _VBot_Bluetooth`).
 - DLNA Audio Renderer để nhận nhạc từ ứng dụng điều khiển DLNA/UPnP.
 - **Bộ cân bằng âm thanh 6 dải (Native Equalizer `libvbot_eq.so`):** chỉnh trực tiếp Bass, Low-Mid, Mid, High-Mid, Treble, Air, Preamp và các preset âm nhạc ngay trên `Audio_Equalizer.php`.
-- **Xử lý Microphone WebRTC 2.1 & Khử vọng AEC3:** đánh thức loa nhạy bằng từ khóa ngay cả khi loa đang phát nhạc lớn (Local, Multiroom, AirPlay, Bluetooth, Spotify Connect).
+- **Hỗ trợ 2 Micro Stereo, Xử lý Microphone WebRTC 2.1 & Khử vọng AEC3:** hỗ trợ 2× INMP441 I2S, WM8960/ReSpeaker 2-Mics và USB Stereo bằng lõi Rust Dual-Mic DSP (GCC-PHAT DOA, Delay-and-Sum Beamforming, tự cân bằng Gain R→L, Coherence Post-Filter, Dual-Channel AEC3, tự động Fail-Safe về 1 mic khi mic hỏng); đánh thức loa nhạy bằng từ khóa ngay cả khi loa đang phát nhạc lớn (Local, Multiroom, AirPlay, Bluetooth, Spotify Connect) và **ngắt lời trực tiếp khi VBot đang đọc TTS dài (TTS Barge-in)**.
 - Tạm dừng, tiếp tục đúng vị trí và dừng media nội bộ.
 - Điều khiển âm lượng, mute/unmute và đồng bộ trạng thái lên WebUI/API.
 - Hiển thị nguồn đang phát qua `media_player_source` (`Local`, `Spotify`, `AirPlay`, `Bluetooth`, `DLNA`, `Multiroom`).
@@ -119,6 +119,14 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 
 ### Các tính năng mới nổi bật
 
+- **Hỗ trợ 2 Micro Stereo & Lõi Rust Dual-Mic DSP (`libvbot_aec3_rs.so` ABI v9 + `Config.php`):**
+  - Hỗ trợ đồng thời **2× INMP441 I2S** (chung bus L/R=GND & VDD), **WM8960 / ReSpeaker 2-Mics** và **USB Stereo**; tích hợp tự cân bằng Gain R→L, ước lượng hướng giọng nói **GCC-PHAT DOA**, **Delay-and-Sum Beamforming**, **Coherence Post-Filter**, **Dual-Channel AEC3** và cơ chế **Fail-Safe** tự chuyển mượt về kênh khỏe khi 1 mic hỏng hoặc rút bỏ.
+  - Đi kèm **Kiểm tra trực tiếp 2 Micro** (VU Meter L/R, hướng DOA, bù Gain, độ đồng pha Coherence), **Thu thử 5 giây nghe lại so sánh A/B** trên RAM (tự giải phóng sau 5 phút) và **LED chỉ hướng người nói (DOA)** trong hiệu ứng `THINK` (`ws281x`, `apa102`, `ReSpeaker_2_Mics_Pi_HAT_v1.0` ≥ 3 LED) có nút **Thử LED DOA trực tiếp**.
+- **Tăng tốc hội thoại tự nhiên (Smart EOS VAD, Gapless TTS, Smart Follow-up, TTS Barge-in & Voice Latency):**
+  - **Chốt câu STT thông minh (`Smart EOS VAD`):** kết hợp WebRTC VAD + Adaptive RMS + Coherence 2 Mic để cắt khoảng chờ im lặng sau khi nói xong xuống ~650 ms (hoạt động cả 1 Mic và 2 Mic).
+  - **Phát TTS nối câu không khoảng nghỉ (`GaplessTTSStream`):** giải mã MP3/WAV trực tiếp trên RAM bằng `libmpg123.so.0` và phát nối tiếp qua Rust ALSA `48 kHz/2ch` (độ trễ giữa các câu `< 1 ms`, tự xả buffer cuối câu không cắt đuôi, tự fallback VLC khi cần).
+  - **Hội thoại nối tiếp (`Smart Follow-up`) & Ngắt lời khi đang đọc TTS (`TTS Barge-in`):** tự nhận câu kết thúc lịch sự, tùy chọn thoát êm hoặc phát `dong.mp3`; hỗ trợ gọi từ đánh thức cắt ngang khi VBot đang đọc TTS dài (theo công tắc đánh thức khi phát nhạc + AEC3 cho cả microWakeWord, Porcupine và Snowboy).
+  - **Đo độ trễ từng chặng hội thoại (`Voice Latency`):** hiển thị 1 dòng log gọn (bật/tắt tại `Config.php → Log Hệ Thống`) và lưu cố định 10 lượt gần nhất trên RAM kèm cột **Ngày Giờ** trên `Runtime_Diagnostics.php`.
 - **Nhận diện từ khóa đánh thức 100% Offline — microWakeWord v2 (`resource/microwakeword/`):**
   - Chạy hoàn toàn cục bộ chỉ với tệp `.tflite` chuẩn ESPHome / Open Home Foundation — **không cần Picovoice AccessKey**, không phụ thuộc dịch vụ đám mây hay chỉnh đồng hồ hệ thống, dùng được cho cả **loa VBot chính** lẫn **WebSocket Streaming Server**.
   - Tích hợp sẵn **6 từ khóa tiếng Việt** đã huấn luyện & kiểm chứng thực tế trên phần cứng Pi (`e_cu.tflite` — *"Ê cu"*, `vbot_oi.tflite` — *"Vê Bót ơi"*, `chao_ban.tflite` — *"Chào bạn"*, `em_oi.tflite` — *"Em ơi"*, `hey_vbot.tflite` — *"Hey VBot"*, `ok_vbot.tflite` — *"OK VBot"*) cùng **4 từ khóa tiếng Anh v2** (`okay_nabu`, `hey_jarvis`, `hey_mycroft`, `alexa`).
@@ -138,8 +146,8 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 - **Đồng bộ & tăng tốc Home Assistant cho hệ thống nhiều thực thể:** tự đồng bộ `Home_Assistant.json` khi khởi chạy, nút đồng bộ nhanh ngay trên Dashboard `index.php` và trong Home Assistant Custom Component (`SYNC_HASS_JSON`, có khóa chống chạy chồng luồng); tra cứu `entity_id` trực tiếp từ RAM cache (< 5ms) kết hợp gộp `/api/states` 4 giây.
 - **Tối ưu hiệu năng, RAM/CPU & độ bền thẻ nhớ SD 24/7 trên Raspberry Pi:** Lazy-Import các thư viện nặng lúc boot (`numpy`, `pydub`, `gtts`, `pvrecorder`, `bs4`/`lxml`, `requests`), chuyển file tạm TTS không cache / WAV STT / `ding-dong` sang RAM `/dev/shm` có tự tỉa giới hạn, bỏ qua ghi thẻ nhớ khi JSON không thay đổi (`Home_Assistant.json`, `Config.json`, telemetry, scheduler), tự động tinh gọn Apache2 (`mpm_prefork`) & PHP OPcache (`32 MB`), tối ưu VLC dùng chung `instance_selected`, giữ phiên HTTP Keep-Alive 55s & Pre-warm kết nối TLS 0-token + OAuth2 token tới AI/TTS/STT/HASS (cả loa chính lẫn client từ xa), đọc nhiệt độ CPU trực tiếp qua `/sys/class/thermal/thermal_zone0/temp`, tổng hợp TTS câu dài song song và giảm fork SSH/shell trong WebUI AJAX (`Bluetooth_Source.php`, `Wifi_Act.php`, `Check_Connection.php`).
 - **Hệ sinh thái Rust Native toàn diện (`14 binary/thư viện ARMv7 / GLIBC 2.31`) & Tối ưu RAM YouTube:**
-  - Toàn bộ 7 daemon nền & tác vụ hệ thống thời gian thực chạy thuần Rust với cơ chế tự động fallback 100% về Python/Bash: `vbot-multiroom-bridge` (tích hợp native ALSA capture/playback/EQ/AEC3, gộp 3 tiến trình thành 1), `vbot-multiroom-controller`, `vbot-multiroom-daemon`, `libvbot_multiroom_sender_rs.so`, `vbot-aec3-output`, `libvbot_aec3_rs.so` (ABI v7: thu mic ALSA native WM8960/I2S/USB, phát `ding/dong` non-blocking theo `Lib.Volume`, điều khiển âm lượng ALSA Mixer & đọc batch snapshot mixer 1 lượt không fork `amixer`, xử lý PCM RMS/scale/downmix/resample/trim silence không cần `pydub`/`ffmpeg`), `libvbot_mww_rs.so` (ABI v3: vòng lặp chờ đánh thức gộp ALSA Mic → WebRTC MicProcessor → C MicroFrontend → TFLite C ngoài GIL), `libvbot_kb_rs.so` (tăng tốc vector 256 chiều & chấm cosine Kho Tri Thức AI không cần nạp NumPy), `libvbot_hw_rs.so` (LED WS281x/APA102 SPI, nút nhấn vật lý & Rotary Encoder qua `/dev/gpiochip0` tương thích Bookworm/Pi 5, LIRC IR, `net_if_addrs`), `libvbot_dbus_rs.so` (ABI v4: lắng nghe D-Bus AirPlay/Bluetooth/DLNA tắt sạch 0 giây trễ, đọc trạng thái systemd & gọi BlueZ trực tiếp ~11 ms), `vbot-bt-agent` (BlueZ Agent1 & quản lý `bluealsa-aplay` giảm PSS 4.5×), `vbot-bt-source-watch` (daemon + CLI điều khiển kết nối/ngắt Bluetooth native), `vbot-wifi-watchdog` và `vbot-i2s-keepalive`.
-  - Tối ưu `pytubefix` (`Def_Processing_Media`): không ngâm sẵn 2 tiến trình Node.js khi khởi động (tiết kiệm ~97 MB RAM), gộp dùng chung 1 tiến trình Node.js có giới hạn heap (`--max-old-space-size=32`) và tự đóng sau 3 phút nhàn rỗi.
+  - Toàn bộ 7 daemon nền & tác vụ hệ thống thời gian thực chạy thuần Rust với cơ chế tự động fallback 100% về Python/Bash: `vbot-multiroom-bridge` (tích hợp native ALSA capture/playback/EQ/AEC3, gộp 3 tiến trình thành 1), `vbot-multiroom-controller`, `vbot-multiroom-daemon`, `libvbot_multiroom_sender_rs.so`, `vbot-aec3-output`, `libvbot_aec3_rs.so` (ABI v9: thu mic ALSA 1/2 kênh Dual-Mic DSP + GCC-PHAT DOA + Beamforming + Dual-AEC3 + Fail-Safe, phát `ding/dong` & Gapless TTS non-blocking theo `Lib.Volume`, điều khiển âm lượng ALSA Mixer & đọc batch snapshot mixer 1 lượt không fork `amixer`, xử lý PCM RMS/scale/downmix/resample/trim silence không cần `pydub`/`ffmpeg`), `libvbot_mww_rs.so` (ABI v3: vòng lặp chờ đánh thức gộp ALSA Mic → WebRTC MicProcessor → C MicroFrontend → TFLite C ngoài GIL), `libvbot_kb_rs.so` (tăng tốc vector 256 chiều & chấm cosine Kho Tri Thức AI không cần nạp NumPy), `libvbot_hw_rs.so` (LED WS281x/APA102 SPI, nút nhấn vật lý & Rotary Encoder qua `/dev/gpiochip0` tương thích Bookworm/Pi 5, LIRC IR, `net_if_addrs`), `libvbot_dbus_rs.so` (ABI v4: lắng nghe D-Bus AirPlay/Bluetooth/DLNA tắt sạch 0 giây trễ, đọc trạng thái systemd & gọi BlueZ trực tiếp ~11 ms), `vbot-bt-agent` (BlueZ Agent1 & quản lý `bluealsa-aplay` giảm PSS 4.5×), `vbot-bt-source-watch` (daemon + CLI điều khiển kết nối/ngắt Bluetooth native), `vbot-wifi-watchdog` và `vbot-i2s-keepalive`.
+  - Tối ưu `pytubefix` (`Def_Processing_Media`) & RAM khởi động: Lazy-Import `pytubefix` (chỉ nạp khi phát YouTube, không ngâm sẵn tiến trình Node.js khi khởi động — giữ RSS `Start.py` quanh ~99 MB trên Pi Zero 2W), dùng chung 1 tiến trình Node.js có giới hạn heap (`--max-old-space-size=32`) và tự đóng sau 3 phút nhàn rỗi; `HomeAssistantCacheSync` dùng trực tiếp `urllib.request` gọn nhẹ.
 - **Xử lý âm thanh số WebRTC 2.1 (AEC3 + NS + Digital AGC) & Tối ưu riêng cho mạch I2S / WM8960:**
   - Khử vọng âm học tuyến tính (`linear` AEC3) giúp microWakeWord v2 / Porcupine bắt nhạy từ khóa đánh thức khi đang phát nhạc qua tuyến âm thanh chung `vbot_aec_media` (`48 kHz`), kết hợp lọc thông cao (HPF), giảm nhiễu nền (`NS`) và cân bằng giọng nói tự động (`Digital AGC + Limiter`).
   - Nút **Đặt lại mặc định các thông số** trên `Config.php` tự nhận diện `/os_image_created.txt` (mạch **VBot AIO I2S** hoặc **VBot AIO WM8960**) để điền thông số chuẩn đã đo kiểm thực tế; đi kèm script tự động hóa 1 lệnh `resource/tools/fix_and_verify_audio_webrtc.sh` tự cấu hình ALSA, mixer, service và kiểm tra 24 hạng mục.
@@ -153,7 +161,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 - **Trạng thái media thống nhất & Trình điều khiển tích hợp trên Dashboard:** Local Media, Spotify Connect, AirPlay, Bluetooth, DLNA và Multiroom cùng đi qua state machine dùng chung và điều khiển trực tiếp ngay trên trang chủ `index.php`.
 - **Playlist mở rộng:** quản lý nhiều playlist có ID/tên riêng, chế độ phát, next/previous, loop và xuất trạng thái qua API/MQTT.
 - **XiaoZhi MCP:** hỗ trợ công cụ điều khiển hệ thống, **Bluetooth (`_VBot_Bluetooth`)**, Home Assistant, playlist, lịch nhắc và plugin MCP do người dùng tự viết.
-- **Runtime Diagnostics:** quan sát thread, queue, audio source, client streaming, MQTT, SSE và lịch sử phục hồi watchdog ngay trên WebUI.
+- **Runtime Diagnostics & Health Check (`Runtime_Diagnostics.php`):** quan sát sức khỏe nguồn/nhiệt (`vcgencmd get_throttled`), RAM/RSS, ổ đĩa, `/dev/shm`, pipeline giọng nói (2 Mic, Smart EOS, Gapless TTS, TTS Barge-in, DOA LED), bảng độ trễ từng chặng theo Ngày Giờ, thread, queue, audio source, client streaming, MQTT, SSE và lịch sử phục hồi watchdog ngay trên WebUI (hỗ trợ cả API Auth & HTTPS Proxy).
 - **Cập nhật an toàn:** chung một bộ điều phối cho WebUI, REST API, MQTT và cập nhật thủ công; có khóa chống chạy trùng, rollback, bảo vệ dữ liệu người dùng và bàn giao kết quả qua restart.
 - **LED cập nhật riêng:** dùng hiệu ứng `UPDATE` trong toàn bộ thời gian nâng cấp; `Dev_Led.py` chưa định nghĩa `LED_UPDATE` sẽ tự dùng `LED_STARTUP` làm dự phòng.
 - **Thông báo cập nhật đúng thứ tự:** ghi log và phát hết âm báo thành công/thất bại trước khi restart service ở bước cuối.
@@ -394,7 +402,7 @@ busctl --system get-property \
 Điều khiển Bluetooth đa thiết bị & quản lý nguồn âm thanh:
 
 - **Ghép nối & điều khiển native Rust:** `resource/bluetooth/bin/vbot-bt-agent` (fallback `bluetooth_agent.py`) và `resource/bluetooth/bin/vbot-bt-source-watch` (fallback `source_manager.py`).
-- **Điều khiển bằng giọng nói đa thiết bị (`resource/bluetooth/voice_control.py`):** kết nối / ngắt kết nối thiết bị đã ghép đôi qua giọng nói (chế độ từ khóa, Pre-AI 0-token, AI tool `bluetooth_control`, `Scheduler`, `Voice_Routines`, nút cứng Bluetooth và XiaoZhi MCP `_VBot_Bluetooth`); hỗ trợ gán câu lệnh riêng theo từng thiết bị trên `Bluetooth_Source.php` kèm xem / tải lên / sao lưu & khôi phục JSON (`Backup_Bluetooth_Voice`, tối đa 5 bản gần nhất).
+- **Điều khiển bằng giọng nói đa thiết bị (`resource/bluetooth/voice_control.py`):** kết nối / ngắt kết nối thiết bị đã ghép đôi qua giọng nói (chế độ từ khóa, Pre-AI 0-token, AI tool `bluetooth_control`, `Scheduler`, `Voice_Routines`, nút cứng Bluetooth và XiaoZhi MCP `_VBot_Bluetooth`); hỗ trợ nhập nhiều biến thể câu lệnh dạng `<textarea>` (mỗi câu lệnh 1 dòng, tối đa 500 ký tự) theo từng thiết bị trên `Bluetooth_Source.php` kèm xem / tải lên / sao lưu & khôi phục JSON (`Backup_Bluetooth_Voice`, tối đa 5 bản gần nhất), lọc khớp mờ kiểu Home Assistant (Levenshtein + khoảng cách an toàn `0.05` + khóa chiều kết nối/ngắt kết nối, ngưỡng mặc định `0.95` tùy chỉnh tại `Config.php` → **Bluetooth** → **Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth**).
 
 ## WebRTC 2.1, Khử vọng AEC3 và Gọi nội bộ LAN (PJSIP)
 
@@ -668,6 +676,9 @@ curl -H 'VBot-API-Key: YOUR_API_KEY' \
 
 Thông tin trả về gồm:
 
+- Sức khỏe phần cứng & nguồn (`power_health`: nhiệt độ CPU qua sysfs, cờ sụt áp/quá nhiệt `vcgencmd get_throttled` cache 15 giây, RAM hệ thống & RSS tiến trình, ổ đĩa, `/dev/shm`).
+- Trạng thái pipeline giọng nói (`voice_pipeline`: 2 Micro Stereo / DOA / Coherence, Smart EOS VAD, Gapless TTS, TTS Barge-in, Smart Follow-up, LED chỉ hướng DOA).
+- Độ trễ hội thoại từng chặng (`voice_latency`: 10 lượt gần nhất trên RAM gồm Ngày Giờ, câu nói, thời gian STT, Xử lý/AI, TTS câu đầu, phản hồi sau khi nói xong và kiểu phát).
 - Audio nội bộ, AirPlay và Bluetooth.
 - Nguồn media hiện tại.
 - LED, độ sáng và microphone.
@@ -677,7 +688,7 @@ Thông tin trả về gồm:
 - Danh sách thread quan trọng.
 - Trạng thái watchdog, số lần kiểm tra, số lần phục hồi và lỗi gần nhất.
 
-Diagnostics chỉ đọc dữ liệu trong bộ nhớ, không chạy `systemctl`, không ping STT/TTS và không tạo network health request.
+Diagnostics đọc chủ yếu từ bộ nhớ & procfs/sysfs (kèm `vcgencmd get_throttled` cache 15 giây), không chạy `systemctl`, không ping STT/TTS và không tạo network health request. Trên WebUI, `Runtime_Diagnostics.php` gọi qua proxy PHP server-side nên hoạt động ổn định cả khi bật `api.auth.active` hoặc truy cập qua HTTPS/Cloudflare Tunnel.
 
 ### WebUI diagnostics
 
@@ -722,7 +733,7 @@ WebUI nằm trong thư mục `html/` và chạy qua Apache/PHP trên Raspberry P
 Các khu vực chính:
 
 - Dashboard (`index.php`): điều khiển nhanh chế độ, trình phát Media đa nguồn tích hợp trực tiếp (Local, Playlist, YouTube, ZingMP3, Podcast, Radio, Tin tức, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), âm lượng và nút **Đồng bộ `Home_Assistant.json`**.
-- Cấu hình `Config.json` (`Config.php`): bao gồm quản lý từ khóa đánh thức **microWakeWord v2** (bật/tắt, upload/download/xóa `.tflite`, chỉnh Cutoff & Sliding Window kèm hướng dẫn `?`) / Porcupine / Snowboy, cấu hình AI/Vision, WebRTC Audio Processing & AEC3, Spotify Connect, Gọi nội bộ LAN/PJSIP (kèm nút tự nhận diện mạch đặt lại thông số chuẩn).
+- Cấu hình `Config.json` (`Config.php`): bao gồm quản lý từ khóa đánh thức **microWakeWord v2** (bật/tắt, upload/download/xóa `.tflite`, chỉnh Cutoff & Sliding Window kèm hướng dẫn `?`) / Porcupine / Snowboy, **2 Micro Stereo** (VU Meter L/R, hướng DOA, thu thử 5 giây nghe lại so sánh A/B), **Smart EOS VAD**, **Smart Follow-up**, **LED chỉ hướng DOA** (kèm nút thử trực tiếp), công tắc log **Voice Latency**, **Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth**, cấu hình AI/Vision, WebRTC Audio Processing & AEC3, Spotify Connect, Gọi nội bộ LAN/PJSIP (kèm nút tự nhận diện mạch đặt lại thông số chuẩn).
 - Kho Tri Thức AI Cục Bộ (`AI_Knowledge.php`): tải lên 27 định dạng tài liệu/ảnh/URL, quản lý chỉ mục Hybrid FTS5 + Vector, Search Playground và sao lưu/khôi phục.
 - Gọi điện nội bộ LAN & Gọi từ trình duyệt (`LAN_Calls.php`): quay số giữa các loa VBot, gọi thử trực tiếp từ trình duyệt WebUI qua HTTPS, quét thiết bị LAN và sao lưu danh bạ loa.
 - Kịch bản giọng nói (`Voice_Routines.php`), Local Tuya (`Tuya_Local.php`), Wake-on-LAN (`Wake_On_LAN.php`) và Bộ cân bằng âm thanh 6 dải (`Audio_Equalizer.php`).
@@ -814,7 +825,8 @@ Các nhóm quan trọng:
 
 - `processing_pipeline`: chọn chế độ xử lý (`vbot` hoặc `ai`), nhà cung cấp AI chính, Vision Camera, Kho Tri Thức AI, bộ nhớ và Intent Cache.
 - `contact_info`: thông tin người dùng và đăng nhập WebUI.
-- `smart_config`: wake word, STT, TTS, microphone, xử lý âm thanh WebRTC 2.1 & AEC3 (`audio_processing`), LED, nút và loa.
+- `smart_config`: wake word, STT (`smart_eos`), hội thoại nối tiếp (`smart_followup`), TTS, microphone (`dual_mic`), xử lý âm thanh WebRTC 2.1 & AEC3 (`audio_processing`), LED (`doa_indicator`), log (`show_log.voice_latency`), nút và loa.
+- `bluetooth`: adapter BlueZ, bật/tắt A2DP Sink/Source, dọn trạng thái khi khởi động và ngưỡng khớp câu lệnh giọng nói (`voice_command_threshold`, mặc định `0.95`).
 - `virtual_assistant`: các trợ lý AI (Groq, Gemini, OpenAI-Compatible/Ollama, ChatGPT, Dify, Olli, Zalo...).
 - `media_player`: nguồn nhạc nội bộ, Spotify Connect (`spotify_connect`), AirPlay, DLNA, Multiroom và hành vi phát media.
 - `lan_calls` & `wake_on_lan`: gọi nội bộ LAN qua PJSIP, gọi từ trình duyệt WebUI và đánh thức thiết bị qua mạng LAN.

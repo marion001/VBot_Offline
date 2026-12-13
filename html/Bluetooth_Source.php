@@ -53,7 +53,7 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
         </div>
       </div>
       <div class="card-body pt-3" style="background:#fcfdff">
-      <p class="small text-muted mb-3">Chọn thiết bị Bluetooth đã kết nối trước đó, nhập câu lệnh <strong>kết nối</strong> và <strong>ngắt kết nối</strong> kèm trạng thái kích hoạt tương ứng rồi nhấn <strong>Lưu</strong>. Hỗ trợ nhiều thiết bị với các câu lệnh riêng biệt, đồng bộ với <strong>Scheduler</strong>, <strong>Voice Routines</strong>, <strong>Trợ lý ảo AI</strong> và <strong>XiaoZhi MCP</strong>.</p>
+      <p class="small text-muted mb-3">Chọn thiết bị Bluetooth đã kết nối trước đó, nhập các câu lệnh <strong>kết nối</strong> và <strong>ngắt kết nối</strong> (mỗi câu lệnh <strong>1 dòng</strong>, có thể nhập nhiều cách gọi khác nhau) kèm trạng thái kích hoạt tương ứng rồi nhấn <strong>Lưu</strong>. Hỗ trợ nhiều thiết bị với các câu lệnh riêng biệt, đồng bộ với <strong>Scheduler</strong>, <strong>Voice Routines</strong>, <strong>Trợ lý ảo AI</strong> và <strong>XiaoZhi MCP</strong>. Độ chính xác khi khớp câu lệnh được tùy chỉnh tại <a href="Config.php#bluetooth_voice_command_threshold" class="fw-semibold text-decoration-none">Cấu Hình Config → Bluetooth → Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth</a> (mặc định <code>0.95</code>).</p>
       <div class="rounded p-3 mb-3" style="background:#f2f7ff;border:1px solid #b6d4fe">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <strong style="color:#0a58ca"><i class="bi bi-sliders me-1"></i> Thiết lập câu lệnh cho thiết bị</strong>
@@ -75,7 +75,8 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
                   <label class="form-check-label small fw-semibold text-success" for="bt-voice-connect-active">Kích hoạt</label>
                 </div>
               </div>
-              <input type="text" class="form-control border-success bg-white" id="bt-voice-connect-phrase" maxlength="120" placeholder="Ví dụ: kết nối bluetooth, kết nối loa phòng khách...">
+              <textarea class="form-control border-success bg-white" id="bt-voice-connect-phrase" rows="3" maxlength="500" placeholder="Mỗi câu lệnh 1 dòng, ví dụ:&#10;kết nối loa phòng khách&#10;mở loa phòng khách"></textarea>
+              <div class="form-text text-muted mb-0">Mỗi câu lệnh 1 dòng (tối đa 500 ký tự).</div>
             </div>
           </div>
           <div class="col-12 col-lg-6">
@@ -87,7 +88,8 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
                   <label class="form-check-label small fw-semibold text-danger" for="bt-voice-disconnect-active">Kích hoạt</label>
                 </div>
               </div>
-              <input type="text" class="form-control border-danger bg-white" id="bt-voice-disconnect-phrase" maxlength="120" placeholder="Ví dụ: ngắt kết nối bluetooth, ngắt loa phòng khách...">
+              <textarea class="form-control border-danger bg-white" id="bt-voice-disconnect-phrase" rows="3" maxlength="500" placeholder="Mỗi câu lệnh 1 dòng, ví dụ:&#10;ngắt kết nối loa phòng khách&#10;tắt loa phòng khách"></textarea>
+              <div class="form-text text-muted mb-0">Mỗi câu lệnh 1 dòng (tối đa 500 ký tự).</div>
             </div>
           </div>
         </div>
@@ -207,7 +209,7 @@ $sourceCsrf=$_SESSION['vbot_csrf_token'];
 <script>window.vbotSourceCsrf=<?= json_encode($sourceCsrf,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;</script>
 <link rel="stylesheet" href="assets/css/searchable-select.css?v=<?php echo $Cache_UI_Ver; ?>-search-menu-4">
 <script src="assets/js/searchable-select.js?v=<?php echo $Cache_UI_Ver; ?>-search-menu-4"></script>
-<script src="assets/js/bluetooth-source.js?v=<?php echo $Cache_UI_Ver; ?>-voice-4"></script>
+<script src="assets/js/bluetooth-source.js?v=<?php echo $Cache_UI_Ver; ?>-voice-7"></script>
 <script src="assets/js/bluetooth-keys.js?v=<?php echo $Cache_UI_Ver; ?>-search-menu-5"></script>
 <script src="assets/js/page-search-navigation.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
 </body></html>

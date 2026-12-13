@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import sys
 import threading
+import time
 
 _LOCK = threading.Lock()
 _LOADED = False
@@ -150,6 +151,62 @@ def load_rust_aec3():
                 lib.vbot_alsa_mixer_free_str.argtypes = [C.c_void_p]
                 lib.vbot_alsa_mixer_free_str.restype = None
 
+            # ABI v8: peak/saturation scan + stateful ratecv (PPM drift) + fused stereo->mono ratecv
+            if abi >= 8:
+                lib.vbot_pcm_max_sat_s16.argtypes = [
+                    C.c_char_p, C.c_size_t, C.c_int, C.POINTER(C.c_uint32),
+                ]
+                lib.vbot_pcm_max_sat_s16.restype = C.c_int
+                lib.vbot_pcm_ratecv_s16.argtypes = [
+                    C.c_char_p, C.c_size_t, C.c_int,
+                    C.c_void_p, C.c_size_t, C.c_int,
+                    C.POINTER(C.c_double), C.POINTER(C.c_int16), C.c_int,
+                ]
+                lib.vbot_pcm_ratecv_s16.restype = C.c_int
+                lib.vbot_pcm_stereo_to_mono_ratecv_s16.argtypes = [
+                    C.c_char_p, C.c_size_t, C.c_int,
+                    C.c_void_p, C.c_size_t, C.c_int,
+                    C.POINTER(C.c_double), C.POINTER(C.c_int16), C.c_int,
+                ]
+                lib.vbot_pcm_stereo_to_mono_ratecv_s16.restype = C.c_int
+
+            # ABI v9: Dual-Mic ALSA Stereo (2x INMP441, WM8960, USB Stereo) + GCC-PHAT DOA + Dual-Channel AEC3
+            if abi >= 9:
+                lib.vbot_alsa_mic_open_ex.argtypes = [
+                    C.c_char_p, C.c_int, C.c_int,
+                    C.c_int, C.c_float, C.c_int, C.c_int, C.c_int,
+                ]
+                lib.vbot_alsa_mic_open_ex.restype = C.c_void_p
+                lib.vbot_alsa_mic_read_stereo_16k.argtypes = [
+                    C.c_void_p, i16p, i16p, C.c_int, C.POINTER(C.c_int),
+                ]
+                lib.vbot_alsa_mic_read_stereo_16k.restype = C.c_int
+                lib.vbot_alsa_mic_set_aec_freeze.argtypes = [C.c_void_p, C.c_int]
+                lib.vbot_alsa_mic_set_aec_freeze.restype = C.c_int
+                lib.vbot_alsa_mic_get_stats_json_alloc.argtypes = [
+                    C.c_void_p, C.POINTER(C.c_size_t),
+                ]
+                lib.vbot_alsa_mic_get_stats_json_alloc.restype = C.c_void_p
+                lib.vbot_alsa_mic_free_str.argtypes = [C.c_void_p]
+                lib.vbot_alsa_mic_free_str.restype = None
+
+                lib.vbot_dual_aec3_rs_create.argtypes = [
+                    C.c_char_p, C.c_int, C.c_int, C.c_int, C.c_float, C.c_int,
+                ]
+                lib.vbot_dual_aec3_rs_create.restype = C.c_void_p
+                lib.vbot_dual_aec3_rs_feed_render.argtypes = [C.c_void_p, i16p, C.c_size_t]
+                lib.vbot_dual_aec3_rs_feed_render.restype = C.c_int
+                lib.vbot_dual_aec3_rs_process_capture.argtypes = [
+                    C.c_void_p, i16p, i16p, C.c_size_t, C.c_int, i16p, C.c_size_t,
+                ]
+                lib.vbot_dual_aec3_rs_process_capture.restype = C.c_int
+                lib.vbot_dual_aec3_rs_counts.argtypes = [
+                    C.c_void_p, C.POINTER(C.c_uint64), C.POINTER(C.c_uint64),
+                ]
+                lib.vbot_dual_aec3_rs_counts.restype = None
+                lib.vbot_dual_aec3_rs_destroy.argtypes = [C.c_void_p]
+                lib.vbot_dual_aec3_rs_destroy.restype = None
+
             _LIB = lib
             return lib
         except OSError:
@@ -236,6 +293,76 @@ def pcm_resample_linear_s16(pcm_bytes, in_rate, out_rate=16000):
     if rc < 0:
         return None
     return out_buf.raw[:rc * 2]
+
+
+def pcm_max_sat_s16(pcm_bytes, sat_threshold=32767):
+    """Quét 1 lượt biên độ đỉnh + số mẫu bão hòa (ABI v8); trả (peak, saturated) hoặc None."""
+    lib = _pcm_rs_lib()
+    if lib is None or not hasattr(lib, 'vbot_pcm_max_sat_s16'):
+        return None
+    raw = pcm_bytes if isinstance(pcm_bytes, bytes) else bytes(pcm_bytes)
+    n_bytes = (len(raw) // 2) * 2
+    if n_bytes == 0:
+        return 0, 0
+    sat = C.c_uint32(0)
+    peak = int(lib.vbot_pcm_max_sat_s16(raw, n_bytes, int(sat_threshold), C.byref(sat)))
+    return peak, int(sat.value)
+
+
+def pcm_ratecv_s16(pcm_bytes, in_rate, out_rate, state=None):
+    """Stateful fractional-phase linear resampler bằng Rust (ABI v8, hỗ trợ cả 1_000_000 PPM drift)."""
+    lib = _pcm_rs_lib()
+    if lib is None or not hasattr(lib, 'vbot_pcm_ratecv_s16'):
+        return None
+    ir = int(in_rate)
+    or_ = int(out_rate)
+    if ir <= 0 or or_ <= 0:
+        return None
+    raw = pcm_bytes if isinstance(pcm_bytes, bytes) else bytes(pcm_bytes)
+    in_samples = len(raw) // 2
+    if in_samples == 0:
+        return b'', state
+    if ir == or_:
+        return raw[:in_samples * 2], state
+    out_cap = max(4, int((in_samples * or_) // ir) + 8)
+    out_buf = C.create_string_buffer(out_cap * 2)
+    has_state = 1 if (isinstance(state, tuple) and len(state) == 2) else 0
+    io_pos = C.c_double(float(state[0]) if has_state else 0.0)
+    io_prev = C.c_int16(int(state[1]) if has_state else 0)
+    rc = int(lib.vbot_pcm_ratecv_s16(
+        raw, in_samples, ir, out_buf, out_cap, or_,
+        C.byref(io_pos), C.byref(io_prev), has_state,
+    ))
+    if rc < 0:
+        return None
+    return out_buf.raw[:rc * 2], (float(io_pos.value), int(io_prev.value))
+
+
+def pcm_stereo_to_mono_ratecv_s16(stereo_bytes, in_rate, out_rate=16000, state=None):
+    """Gộp downmix stereo->mono + stateful resample trong 1 lượt Rust (ABI v8)."""
+    lib = _pcm_rs_lib()
+    if lib is None or not hasattr(lib, 'vbot_pcm_stereo_to_mono_ratecv_s16'):
+        return None
+    ir = int(in_rate)
+    or_ = int(out_rate)
+    if ir <= 0 or or_ <= 0:
+        return None
+    raw = stereo_bytes if isinstance(stereo_bytes, bytes) else bytes(stereo_bytes)
+    in_frames = len(raw) // 4
+    if in_frames == 0:
+        return b'', state
+    out_cap = max(4, int((in_frames * or_) // ir) + 8)
+    out_buf = C.create_string_buffer(out_cap * 2)
+    has_state = 1 if (isinstance(state, tuple) and len(state) == 2) else 0
+    io_pos = C.c_double(float(state[0]) if has_state else 0.0)
+    io_prev = C.c_int16(int(state[1]) if has_state else 0)
+    rc = int(lib.vbot_pcm_stereo_to_mono_ratecv_s16(
+        raw, in_frames, ir, out_buf, out_cap, or_,
+        C.byref(io_pos), C.byref(io_prev), has_state,
+    ))
+    if rc < 0:
+        return None
+    return out_buf.raw[:rc * 2], (float(io_pos.value), int(io_prev.value))
 
 
 def pcm_trim_silence_s16(pcm_bytes, sample_rate=16000, rms_threshold=250, pad_ms=120):
@@ -386,31 +513,62 @@ class RustAlsaStream:
         self._lib = lib
         self._handle = h
         self._closed = False
+        self._lock = threading.Lock()
+        self._cv = threading.Condition(self._lock)
+        self._in_flight = 0
 
     def write(self, pcm_bytes):
-        if self._closed or not self._handle:
-            raise RuntimeError('ALSA phát âm thanh đã dừng')
-        if not pcm_bytes:
-            return 0
-        raw = pcm_bytes if isinstance(pcm_bytes, bytes) else bytes(pcm_bytes)
-        rc = int(self._lib.vbot_alsa_stream_write(self._handle, raw, len(raw)))
-        if rc < 0:
-            raise RuntimeError(f'ALSA phát âm thanh đã dừng (rc={rc})')
-        return rc
+        with self._lock:
+            if self._closed or not self._handle:
+                raise RuntimeError('ALSA phát âm thanh đã dừng')
+            h = self._handle
+            self._in_flight += 1
+        try:
+            if not pcm_bytes:
+                return 0
+            raw = pcm_bytes if isinstance(pcm_bytes, bytes) else bytes(pcm_bytes)
+            rc = int(self._lib.vbot_alsa_stream_write(h, raw, len(raw)))
+            if rc < 0:
+                raise RuntimeError(f'ALSA phát âm thanh đã dừng (rc={rc})')
+            return rc
+        finally:
+            with self._lock:
+                self._in_flight -= 1
+                if self._in_flight == 0:
+                    self._cv.notify_all()
 
     def interrupt(self):
-        h = self._handle
-        if h and not self._closed:
-            self._lib.vbot_alsa_stream_interrupt(h)
+        with self._lock:
+            h = self._handle if not self._closed else None
+            if h:
+                self._lib.vbot_alsa_stream_interrupt(h)
 
     def close(self):
-        if self._closed:
-            return
-        self._closed = True
-        h = self._handle
-        self._handle = None
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            h = self._handle
+            if h:
+                try:
+                    self._lib.vbot_alsa_stream_interrupt(h)
+                except Exception:
+                    pass
+            deadline = time.monotonic() + 2.0
+            while self._in_flight > 0:
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    return
+                self._cv.wait(timeout=rem)
+            self._handle = None
         if h:
             self._lib.vbot_alsa_stream_close(h)
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
 
 def open_alsa_stream(device=None, sample_rate=16000, channels=1, latency_us=60000):
@@ -460,6 +618,9 @@ class RustAudioOpCompat:
     def max(fragment, width):
         if not fragment or width != 2:
             return 0
+        res = pcm_max_sat_s16(fragment, 32767)
+        if res is not None:
+            return res[0]
         import array as _arr
         samples = _arr.array('h')
         samples.frombytes(fragment[:(len(fragment) // 2) * 2])
@@ -492,29 +653,82 @@ class RustAudioOpCompat:
 
     @staticmethod
     def ratecv(fragment, width, nchannels, inrate, outrate, state, _weightA=1, _weightB=0):
-        if width == 2 and nchannels == 1:
-            res = pcm_resample_linear_s16(fragment, inrate, outrate)
-            if res is not None:
-                return res, state
         if inrate == outrate or not fragment:
             return fragment, state
+        # Stateful fractional-phase linear resampling so small PPM drift (e.g. 1000000 -> 1000500)
+        # accurately inserts/drops samples across 10ms frames instead of rounding away to 0.
+        if width == 2 and nchannels == 1:
+            rs_res = pcm_ratecv_s16(fragment, inrate, outrate, state)
+            if rs_res is not None:
+                return rs_res
+            if state is None and int(inrate) <= 192000 and int(outrate) <= 192000:
+                res = pcm_resample_linear_s16(fragment, inrate, outrate)
+                if res is not None:
+                    return res, state
+            import array as _arr
+            samples = _arr.array('h')
+            samples.frombytes(fragment[:(len(fragment) // 2) * 2])
+            n_in = len(samples)
+            if n_in == 0:
+                return b'', state
+            if isinstance(state, tuple) and len(state) == 2:
+                pos, prev_s = float(state[0]), int(state[1])
+            else:
+                pos, prev_s = 0.0, int(samples[0])
+            step = float(inrate) / float(outrate)
+            out = _arr.array('h')
+            limit = float(n_in)
+            while pos < limit:
+                if pos < 0.0:
+                    frac = pos + 1.0
+                    val = prev_s * (1.0 - frac) + samples[0] * frac
+                else:
+                    i0 = int(pos)
+                    if i0 >= n_in - 1:
+                        val = samples[n_in - 1]
+                    else:
+                        frac = pos - i0
+                        val = samples[i0] * (1.0 - frac) + samples[i0 + 1] * frac
+                iv = int(round(val))
+                if iv > 32767:
+                    iv = 32767
+                elif iv < -32768:
+                    iv = -32768
+                out.append(iv)
+                pos += step
+            new_state = (pos - limit, int(samples[-1]))
+            return out.tobytes(), new_state
         import array as _arr
+        ch = max(1, int(nchannels))
         samples = _arr.array('h')
-        samples.frombytes(fragment[:(len(fragment) // 2) * 2])
-        n_in = len(samples)
-        if n_in == 0:
+        frame_bytes = 2 * ch
+        samples.frombytes(fragment[:(len(fragment) // frame_bytes) * frame_bytes])
+        n_in_frames = len(samples) // ch
+        if n_in_frames == 0:
             return b'', state
-        n_out = max(1, int(round(n_in * float(outrate) / float(inrate))))
+        n_out_frames = max(1, int(round(n_in_frames * float(outrate) / float(inrate))))
         ratio = float(inrate) / float(outrate)
         out = _arr.array('h')
-        for j in range(n_out):
+        last_idx = n_in_frames - 1
+        for j in range(n_out_frames):
             pos = j * ratio
             i0 = int(pos)
-            if i0 >= n_in - 1:
-                out.append(samples[-1])
+            if i0 >= last_idx:
+                base = last_idx * ch
+                for c in range(ch):
+                    out.append(samples[base + c])
             else:
                 frac = pos - i0
-                out.append(max(-32768, min(32767, int(round(samples[i0] * (1.0 - frac) + samples[i0 + 1] * frac)))))
+                one_m = 1.0 - frac
+                b0 = i0 * ch
+                b1 = (i0 + 1) * ch
+                for c in range(ch):
+                    val = int(round(samples[b0 + c] * one_m + samples[b1 + c] * frac))
+                    if val > 32767:
+                        val = 32767
+                    elif val < -32768:
+                        val = -32768
+                    out.append(val)
         return out.tobytes(), state
 
 

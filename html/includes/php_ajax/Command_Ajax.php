@@ -242,10 +242,10 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
             ], 500);
         }
         if ($action === 'chmod_vbot') {
-            $systemCommand = 'sudo chmod -R 0777 -- '.escapeshellarg($target);
+            $systemCommand = 'sudo -n chmod -R 0777 -- '.escapeshellarg($target);
         } else {
             $owner = escapeshellarg($ssh_user.':'.$ssh_user);
-            $systemCommand = 'sudo chown -R '.$owner.' -- '.escapeshellarg($target);
+            $systemCommand = 'sudo -n chown -R '.$owner.' -- '.escapeshellarg($target);
         }
         $commands[] = ['command' => $systemCommand, 'label' => $target];
     }
@@ -567,6 +567,9 @@ foreach ($commands as $commandItem) {
             'command_log' => $commandLog,
             'data' => $commandLog,
         ], 500);
+    }
+    if (in_array($action, ['chmod_vbot', 'owner_vbot'], true)) {
+        @unlink(rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_chmod_scan_cache.json');
     }
     if (in_array($action, $outputActions, true)) {
         $responseOutput .= ($responseOutput === '' ? '' : "\n").$cleanOutput;

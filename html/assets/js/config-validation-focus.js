@@ -1,7 +1,7 @@
 /* Reveal the invalid setting, including settings hidden inside accordions. */
 (() => {
     'use strict';
-    function reveal(field, message) {
+    function reveal(field, message, markInvalid = true) {
         const target = document.getElementById(field);
         if (!target) return;
         const search = document.getElementById('config-section-search');
@@ -19,7 +19,7 @@
             if (!target.matches('input,select,textarea,button,a')) target.tabIndex = -1;
             target.focus({preventScroll: true});
         }
-        if (target.matches('input,select,textarea')) {
+        if (markInvalid && target.matches('input,select,textarea')) {
             target.classList.add('is-invalid');
             target.setAttribute('aria-invalid', 'true');
             if (message) {
@@ -59,7 +59,12 @@
     }
     function init() {
         const error = window.configErrorFocus;
-        if (error?.field) reveal(error.field, error.message);
+        if (error?.field) {
+            reveal(error.field, error.message, true);
+        } else if (window.location.hash && window.location.hash.length > 1) {
+            const hashId = decodeURIComponent(window.location.hash.slice(1));
+            if (hashId) reveal(hashId, '', false);
+        }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();

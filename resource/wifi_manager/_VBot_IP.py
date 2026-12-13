@@ -63,9 +63,9 @@ def build_ip_mp3(ip):
         with open(list_file, "w", encoding="utf-8") as f:
             for name in files:
                 f.write(f"file '{os.path.join(SOUND_DIR, name)}'\n")
-        tmp_out = output_mp3 + ".tmp"
+        tmp_out = output_mp3 + ".tmp.mp3"
         result = subprocess.run(
-            ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_file, "-c:a", "mp3", "-ab", "128k", tmp_out],
+            ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_file, "-c:a", "mp3", "-ab", "128k", "-f", "mp3", tmp_out],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             timeout=15,

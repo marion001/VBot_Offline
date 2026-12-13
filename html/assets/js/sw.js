@@ -109,7 +109,7 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       }).catch(() => undefined);
-      return cached || refresh || new Response('', { status: 504 });
+      return cached || refresh.then((res) => res || new Response('', { status: 504 }));
     })
   );
 });

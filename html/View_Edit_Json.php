@@ -138,7 +138,7 @@ include 'html_head.php';
     $jsonFiles = getJsonFiles($VBot_Offline, $excludeDirs, $excludeFiles);
     foreach ($jsonFiles as $file) {
         $relativePath = str_replace($VBot_Offline, '', $file);
-        echo '<option value="' . $file . '">' . ltrim($relativePath, DIRECTORY_SEPARATOR) . '</option>';
+        echo '<option value="' . htmlspecialchars($file, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars(ltrim($relativePath, DIRECTORY_SEPARATOR), ENT_QUOTES, 'UTF-8') . '</option>';
     }
     ?>
 </select>

@@ -25,11 +25,24 @@ MODES = ('auto', 'on', 'off')
 
 
 def save_json(path, value):
+    import os as _os
+    import tempfile as _tempfile
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + '.tmp')
-    temp.write_text(json.dumps(value, ensure_ascii=False), encoding='utf-8')
-    temp.chmod(0o600)
-    temp.replace(path)
+    fd, tmp_name = _tempfile.mkstemp(prefix=path.name + '.', suffix='.tmp', dir=str(path.parent))
+    try:
+        with _os.fdopen(fd, 'w', encoding='utf-8') as fh:
+            json.dump(value, fh, ensure_ascii=False)
+            fh.flush()
+            _os.fsync(fh.fileno())
+        _os.chmod(tmp_name, 0o600)
+        _os.replace(tmp_name, str(path))
+        tmp_name = None
+    finally:
+        if tmp_name and _os.path.exists(tmp_name):
+            try:
+                _os.unlink(tmp_name)
+            except OSError:
+                pass
 
 
 def device_modes():

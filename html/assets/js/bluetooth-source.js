@@ -174,8 +174,10 @@
   }
 
   function normalizeVoiceBindingsClient(raw) {
+    const rawTh = raw && typeof raw === 'object' && raw.minimum_threshold !== undefined ? Number(raw.minimum_threshold) : 0.95;
+    const minTh = Number.isFinite(rawTh) ? Math.round(Math.max(0.5, Math.min(1.0, rawTh)) * 100) / 100 : 0.95;
     if (raw && Array.isArray(raw.devices)) {
-      return {version: 2, devices: raw.devices.filter(item => item && item.mac)};
+      return {version: 2, minimum_threshold: minTh, devices: raw.devices.filter(item => item && item.mac)};
     }
     const byMac = new Map();
     if (raw && typeof raw === 'object') {
@@ -201,7 +203,7 @@
         row[`${side}_phrase`] = String(entry.phrase || '').trim();
       }
     }
-    return {version: 2, devices: [...byMac.values()]};
+    return {version: 2, minimum_threshold: minTh, devices: [...byMac.values()]};
   }
 
   function formatVoiceDeviceOption(device) {
@@ -363,13 +365,27 @@
 
       const renderCmdCell = (phrase, active) => {
         const td = document.createElement('td');
-        const phraseDiv = document.createElement('div');
-        phraseDiv.className = phrase ? 'fw-semibold' : 'text-muted fst-italic';
-        phraseDiv.textContent = phrase || '— Chưa đặt —';
+        const lines = String(phrase || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length) {
+          const listWrap = document.createElement('div');
+          listWrap.className = 'd-flex flex-column gap-1';
+          for (const line of lines) {
+            const lineEl = document.createElement('div');
+            lineEl.className = 'fw-semibold';
+            lineEl.textContent = lines.length > 1 ? `• ${line}` : line;
+            listWrap.append(lineEl);
+          }
+          td.append(listWrap);
+        } else {
+          const emptyDiv = document.createElement('div');
+          emptyDiv.className = 'text-muted fst-italic';
+          emptyDiv.textContent = '— Chưa đặt —';
+          td.append(emptyDiv);
+        }
         const statusBadge = document.createElement('span');
-        statusBadge.className = `badge mt-1 ${active && phrase ? 'bg-success' : 'bg-secondary'}`;
-        statusBadge.textContent = active && phrase ? 'Đang kích hoạt' : 'Đang tắt';
-        td.append(phraseDiv, statusBadge);
+        statusBadge.className = `badge mt-1 ${active && lines.length ? 'bg-success' : 'bg-secondary'}`;
+        statusBadge.textContent = active && lines.length ? 'Đang kích hoạt' : 'Đang tắt';
+        td.append(statusBadge);
         return td;
       };
       tr.append(renderCmdCell(entry.connect_phrase, entry.connect_active));
@@ -576,7 +592,7 @@
     window.vbotBluetoothSourceBusy = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), action === 'install' ? 340000 : 50000);
-    const controls = [...document.querySelectorAll('#main button, #main input, #main select')];
+    const controls = [...document.querySelectorAll('#main button, #main input, #main select, #main textarea')];
     const states = controls.map(control => control.disabled);
     let rebootReminder = false;
     controls.forEach(control => { control.disabled = true; });
@@ -682,7 +698,7 @@
     if (!file) { notice('Vui lòng chọn tệp JSON để tải lên.', true); return; }
     if (file.size > 81920) { notice('Tệp JSON vượt quá giới hạn 80 KB.', true); return; }
     try {
-      const text = await file.text();
+      const text = (await file.text()).replace(/^\uFEFF/, '');
       JSON.parse(text);
       if (!window.confirm(`Tải lên tệp "${file.name}" để thay thế cấu hình câu lệnh Bluetooth hiện tại? Bản hiện tại sẽ được tự động sao lưu trước.`)) return;
       await runVoiceBackupCommand('voice_import_json', {payload: text});

@@ -67,6 +67,242 @@ function vbotCollectChmodPermissionIssues($dir, array $excludedItems, array &$is
     }
 }
 
+if (isset($_GET['dual_mic_stats'])) {
+    $apiPort = (int)($Config['api']['port'] ?? 5002);
+    if ($apiPort < 1 || $apiPort > 65535) {
+        $apiPort = 5002;
+    }
+    $apiUrl = 'http://127.0.0.1:' . $apiPort . '/?type=1&data=dual_mic_stats';
+    $headers = ['Accept: application/json'];
+    if (!empty($Config['api']['auth']['active']) && !empty($Config['api']['auth']['api_key'])) {
+        $headers[] = 'VBot-API-Key: ' . (string)$Config['api']['auth']['api_key'];
+    }
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 1,
+        CURLOPT_TIMEOUT => 2,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+    if ($resp === false || $httpCode < 200 || $httpCode >= 300) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Không kết nối được VBot API (hãy chắc chắn chương trình VBot đang chạy).' . ($curlErr ? ' ' . $curlErr : ''),
+        ]);
+    }
+    $decoded = json_decode($resp, true);
+    if (!is_array($decoded) || empty($decoded['success'])) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => is_array($decoded) && !empty($decoded['message']) ? (string)$decoded['message'] : 'Phản hồi VBot API không hợp lệ.',
+        ]);
+    }
+    vbotApiJsonResponse($decoded);
+}
+
+if (isset($_GET['runtime_diagnostics'])) {
+    $apiPort = (int)($Config['api']['port'] ?? 5002);
+    if ($apiPort < 1 || $apiPort > 65535) {
+        $apiPort = 5002;
+    }
+    $apiUrl = 'http://127.0.0.1:' . $apiPort . '/runtime/diagnostics';
+    $headers = ['Accept: application/json'];
+    if (!empty($Config['api']['auth']['active']) && !empty($Config['api']['auth']['api_key'])) {
+        $headers[] = 'VBot-API-Key: ' . (string)$Config['api']['auth']['api_key'];
+    }
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => 5,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+    if ($resp === false) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Không kết nối được VBot API (chương trình VBot có thể đang dừng).' . ($curlErr ? ' ' . $curlErr : ''),
+        ], 502);
+    }
+    $decoded = json_decode($resp, true);
+    if (!is_array($decoded)) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Dữ liệu chẩn đoán từ VBot không đúng định dạng JSON (HTTP ' . $httpCode . ').',
+        ], $httpCode >= 400 ? $httpCode : 502);
+    }
+    vbotApiJsonResponse($decoded, $httpCode >= 200 && $httpCode < 600 ? $httpCode : 200);
+}
+
+if (isset($_POST['led_doa_test'])) {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        @session_start();
+    }
+    vbotApiVerifyCsrf(true);
+    session_write_close();
+    $apiPort = (int)($Config['api']['port'] ?? 5002);
+    if ($apiPort < 1 || $apiPort > 65535) {
+        $apiPort = 5002;
+    }
+    $rawBody = isset($_POST['payload']) ? (string)$_POST['payload'] : '';
+    $decodedReq = json_decode($rawBody, true);
+    if (!is_array($decodedReq)) {
+        vbotApiJsonResponse(['success' => false, 'message' => 'Payload thử LED DOA không hợp lệ.'], 400);
+    }
+    $act = (string)($decodedReq['action'] ?? 'doa_test');
+    if (!in_array($act, ['doa_test', 'off'], true)) {
+        vbotApiJsonResponse(['success' => false, 'message' => 'Action LED DOA không hợp lệ.'], 400);
+    }
+    $forward = [
+        'type' => 2,
+        'data' => 'led',
+        'action' => $act,
+    ];
+    if ($act === 'doa_test') {
+        $forward['value'] = (string)($decodedReq['value'] ?? '0000FF');
+        $forward['doa_config'] = is_array($decodedReq['doa_config'] ?? null) ? $decodedReq['doa_config'] : [];
+    }
+    $apiUrl = 'http://127.0.0.1:' . $apiPort . '/';
+    $headers = ['Accept: application/json', 'Content-Type: application/json'];
+    if (!empty($Config['api']['auth']['active']) && !empty($Config['api']['auth']['api_key'])) {
+        $headers[] = 'VBot-API-Key: ' . (string)$Config['api']['auth']['api_key'];
+    }
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($forward, JSON_UNESCAPED_UNICODE),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => 5,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+    if ($resp === false) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Không kết nối được VBot API (hãy chắc chắn VBot đang chạy).' . ($curlErr ? ' ' . $curlErr : ''),
+        ], 502);
+    }
+    $decoded = json_decode($resp, true);
+    if (!is_array($decoded)) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Phản hồi VBot API không hợp lệ (HTTP ' . $httpCode . ').',
+        ], 502);
+    }
+    vbotApiJsonResponse($decoded, $httpCode >= 200 && $httpCode < 600 ? $httpCode : 200);
+}
+
+if (isset($_POST['mic_ab_record']) || isset($_GET['mic_ab_record'])) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Yêu cầu thu thử Micro phải dùng phương thức POST kèm CSRF token.',
+        ], 405);
+    }
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        @session_start();
+    }
+    vbotApiVerifyCsrf(true);
+    session_write_close();
+    $apiPort = (int)($Config['api']['port'] ?? 5002);
+    if ($apiPort < 1 || $apiPort > 65535) {
+        $apiPort = 5002;
+    }
+    $mode = isset($_POST['mode']) ? trim((string)$_POST['mode']) : (isset($_GET['mode']) ? trim((string)$_GET['mode']) : 'processed');
+    if (!in_array($mode, ['processed', 'raw_lr'], true)) {
+        $mode = 'processed';
+    }
+    $duration = isset($_POST['duration']) ? (float)$_POST['duration'] : (isset($_GET['duration']) ? (float)$_GET['duration'] : 5.0);
+    $duration = max(2.0, min(8.0, $duration));
+    $apiUrl = 'http://127.0.0.1:' . $apiPort . '/mic/ab-test/record?mode=' . rawurlencode($mode) . '&duration=' . rawurlencode((string)$duration);
+    $headers = ['Accept: application/json'];
+    if (!empty($Config['api']['auth']['active']) && !empty($Config['api']['auth']['api_key'])) {
+        $headers[] = 'VBot-API-Key: ' . (string)$Config['api']['auth']['api_key'];
+    }
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => '',
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+    if ($resp === false) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Không kết nối được VBot API (hãy chắc chắn VBot đang chạy).' . ($curlErr ? ' ' . $curlErr : ''),
+        ]);
+    }
+    $decoded = json_decode($resp, true);
+    if (!is_array($decoded)) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Phản hồi VBot API không hợp lệ (HTTP ' . $httpCode . ').',
+        ]);
+    }
+    vbotApiJsonResponse($decoded);
+}
+
+if (isset($_GET['mic_ab_audio'])) {
+    $track = trim((string)$_GET['mic_ab_audio']);
+    if (!in_array($track, ['processed', 'left', 'right'], true)) {
+        http_response_code(400);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Invalid track';
+        exit;
+    }
+    $apiPort = (int)($Config['api']['port'] ?? 5002);
+    if ($apiPort < 1 || $apiPort > 65535) {
+        $apiPort = 5002;
+    }
+    $apiUrl = 'http://127.0.0.1:' . $apiPort . '/mic/ab-test/audio?track=' . rawurlencode($track);
+    $headers = ['Accept: audio/wav'];
+    if (!empty($Config['api']['auth']['active']) && !empty($Config['api']['auth']['api_key'])) {
+        $headers[] = 'VBot-API-Key: ' . (string)$Config['api']['auth']['api_key'];
+    }
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($resp === false || $httpCode !== 200) {
+        http_response_code($httpCode > 0 ? $httpCode : 502);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Audio unavailable';
+        exit;
+    }
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    unset($GLOBALS['vbot_api_buffer_level']);
+    header('Content-Type: audio/wav');
+    header('Content-Length: ' . strlen($resp));
+    header('Cache-Control: no-store');
+    echo $resp;
+    exit;
+}
+
 if (isset($_GET['check_chmod_permissions'])) {
     $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_chmod_scan_cache.json';
     $forceScan = isset($_GET['force']) && (string)$_GET['force'] !== '0';
@@ -525,18 +761,33 @@ if (isset($_GET['check_ssh'])) {
     vbotApiJsonResponse($response);
 }
 
-#Lệnh Command SSH
+#Lệnh Command SSH (chỉ cho phép thao tác quản lý gói pip từ Lib_pip.php)
 if (isset($_POST['VBot_CMD'])) {
-    vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
+    vbotApiVerifyCsrf(true);
     $Command = isset($_POST['Command']) ? $_POST['Command'] : '';
-    if (empty($Command)) {
+    if (empty($Command) || !is_string($Command)) {
         vbotApiJsonResponse([
             'success' => false,
             'message' => 'Không có dữ liệu câu lệnh đầu vào',
             'data' => null
         ], 400);
     }
-    $Command_decode = base64_decode($Command);
+    $Command_decode = base64_decode($Command, true);
+    if (!is_string($Command_decode) || trim($Command_decode) === '') {
+        vbotApiJsonResponse(['success' => false, 'message' => 'Câu lệnh không hợp lệ', 'data' => null], 400);
+    }
+    $trimmedCmd = trim($Command_decode);
+    if (
+        preg_match('/[;&|`$><\r\n]/', $trimmedCmd)
+        || !preg_match('/^(?:sudo\s+)?(?:pip3?|python3(?:\.\d+)?\s+-m\s+pip)\s+(?:install|uninstall|show|list|freeze|check)\b/i', $trimmedCmd)
+    ) {
+        vbotApiJsonResponse([
+            'success' => false,
+            'message' => 'Chỉ cho phép thực thi lệnh quản lý thư viện pip hợp lệ trên endpoint này.',
+            'data' => null
+        ], 403);
+    }
+    $Command_decode = $trimmedCmd;
     $connection = ssh2_connect($ssh_host, $ssh_port);
     $result = [
         'success' => false,

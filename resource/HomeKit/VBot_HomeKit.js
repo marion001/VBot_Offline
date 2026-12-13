@@ -605,7 +605,10 @@ bridge.on("identify", (paired, callback) => {
   callback();
 });
 
-const client = new VBotClient(config.vbot);
+const client = new VBotClient({
+  ...config.vbot,
+  enableMultiroom: Array.isArray(config.multiroomSpeakers) && config.multiroomSpeakers.length > 0,
+});
 let latest = {
   volume: 0, muted: false, playback: "stopped", playbackRaw: "idle", sourceKind: "idle",
   micOn: true, conversationMode: false,
@@ -1039,7 +1042,7 @@ client.on("multiroomState", snapshot => {
   }
   for (const [id, controls] of multiroomSpeakerControls) {
     const speakerState = active.get(id);
-    const recentlyDiscovered = discoveredAt - Number(discoveredMultiroomSpeakers.get(id) || 0) < 45000;
+    const recentlyDiscovered = discoveredAt - Number(discoveredMultiroomSpeakers.get(id) || 0) < 135000;
     controls.state = {
       joined: Boolean(speakerState),
       muted: Boolean(speakerState?.muted),
@@ -1141,8 +1144,11 @@ function shutdown(signal) {
   manualLightTimer = null;
   manualLightPending = null;
   remoteStateLatch = null;
-  bridge.unpublish();
-  setTimeout(() => process.exit(0), 100).unref();
+  Promise.resolve()
+    .then(() => bridge.unpublish())
+    .catch(() => {})
+    .finally(() => process.exit(0));
+  setTimeout(() => process.exit(0), 1500).unref();
 }
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 process.once("SIGINT", () => shutdown("SIGINT"));

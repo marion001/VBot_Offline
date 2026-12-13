@@ -465,7 +465,7 @@ include 'html_head.php';
               <button class="btn btn-success border-success" onclick="loading('show')" name="commandd" type="submit"><i class="bi bi-command"></i> Command</button>
             </div>
             <div class="form-group">
-              <textarea class="form-control border-success text-info bg-dark" id="textarea_log_command" rows="14"><?php echo $output; ?></textarea>
+              <textarea class="form-control border-success text-info bg-dark" id="textarea_log_command" rows="14"><?php echo htmlspecialchars((string)$output, ENT_QUOTES, 'UTF-8'); ?></textarea>
             </div>
           </form>
         </div>

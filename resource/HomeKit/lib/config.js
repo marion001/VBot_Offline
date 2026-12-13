@@ -42,6 +42,15 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, ""));
 }
 
+function readJsonSafe(filePath, fallback = {}) {
+  try {
+    if (!fs.existsSync(filePath)) return fallback;
+    return readJson(filePath) || fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
 function raspberryPiOtpSerial(executor = execFileSync) {
   try {
     // Tương đương vcgencmd otp_dump | grep '^28:' nhưng không qua shell.
@@ -124,7 +133,7 @@ function loadHomeKitRegistry(vbotConfigPath) {
   const ids = new Set();
   const items = [...registry.controls];
   const groupPath = path.join(path.dirname(vbotConfigPath), "resource", "multiroom_audio", "multiroom_groups.json");
-  const multiroom = fs.existsSync(groupPath) ? (readJson(groupPath) || {}) : {};
+  const multiroom = readJsonSafe(groupPath, {});
   const groupIdsSeen = new Set(items.map(item => String(item.id || "").trim()));
   for (const [groupId, group] of Object.entries(multiroom.groups || {})) {
     const slug = String(groupId).replace(/[^a-z0-9_]/gi, "_").toLowerCase().replace(/^_+|_+$/g, "") || "group";
@@ -161,8 +170,7 @@ function loadHomeKitRegistry(vbotConfigPath) {
 
 function loadMultiroomSpeakers(vbotConfigPath) {
   const groupPath = path.join(path.dirname(vbotConfigPath), "resource", "multiroom_audio", "multiroom_groups.json");
-  if (!fs.existsSync(groupPath)) return [];
-  const data = readJson(groupPath) || {};
+  const data = readJsonSafe(groupPath, {});
   const speakers = new Map();
   for (const group of Object.values(data.groups || {})) {
     for (const member of group.members || []) {

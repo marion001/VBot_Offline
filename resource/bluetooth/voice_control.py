@@ -119,7 +119,21 @@ def normalize_ascii(text):
 
 
 def _sanitize_phrase(raw):
-    return re.sub(r"\s+", " ", str(raw or "").strip())[:120]
+    lines = []
+    total = 0
+    for line in re.split(r"\r\n|\r|\n", str(raw or "")):
+        cleaned = re.sub(r"[ \t]+", " ", line).strip()
+        if not cleaned:
+            continue
+        add_len = len(cleaned) + (1 if lines else 0)
+        if total + add_len > 500:
+            remain = 500 - total - (1 if lines else 0)
+            if remain > 0:
+                lines.append(cleaned[:remain].strip())
+            break
+        lines.append(cleaned)
+        total += add_len
+    return "\n".join(lines)
 
 
 def _sanitize_device_entry(raw):
@@ -180,7 +194,114 @@ def _migrate_v1_to_v2(raw):
     return {"version": 2, "devices": devices}
 
 
+_VOICE_BINDINGS_CACHE = {"sig": None, "data": None}
+_VBOT_CONFIG_THRESHOLD_CACHE = {"sig": None, "value": None}
+VBOT_CONFIG_PATH = ROOT_DIR / "Config.json"
+DEFAULT_MINIMUM_THRESHOLD = 0.95
+
+
+def _clamp_threshold(value, default=DEFAULT_MINIMUM_THRESHOLD):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        v = float(default)
+    return round(max(0.50, min(1.00, v)), 2)
+
+
+def get_voice_command_threshold(fallback=DEFAULT_MINIMUM_THRESHOLD):
+    """Đọc bluetooth.voice_command_threshold từ Config.json (cache theo mtime/size)."""
+    try:
+        if VBOT_CONFIG_PATH.is_file():
+            st = VBOT_CONFIG_PATH.stat()
+            sig = (str(VBOT_CONFIG_PATH), st.st_mtime_ns, st.st_size)
+        else:
+            sig = (str(VBOT_CONFIG_PATH), -1, -1)
+    except OSError:
+        sig = None
+    if sig is not None and _VBOT_CONFIG_THRESHOLD_CACHE["sig"] == sig:
+        cached_val = _VBOT_CONFIG_THRESHOLD_CACHE["value"]
+        return _clamp_threshold(cached_val, fallback) if cached_val is not None else _clamp_threshold(fallback)
+    raw_val = None
+    try:
+        if VBOT_CONFIG_PATH.is_file():
+            cfg = json.loads(VBOT_CONFIG_PATH.read_text(encoding="utf-8-sig"))
+            if isinstance(cfg, dict):
+                bt = cfg.get("bluetooth")
+                if isinstance(bt, dict) and bt.get("voice_command_threshold") is not None:
+                    raw_val = _clamp_threshold(bt.get("voice_command_threshold"), fallback)
+    except Exception:
+        raw_val = None
+    if sig is not None:
+        _VBOT_CONFIG_THRESHOLD_CACHE["sig"] = sig
+        _VBOT_CONFIG_THRESHOLD_CACHE["value"] = raw_val
+    return raw_val if raw_val is not None else _clamp_threshold(fallback)
+
+
+def _split_phrase_variants(raw_phrase):
+    """Tách nhiều biến thể câu lệnh theo từng dòng (xuống dòng) hoặc dấu phẩy (,), chấm phẩy (;)."""
+    text = str(raw_phrase or "")
+    parts = []
+    seen = set()
+    for seg in re.split(r"[\r\n,;]+", text):
+        asc = normalize_ascii(seg)
+        if asc and asc not in seen:
+            seen.add(asc)
+            parts.append((asc, seg.strip()))
+    return parts
+
+
+def _string_similarity(a, b):
+    try:
+        import Levenshtein as _lev
+        return float(_lev.ratio(a, b))
+    except Exception:
+        import difflib as _dl
+        return float(_dl.SequenceMatcher(None, a, b).ratio())
+
+
+def _query_action_direction(asc_text, norm_text=""):
+    """Phân biệt chiều hành động ngắt vs kết nối (giống Home Assistant action lock) để không bao giờ khớp mờ chéo chiều."""
+    toks = set(asc_text.split())
+    norm_toks = set(str(norm_text or "").split())
+    if (
+        toks & {"ngat", "tat", "huy", "ngung", "disconnect"}
+        or "dừng" in norm_toks
+        or "dung lai" in asc_text
+        or "dung phat" in asc_text
+        or "dung ket noi" in asc_text
+        or "bo ket noi" in asc_text
+        or "ngat ket noi" in asc_text
+    ):
+        return "disconnect"
+    if (
+        "ket noi" in asc_text
+        or "ghep noi" in asc_text
+        or "noi bluetooth" in asc_text
+        or "connect" in asc_text
+        or toks & {"bat", "mo"}
+    ):
+        return "connect"
+    return None
+
+
 def load_voice_bindings():
+    try:
+        if CONFIG_PATH.is_file():
+            st = CONFIG_PATH.stat()
+            sig = (str(CONFIG_PATH), st.st_mtime_ns, st.st_size)
+        else:
+            sig = (str(CONFIG_PATH), -1, -1)
+    except OSError:
+        sig = None
+    if sig is not None and _VOICE_BINDINGS_CACHE["sig"] == sig and isinstance(_VOICE_BINDINGS_CACHE["data"], dict):
+        cached = _VOICE_BINDINGS_CACHE["data"]
+        file_th = _clamp_threshold(cached.get("_file_threshold", DEFAULT_MINIMUM_THRESHOLD))
+        return {
+            "version": cached.get("version", 2),
+            "minimum_threshold": get_voice_command_threshold(file_th),
+            "devices": [dict(d) for d in cached.get("devices", [])],
+        }
+
     data = {}
     try:
         if CONFIG_PATH.is_file():
@@ -190,6 +311,8 @@ def load_voice_bindings():
     except Exception:
         data = {}
 
+    file_th = _clamp_threshold(data.get("minimum_threshold", DEFAULT_MINIMUM_THRESHOLD))
+    min_th = get_voice_command_threshold(file_th)
     if isinstance(data.get("devices"), list):
         devices = []
         seen = set()
@@ -199,12 +322,21 @@ def load_voice_bindings():
                 continue
             seen.add(clean["mac"])
             devices.append(clean)
-        return {"version": 2, "devices": devices}
+        result = {"version": 2, "_file_threshold": file_th, "devices": devices}
+    elif "connect" in data or "disconnect" in data:
+        result = _migrate_v1_to_v2(data)
+        result["_file_threshold"] = file_th
+    else:
+        result = {"version": 2, "_file_threshold": file_th, "devices": []}
 
-    if "connect" in data or "disconnect" in data:
-        return _migrate_v1_to_v2(data)
-
-    return {"version": 2, "devices": []}
+    if sig is not None:
+        _VOICE_BINDINGS_CACHE["sig"] = sig
+        _VOICE_BINDINGS_CACHE["data"] = result
+    return {
+        "version": result.get("version", 2),
+        "minimum_threshold": min_th,
+        "devices": [dict(d) for d in result.get("devices", [])],
+    }
 
 
 def _write_bindings_atomic(data):
@@ -241,25 +373,28 @@ def _validate_devices_list(devices):
     for entry in devices:
         c_act = bool(entry.get("connect_active"))
         d_act = bool(entry.get("disconnect_active"))
-        c_ph = normalize_ascii(entry.get("connect_phrase", ""))
-        d_ph = normalize_ascii(entry.get("disconnect_phrase", ""))
-        if c_act and not c_ph:
+        c_vars = _split_phrase_variants(entry.get("connect_phrase", ""))
+        d_vars = _split_phrase_variants(entry.get("disconnect_phrase", ""))
+        if c_act and not c_vars:
             raise ValueError("Vui lòng nhập câu lệnh kết nối khi bật kích hoạt.")
-        if d_act and not d_ph:
+        if d_act and not d_vars:
             raise ValueError("Vui lòng nhập câu lệnh ngắt kết nối khi bật kích hoạt.")
-        if c_act and d_act and c_ph == d_ph:
+        c_set = {a for a, _ in c_vars}
+        d_set = {a for a, _ in d_vars}
+        if c_act and d_act and (c_set & d_set):
             raise ValueError("Câu lệnh kết nối và câu lệnh ngắt kết nối của cùng thiết bị không được trùng nhau.")
-        for active, ph, label in ((c_act, c_ph, "kết nối"), (d_act, d_ph, "ngắt kết nối")):
+        for active, variants, label in ((c_act, c_vars, "kết nối"), (d_act, d_vars, "ngắt kết nối")):
             if not active:
                 continue
-            existing = active_phrases.get(ph)
-            if existing is not None:
-                other_name, other_label = existing
-                raise ValueError(
-                    f"Câu lệnh {label} '{entry['connect_phrase' if label == 'kết nối' else 'disconnect_phrase']}' "
-                    f"đang trùng với câu lệnh {other_label} đã kích hoạt của thiết bị {other_name}."
-                )
-            active_phrases[ph] = (entry["name"], label)
+            for ph_asc, ph_raw in variants:
+                existing = active_phrases.get(ph_asc)
+                if existing is not None:
+                    other_name, other_label = existing
+                    raise ValueError(
+                        f"Câu lệnh {label} '{ph_raw}' "
+                        f"đang trùng với câu lệnh {other_label} đã kích hoạt của thiết bị {other_name}."
+                    )
+                active_phrases[ph_asc] = (entry["name"], label)
 
 
 def save_voice_bindings(payload):
@@ -297,9 +432,20 @@ def _save_voice_bindings_unlocked(payload):
                 clean["role"] = "output" if p_dev.get("audio_sink") else ("input" if p_dev.get("audio_source") else "auto")
         devices.append(clean)
     _validate_devices_list(devices)
-    result = {"version": 2, "devices": devices}
+    min_th = _clamp_threshold((payload or {}).get("minimum_threshold", load_voice_bindings().get("minimum_threshold", DEFAULT_MINIMUM_THRESHOLD)))
+    result = {"version": 2, "minimum_threshold": min_th, "devices": devices}
     _write_bindings_atomic(result)
     return result
+
+
+def save_minimum_threshold(value):
+    """Lưu riêng ngưỡng khớp câu lệnh Bluetooth (0.50–1.00, giống Home Assistant)."""
+    th = _clamp_threshold(value)
+    with _ConfigFileLock():
+        current = load_voice_bindings()
+        result = {"version": 2, "minimum_threshold": th, "devices": list(current["devices"])}
+        _write_bindings_atomic(result)
+        return result
 
 
 def upsert_device_binding(entry_payload, original_mac=""):
@@ -378,7 +524,7 @@ def upsert_device_binding(entry_payload, original_mac=""):
             updated.append(new_entry)
 
         _validate_devices_list(updated)
-        result = {"version": 2, "devices": updated}
+        result = {"version": 2, "minimum_threshold": current.get("minimum_threshold", DEFAULT_MINIMUM_THRESHOLD), "devices": updated}
         _write_bindings_atomic(result)
         return result, new_entry
 
@@ -393,7 +539,7 @@ def delete_device_binding(mac):
         remaining = [d for d in current["devices"] if d["mac"] != target_mac]
         if len(remaining) == before:
             raise ValueError("Không tìm thấy thiết bị trong danh sách câu lệnh đã lưu.")
-        result = {"version": 2, "devices": remaining}
+        result = {"version": 2, "minimum_threshold": current.get("minimum_threshold", DEFAULT_MINIMUM_THRESHOLD), "devices": remaining}
         _write_bindings_atomic(result)
         return result
 
@@ -815,11 +961,11 @@ def resolve_binding_by_query(action, query, bindings=None):
         bindings = load_voice_bindings()
     entries = bindings.get("devices") or []
     action_key = "disconnect" if str(action or "").strip().lower() == "disconnect" else "connect"
-    # 1. Khớp chính xác câu lệnh đang kích hoạt
+    # 1. Khớp chính xác câu lệnh đang kích hoạt (hỗ trợ nhiều dòng / biến thể)
     for entry in entries:
         if entry.get(f"{action_key}_active"):
-            ph = normalize_ascii(entry.get(f"{action_key}_phrase", ""))
-            if ph and q_asc == ph:
+            variants = [ph for ph, _ in _split_phrase_variants(entry.get(f"{action_key}_phrase", ""))]
+            if q_asc in variants:
                 return entry
     # 2. Khớp chính xác MAC hoặc tên thiết bị
     exact = []
@@ -842,8 +988,10 @@ def _find_default_binding_device(bindings, action, available_devices):
     phrase_key = f"{action}_phrase"
     # Ưu tiên thiết bị được gán đúng câu lệnh mặc định
     for row in entries:
-        if row.get(active_key) and normalize_ascii(row.get(phrase_key, "")) == default_phrase:
-            return row, avail_by_mac.get(row["mac"])
+        if row.get(active_key):
+            variants = [ph for ph, _ in _split_phrase_variants(row.get(phrase_key, ""))]
+            if default_phrase in variants:
+                return row, avail_by_mac.get(row["mac"])
     return None, None
 
 
@@ -1181,14 +1329,15 @@ def parse_voice_command(text):
     # 1. Ưu tiên tất cả câu lệnh đang kích hoạt (active=True) của từng thiết bị trong Bluetooth_Source.php
     # Sắp xếp câu lệnh dài hơn trước (và disconnect trước connect nếu bằng độ dài) để tránh khớp nhầm tiền tố ngắn.
     bindings = load_voice_bindings()
+    min_threshold = _clamp_threshold(bindings.get("minimum_threshold", DEFAULT_MINIMUM_THRESHOLD))
     rules = []
     for dev in bindings.get("devices") or []:
         for action_key in ("disconnect", "connect"):
             if not dev.get(f"{action_key}_active"):
                 continue
-            phrase_asc = normalize_ascii(dev.get(f"{action_key}_phrase", ""))
-            if phrase_asc:
-                rules.append((len(phrase_asc), 0 if action_key == "disconnect" else 1, phrase_asc, action_key, dev))
+            for phrase_asc, _phrase_raw in _split_phrase_variants(dev.get(f"{action_key}_phrase", "")):
+                if phrase_asc:
+                    rules.append((len(phrase_asc), 0 if action_key == "disconnect" else 1, phrase_asc, action_key, dev))
     rules.sort(key=lambda item: (-item[0], item[1]))
 
     _generic_prefixes = set(_CONNECT_PREFIXES) | set(_DISCONNECT_PREFIXES)
@@ -1200,6 +1349,7 @@ def parse_voice_command(text):
                 "target_mac": dev["mac"],
                 "target_name": dev["name"],
                 "preferred_role": dev.get("role", ""),
+                "match_score": 1.0,
             }
         if asc.startswith(phrase_asc + " "):
             tail_words = norm.split()[len(phrase_asc.split()):]
@@ -1211,6 +1361,7 @@ def parse_voice_command(text):
                     "target_mac": dev["mac"],
                     "target_name": dev["name"],
                     "preferred_role": dev.get("role", ""),
+                    "match_score": 1.0,
                 }
             # Chỉ cho phép bắt phần tên thiết bị phía sau khi cụm lệnh là câu lệnh Bluetooth mặc định;
             # tránh câu lệnh tùy chỉnh ngắn (vd: "mở loa") cướp nhầm câu lệnh khác ("mở loa to lên").
@@ -1221,6 +1372,41 @@ def parse_voice_command(text):
                     "target_mac": "",
                     "target_name": "",
                     "preferred_role": "",
+                    "match_score": 1.0,
+                }
+
+    # 1b. Khớp mờ theo ngưỡng minimum_threshold giống Home Assistant (Levenshtein.ratio + unique_best margin 0.05)
+    # Kèm khóa chiều kết nối / ngắt kết nối để tuyệt đối không nhầm connect <-> disconnect.
+    if min_threshold < 1.0 and rules and len(asc_trimmed) >= 6:
+        q_dir = _query_action_direction(asc_trimmed, norm)
+        best_by_key = {}
+        for _plen, _prio, phrase_asc, action_key, dev in rules:
+            if len(phrase_asc) < 6 or len(phrase_asc.split()) < 2:
+                continue
+            if q_dir is not None and q_dir != action_key:
+                continue
+            # Tránh cụm ngắn cướp câu dài gấp đôi
+            if len(asc_trimmed) > len(phrase_asc) * 1.9 or len(phrase_asc) > len(asc_trimmed) * 1.9:
+                continue
+            sc = _string_similarity(asc_trimmed, phrase_asc)
+            if sc < min_threshold:
+                continue
+            key = (dev["mac"], action_key)
+            prev = best_by_key.get(key)
+            if prev is None or sc > prev[0]:
+                best_by_key[key] = (sc, action_key, dev)
+        if best_by_key:
+            ranked = sorted(best_by_key.values(), key=lambda x: -x[0])
+            top_sc, top_act, top_dev = ranked[0]
+            second_sc = ranked[1][0] if len(ranked) > 1 else None
+            if second_sc is None or (top_sc - second_sc) >= 0.05:
+                return {
+                    "action": top_act,
+                    "device_query": "",
+                    "target_mac": top_dev["mac"],
+                    "target_name": top_dev["name"],
+                    "preferred_role": top_dev.get("role", ""),
+                    "match_score": round(top_sc, 3),
                 }
 
     # 2. Kiểm tra câu lệnh ngắt kết nối mặc định
@@ -1427,6 +1613,27 @@ def read_backup_json(name=""):
     return clean_name, json.dumps(raw, ensure_ascii=False, indent=2)
 
 
+def _validate_payload_before_backup(payload):
+    """Kiểm tra trước tính hợp lệ của payload (tránh tạo/xóa bản sao lưu cũ khi file nhập lỗi)."""
+    raw_list = (payload or {}).get("devices")
+    if not isinstance(raw_list, list):
+        if isinstance(payload, dict) and ("connect" in payload or "disconnect" in payload):
+            raw_list = _migrate_v1_to_v2(payload)["devices"]
+        else:
+            raw_list = []
+    if len(raw_list) > 64:
+        raise ValueError("Chỉ hỗ trợ tối đa 64 thiết bị Bluetooth được gán câu lệnh.")
+    devices = []
+    seen = set()
+    for item in raw_list:
+        clean = _sanitize_device_entry(item)
+        if clean is None or clean["mac"] in seen:
+            continue
+        seen.add(clean["mac"])
+        devices.append(clean)
+    _validate_devices_list(devices)
+
+
 def restore_backup(name):
     clean_name = str(name or "").strip()
     if not _BACKUP_NAME_RE.fullmatch(clean_name):
@@ -1440,6 +1647,7 @@ def restore_backup(name):
         parsed = json.loads(target.read_text(encoding="utf-8-sig"))
         if not isinstance(parsed, dict):
             raise ValueError("Nội dung bản sao lưu JSON không hợp lệ.")
+        _validate_payload_before_backup(parsed)
         _create_backup_unlocked()
         saved = _save_voice_bindings_unlocked(parsed)
         return saved, list_backups()
@@ -1467,6 +1675,7 @@ def import_bindings_json(raw_text):
     if not isinstance(parsed, dict) or (not isinstance(parsed.get("devices"), list) and "connect" not in parsed and "disconnect" not in parsed):
         raise ValueError("File JSON không đúng định dạng cấu hình câu lệnh Bluetooth (thiếu trường 'devices').")
     with _ConfigFileLock():
+        _validate_payload_before_backup(parsed)
         if CONFIG_PATH.is_file():
             _create_backup_unlocked()
         saved = _save_voice_bindings_unlocked(parsed)
@@ -1478,7 +1687,7 @@ if __name__ == "__main__":
     import base64
     parser = argparse.ArgumentParser()
     parser.add_argument("cmd", choices=[
-        "get_bindings", "save_bindings", "save_device", "delete_device",
+        "get_bindings", "save_bindings", "save_device", "delete_device", "save_threshold",
         "list_paired", "execute",
         "backup_list", "backup_create", "backup_read", "backup_restore", "backup_delete", "import_json",
     ])
@@ -1506,6 +1715,10 @@ if __name__ == "__main__":
         elif args.cmd == "delete_device":
             saved = delete_device_binding(args.mac)
             print(json.dumps({"success": True, "bindings": saved, "backups": list_backups(), "message": "Đã xóa thiết bị khỏi danh sách câu lệnh Bluetooth."}, ensure_ascii=False))
+        elif args.cmd == "save_threshold":
+            payload = json.loads(raw_payload_text) if raw_payload_text else {}
+            saved = save_minimum_threshold(payload.get("minimum_threshold", DEFAULT_MINIMUM_THRESHOLD))
+            print(json.dumps({"success": True, "bindings": saved, "message": f"Đã lưu ngưỡng khớp câu lệnh Bluetooth: {saved['minimum_threshold']:.2f}."}, ensure_ascii=False))
         elif args.cmd == "backup_list":
             print(json.dumps({"success": True, "backups": list_backups(), "message": "Đã tải lại danh sách bản sao lưu."}, ensure_ascii=False))
         elif args.cmd == "backup_create":

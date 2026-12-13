@@ -155,7 +155,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
             try { body = await response.clone().text(); } catch (error) {}
           } else {
             const contentType = response.headers.get('content-type') || '';
-            if (/json|text|html/i.test(contentType)) {
+            if (!/text\/event-stream/i.test(contentType) && /json|text|html/i.test(contentType)) {
               try { body = await response.clone().text(); } catch (error) {}
             }
           }

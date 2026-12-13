@@ -107,20 +107,17 @@ $: <b>sudo raspi-config</b><br/>
         <div class="col-lg-8">
           <div class="row">
             <?php
-            $diskInfo = shell_exec('df -h');
-            $lines_disk = explode("\n", trim($diskInfo));
-            $totalSize = 0;
-            $totalUsed = 0;
-            $totalAvail = 0;
-            foreach ($lines_disk as $index => $line) {
-              if ($index === 0) continue;
-              $columns = preg_split('/\s+/', $line);
-              $sizeGB = convertToGB($columns[1]);
-              $usedGB = convertToGB($columns[2]);
-              $availGB = convertToGB($columns[3]);
-              $totalSize += convertToGB($columns[1]);
-              $totalUsed += convertToGB($columns[2]);
-              $totalAvail += convertToGB($columns[3]);
+            // Đọc trực tiếp dung lượng phân vùng gốc bằng PHP native (0 fork df -h, không cộng nhầm tmpfs/devtmpfs)
+            $rootDiskTotalBytes = @disk_total_space('/');
+            $rootDiskFreeBytes = @disk_free_space('/');
+            if (is_numeric($rootDiskTotalBytes) && $rootDiskTotalBytes > 0 && is_numeric($rootDiskFreeBytes)) {
+              $totalSize = $rootDiskTotalBytes / 1073741824;
+              $totalAvail = $rootDiskFreeBytes / 1073741824;
+              $totalUsed = max(0, $totalSize - $totalAvail);
+            } else {
+              $totalSize = 0;
+              $totalUsed = 0;
+              $totalAvail = 0;
             }
             ?>
             <!-- Sales Card -->
@@ -145,16 +142,25 @@ $: <b>sudo raspi-config</b><br/>
             // Hàm chuyển đổi đơn vị từ KB sang GB
             function convertKBToGB($kb)
             {
-              //1 GB = 1048576 KB
               return $kb / 1048576;
             }
-            $ramInfo = shell_exec('free -k');
-            $lines = explode("\n", trim($ramInfo));
-            $columns = preg_split('/\s+/', $lines[1]);
-            // Lấy các giá trị RAM
-            $totalRAM = convertKBToGB($columns[1]);
-            $usedRAM = convertKBToGB($columns[2]);
-            $freeRAM = convertKBToGB($columns[3]);
+            // Đọc RAM trực tiếp từ /proc/meminfo (0 fork free -k)
+            $totalRAM = 0;
+            $usedRAM = 0;
+            $freeRAM = 0;
+            $meminfoRaw = (string)@file_get_contents('/proc/meminfo');
+            if ($meminfoRaw !== '') {
+              $memTotalKb = 0;
+              $memAvailKb = 0;
+              $memFreeKb = 0;
+              if (preg_match('/^MemTotal:\s+(\d+)\s+kB/m', $meminfoRaw, $m)) $memTotalKb = (int)$m[1];
+              if (preg_match('/^MemAvailable:\s+(\d+)\s+kB/m', $meminfoRaw, $m)) $memAvailKb = (int)$m[1];
+              if (preg_match('/^MemFree:\s+(\d+)\s+kB/m', $meminfoRaw, $m)) $memFreeKb = (int)$m[1];
+              $availOrFree = $memAvailKb > 0 ? $memAvailKb : $memFreeKb;
+              $totalRAM = convertKBToGB($memTotalKb);
+              $freeRAM = convertKBToGB($availOrFree);
+              $usedRAM = max(0, $totalRAM - $freeRAM);
+            }
             ?>
             <!-- Revenue Card -->
             <div class="col-xxl-4 col-md-6">
@@ -273,16 +279,19 @@ $: <b>sudo raspi-config</b><br/>
                       <th>Gắn trên</th>
                     </tr>
                     <?php
+                    $diskOutput = (string)@shell_exec('df -hP 2>/dev/null');
+                    $lines_disk = $diskOutput !== '' ? explode("\n", trim($diskOutput)) : [];
                     foreach ($lines_disk as $index => $line) {
                       if ($index === 0) continue;
-                      $columns = preg_split('/\s+/', $line);
+                      $columns = preg_split('/\s+/', trim($line), 6);
+                      if (!is_array($columns) || count($columns) < 6) continue;
                       echo "<tr>";
-                      echo "<td>{$columns[0]}</td>"; // Filesystem
-                      echo "<td>{$columns[1]}</td>"; // Size
-                      echo "<td>{$columns[2]}</td>"; // Used
-                      echo "<td>{$columns[3]}</td>"; // Avail
-                      echo "<td>{$columns[4]}</td>"; // Use%
-                      echo "<td>{$columns[5]}</td>"; // Mounted on
+                      echo "<td>" . htmlspecialchars($columns[0]) . "</td>"; // Filesystem
+                      echo "<td>" . htmlspecialchars($columns[1]) . "</td>"; // Size
+                      echo "<td>" . htmlspecialchars($columns[2]) . "</td>"; // Used
+                      echo "<td>" . htmlspecialchars($columns[3]) . "</td>"; // Avail
+                      echo "<td>" . htmlspecialchars($columns[4]) . "</td>"; // Use%
+                      echo "<td>" . htmlspecialchars($columns[5]) . "</td>"; // Mounted on
                       echo "</tr>";
                     }
                     ?>
@@ -306,28 +315,48 @@ $: <b>sudo raspi-config</b><br/>
                       <th>available</th>
                     </tr>
                     <?php
-                    // Tái sử dụng dữ liệu $ramInfo từ 'free -k' (không gọi lại shell_exec('free -h'))
+                    // Tái sử dụng dữ liệu $meminfoRaw từ /proc/meminfo (0 fork 'free -h')
                     $formatKbHuman = function ($kbVal) {
                       $kb = (float)$kbVal;
                       if ($kb >= 1048576) { return number_format($kb / 1048576, 1) . 'Gi'; }
                       if ($kb >= 1024) { return number_format($kb / 1024, 0) . 'Mi'; }
                       return number_format($kb, 0) . 'Ki';
                     };
-                    $ramLines1 = explode("\n", trim((string)$ramInfo));
-
-                    // Hiển thị các dòng thông tin RAM (Mem và Swap)
-                    for ($i = 1; $i < count($ramLines1); $i++) {
-                      echo '<tr>';
-                      $columns1 = preg_split('/\s+/', trim($ramLines1[$i]));
-                      echo '<td>' . ($columns1[0] ?? '') . '</td>';
-                      for ($j = 1; $j < count($columns1); $j++) {
-                        echo '<td>' . (is_numeric($columns1[$j]) ? $formatKbHuman($columns1[$j]) : $columns1[$j]) . '</td>';
+                    $memMap = [];
+                    if (!empty($meminfoRaw)) {
+                      foreach (explode("\n", $meminfoRaw) as $mLine) {
+                        if (preg_match('/^([A-Za-z0-9_()]+):\s+(\d+)\s*kB/i', $mLine, $mm)) {
+                          $memMap[$mm[1]] = (int)$mm[2];
+                        }
                       }
-                      if (($columns1[0] ?? '') === "Swap:") {
-                        echo '<td colspan="3"></td>';
-                      }
-                      echo '</tr>';
                     }
+                    $mTotal = $memMap['MemTotal'] ?? 0;
+                    $mFree = $memMap['MemFree'] ?? 0;
+                    $mAvail = $memMap['MemAvailable'] ?? $mFree;
+                    $mShared = $memMap['Shmem'] ?? 0;
+                    $mBuffCache = ($memMap['Buffers'] ?? 0) + ($memMap['Cached'] ?? 0) + ($memMap['SReclaimable'] ?? 0);
+                    $mUsed = max(0, $mTotal - $mFree - $mBuffCache);
+                    $sTotal = $memMap['SwapTotal'] ?? 0;
+                    $sFree = $memMap['SwapFree'] ?? 0;
+                    $sUsed = max(0, $sTotal - $sFree);
+
+                    echo '<tr>';
+                    echo '<td>Mem:</td>';
+                    echo '<td>' . $formatKbHuman($mTotal) . '</td>';
+                    echo '<td>' . $formatKbHuman($mUsed) . '</td>';
+                    echo '<td>' . $formatKbHuman($mFree) . '</td>';
+                    echo '<td>' . $formatKbHuman($mShared) . '</td>';
+                    echo '<td>' . $formatKbHuman($mBuffCache) . '</td>';
+                    echo '<td>' . $formatKbHuman($mAvail) . '</td>';
+                    echo '</tr>';
+
+                    echo '<tr>';
+                    echo '<td>Swap:</td>';
+                    echo '<td>' . $formatKbHuman($sTotal) . '</td>';
+                    echo '<td>' . $formatKbHuman($sUsed) . '</td>';
+                    echo '<td>' . $formatKbHuman($sFree) . '</td>';
+                    echo '<td colspan="3"></td>';
+                    echo '</tr>';
                     ?>
                   </table>
                 </div>
@@ -376,35 +405,52 @@ $: <b>sudo raspi-config</b><br/>
         $boardInfo = trim((string)str_replace("\0", '', (string)@file_get_contents('/proc/device-tree/model')));
         // Lấy phiên bản PHP
         $phpVersion = phpversion();
-        // Cache thông tin tĩnh (Python, Apache, lscpu) trong /tmp (TTL 1 giờ) để tránh boot Python mỗi lần mở trang
-        $sysStaticCacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_sysinfo_static.json';
+        // Cache thông tin tĩnh (Python, Apache, lscpu) TTL 1 giờ (kiểm tra symlink, quyền an toàn, tránh cache rỗng)
+        $sysStaticCacheDir = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_sysinfo_cache_' . (function_exists('posix_geteuid') ? posix_geteuid() : 'php');
+        if (!is_dir($sysStaticCacheDir)) {
+          @mkdir($sysStaticCacheDir, 0700, true);
+        }
+        $sysStaticCacheFile = $sysStaticCacheDir . DIRECTORY_SEPARATOR . 'static.json';
         $sysStatic = null;
-        if (is_file($sysStaticCacheFile) && (time() - (int)@filemtime($sysStaticCacheFile)) < 3600) {
+        if (is_file($sysStaticCacheFile) && !is_link($sysStaticCacheFile) && (time() - (int)@filemtime($sysStaticCacheFile)) < 3600) {
           $decodedStatic = json_decode((string)@file_get_contents($sysStaticCacheFile), true);
-          if (is_array($decodedStatic) && isset($decodedStatic['python'], $decodedStatic['apache'], $decodedStatic['lscpu'])) {
+          if (
+            is_array($decodedStatic)
+            && !empty($decodedStatic['python'])
+            && !empty($decodedStatic['apache'])
+            && !empty($decodedStatic['lscpu'])
+          ) {
             $sysStatic = $decodedStatic;
           }
         }
         if ($sysStatic === null) {
+          $apacheCmd = is_executable('/usr/sbin/apache2') ? '/usr/sbin/apache2 -v' : 'apache2 -v';
+          $apacheRaw = (string)shell_exec($apacheCmd . ' 2>/dev/null | grep "Server version"');
           $sysStatic = [
             'python' => trim((string)shell_exec('python3 --version 2>&1')),
-            'apache' => trim((string)shell_exec('apache2 -v | grep "Server version"')),
-            'lscpu'  => (string)shell_exec('lscpu'),
+            'apache' => trim($apacheRaw),
+            'lscpu'  => (string)shell_exec('lscpu 2>/dev/null'),
           ];
-          $encodedStatic = json_encode($sysStatic, JSON_UNESCAPED_UNICODE);
-          if (is_string($encodedStatic)) {
-            @file_put_contents($sysStaticCacheFile, $encodedStatic, LOCK_EX);
-            @chmod($sysStaticCacheFile, 0666);
+          if ($sysStatic['python'] !== '' && $sysStatic['apache'] !== '' && $sysStatic['lscpu'] !== '') {
+            $encodedStatic = json_encode($sysStatic, JSON_UNESCAPED_UNICODE);
+            if (is_string($encodedStatic) && is_dir($sysStaticCacheDir) && !is_link($sysStaticCacheDir)) {
+              $tmpStatic = @tempnam($sysStaticCacheDir, 'st_');
+              if (is_string($tmpStatic)) {
+                @file_put_contents($tmpStatic, $encodedStatic);
+                @chmod($tmpStatic, 0600);
+                @rename($tmpStatic, $sysStaticCacheFile);
+              }
+            }
           }
         }
         $pythonVersion = $sysStatic['python'];
         $apacheVersion = $sysStatic['apache'];
-        $os_img_Version = @trim((string)file_get_contents('/os_image_created.txt')) ?: 'N/A';
+        $os_img_Version = trim((string)@file_get_contents('/os_image_created.txt')) ?: 'N/A';
         ?>
         <div class="col-lg-4">
           <div class="card">
             <div class="card-body">
-              <h5 class="card-title"><?php echo $boardInfo; ?></span></h5>
+              <h5 class="card-title"><?php echo htmlspecialchars($boardInfo, ENT_QUOTES, 'UTF-8'); ?></span></h5>
               <div class="activity">
                 <div class="activity-item d-flex">
                   <div class="activite-label text-success">Tên máy chủ:</div>
@@ -439,19 +485,19 @@ $: <b>sudo raspi-config</b><br/>
                 <div class="activity-item d-flex">
                   <div class="activite-label text-success">Phiên bản Python:</div>
                   <div class="activity-content text-danger">
-                    <?php echo $pythonVersion; ?>
+                    <?php echo htmlspecialchars($pythonVersion, ENT_QUOTES, 'UTF-8'); ?>
                   </div>
                 </div>
                 <div class="activity-item d-flex">
                   <div class="activite-label text-success">Phiên bản Apache:</div>
                   <div class="activity-content text-danger">
-                    <?php echo $apacheVersion; ?>
+                    <?php echo htmlspecialchars($apacheVersion, ENT_QUOTES, 'UTF-8'); ?>
                   </div>
                 </div>
                 <div class="activity-item d-flex">
                   <div class="activite-label text-success">Phiên Bản OS IMG:</div>
                   <div class="activity-content text-danger">
-                    <?php echo $os_img_Version; ?>
+                    <?php echo htmlspecialchars($os_img_Version, ENT_QUOTES, 'UTF-8'); ?>
                   </div>
                 </div>
 
@@ -500,8 +546,8 @@ $: <b>sudo raspi-config</b><br/>
                     // Kiểm tra xem thuộc tính có trong danh sách cần hiển thị không
                     if (in_array($key, $desiredKeys)) {
                       echo '<div class="activity-item d-flex">';
-                      echo '<div class="activite-label text-success">' . $key . ':</div>';
-                      echo '<div class="activity-content text-danger">' . $value . '</div></div>';
+                      echo '<div class="activite-label text-success">' . htmlspecialchars($key, ENT_QUOTES, 'UTF-8') . ':</div>';
+                      echo '<div class="activity-content text-danger">' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</div></div>';
                     }
                   }
                 }

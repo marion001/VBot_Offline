@@ -293,8 +293,11 @@ class Monitor:
                                 owners.pop(path, None)
                         for path in mapping:
                             if path not in handles:
-                                handles[path] = open(path, 'rb', buffering=0)
-                                owners[path] = mapping[path]
+                                try:
+                                    handles[path] = open(path, 'rb', buffering=0)
+                                    owners[path] = mapping[path]
+                                except OSError as open_err:
+                                    self.log(f'[Bluetooth Key] Bỏ qua thiết bị {path}: {open_err}')
                     except Exception as error:
                         bindings, mapping = [], {}
                         state_sig = None
@@ -343,7 +346,11 @@ class Monitor:
                     binding = find_binding(bindings, key)
                     if binding and self.action_lock.acquire(blocking=False):
                         binding = {**binding, 'device_name': names.get(binding['mac'], 'Thiết bị Bluetooth')}
-                        threading.Thread(target=self.dispatch, args=(binding,), name='BluetoothKeyAction', daemon=True).start()
+                        try:
+                            threading.Thread(target=self.dispatch, args=(binding,), name='BluetoothKeyAction', daemon=True).start()
+                        except Exception:
+                            self.action_lock.release()
+                            raise
         finally:
             for handle in handles.values():
                 handle.close()

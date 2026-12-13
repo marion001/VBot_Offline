@@ -27,8 +27,13 @@ if (in_array($webui_page_name, $webui_datatable_pages, true)) {
 }
 ?>
 <script src="assets/vendor/jquery/jquery-3.5.1.min.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
-<script src="assets/vendor/popper/popper.min.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
-<script src="assets/vendor/hls/hls.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
+<?php
+if (in_array($webui_page_name, $webui_media_pages, true)) {
+    echo '<script src="assets/vendor/hls/hls.js?v='
+        .htmlspecialchars((string)$Cache_UI_Ver, ENT_QUOTES, 'UTF-8')
+        .'"></script>';
+}
+?>
 <script src="assets/js/main.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
 <script src="assets/js/VBot.js?v=<?php echo $Cache_UI_Ver; ?>&m=<?php echo (int)@filemtime(__DIR__ . '/assets/js/VBot.js'); ?>"></script>
 <?php
@@ -468,10 +473,15 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
                         loading('hide');
                         var result = JSON.parse(xhr.responseText);
                         if (result.success) {
-                            var formattedData = result.data.replace(/\n/g, "<br/>");
-                            show_message("<font color=blue>" + result.message + "</font><br/><center><b>Dữ Liệu Trả Về</b></center><hr/><font color=green>" + formattedData + "</font>");
+                            var escHtml = function(s) {
+                                return String(s == null ? '' : s)
+                                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                            };
+                            var formattedData = escHtml(result.data).replace(/\n/g, "<br/>");
+                            show_message("<font color=blue>" + escHtml(result.message) + "</font><br/><center><b>Dữ Liệu Trả Về</b></center><hr/><font color=green>" + formattedData + "</font>");
                         } else {
-                            show_message("Yêu cầu không thành công: " + result.message);
+                            show_message("Yêu cầu không thành công: " + String(result.message || '').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
                         }
                     } catch (e) {
                         loading('hide');

@@ -594,6 +594,34 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   #CẬP NHẬT CÁC GIÁ TRỊ TRONG mic
   $Config['smart_config']['mic']['id'] = intval($_POST['mic_id']);
   $Config['smart_config']['mic']['scan_on_boot'] = isset($_POST['mic_scan_on_boot']) ? true : false;
+  $allowedDualMicModes = ['auto_beamforming', 'fixed_front', 'best_snr_switch', 'left_only', 'right_only'];
+  $dualMicMode = strtolower(trim((string)($_POST['dual_mic_mode'] ?? 'auto_beamforming')));
+  if (!in_array($dualMicMode, $allowedDualMicModes, true)) {
+    $dualMicMode = 'auto_beamforming';
+  }
+  $dualMicDist = floatval($_POST['dual_mic_distance_mm'] ?? 58);
+  if (!is_finite($dualMicDist)) {
+    $dualMicDist = 58;
+  }
+  $dualMicDist = max(20, min(200, round($dualMicDist, 1)));
+  $allowedDualMicPf = ['off', 'low', 'medium', 'high'];
+  $dualMicPf = strtolower(trim((string)($_POST['dual_mic_post_filter'] ?? 'low')));
+  if (!in_array($dualMicPf, $allowedDualMicPf, true)) {
+    $dualMicPf = 'low';
+  }
+  $dualMicAecMode = strtolower(trim((string)($_POST['dual_mic_aec_mode'] ?? 'dual')));
+  if (!in_array($dualMicAecMode, ['dual', 'eco'], true)) {
+    $dualMicAecMode = 'dual';
+  }
+  $Config['smart_config']['mic']['dual_mic'] = [
+    'active' => isset($_POST['dual_mic_active']),
+    'mode' => $dualMicMode,
+    'mic_distance_mm' => $dualMicDist,
+    'swap_lr' => isset($_POST['dual_mic_swap_lr']),
+    'auto_gain_balance' => isset($_POST['dual_mic_auto_gain']),
+    'post_filter_strength' => $dualMicPf,
+    'aec_dual_mode' => $dualMicAecMode,
+  ];
 
   #Bluetooth adapter dùng cho bluetooth_agent.py
   $bluetoothAdapter = strtolower(trim($_POST['bluetooth_adapter'] ?? 'hci0'));
@@ -606,6 +634,10 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['bluetooth']['a2dp_sink_active'] = isset($_POST['bluetooth_a2dp_sink_active']);
   $Config['bluetooth']['a2dp_source_active'] = isset($_POST['bluetooth_a2dp_source_active']);
   $Config['bluetooth']['sync_agent_runtime_on_boot'] = isset($_POST['bluetooth_sync_agent_runtime_on_boot']);
+  $btVoiceThreshold = $_POST['bluetooth_voice_command_threshold'] ?? ($Config['bluetooth']['voice_command_threshold'] ?? 0.95);
+  $Config['bluetooth']['voice_command_threshold'] = is_numeric($btVoiceThreshold)
+    ? round(max(0.50, min(1.00, floatval($btVoiceThreshold))), 2)
+    : 0.95;
 
   #CẬP NHẬT CÁC GIÁ TRỊ TRONG API
   $Config['api']['active'] = isset($_POST['api_active']) ? true : false;
@@ -783,6 +815,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   #CẬP NHẬT CÁC GIÁ TRỊ TRONG LOG HỆ THỐNG show_log
   $Config['smart_config']['show_log']['active'] = isset($_POST['log_active']) ? true : false;
   $Config['smart_config']['show_log']['log_display_style'] = $_POST['log_display_style'];
+  $Config['smart_config']['show_log']['voice_latency'] = isset($_POST['log_voice_latency']) ? true : false;
 
   #Cập nhật bật, tắt thông tin khi chương trình khởi động thành công
   $Config['smart_config']['read_information_startup']['active'] = isset($_POST['read_information_startup']) ? true : false;
@@ -805,6 +838,18 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   unset($Config['smart_config']['smart_wakeup']['speak_to_text']['timeout_connect']);
   unset($Config['smart_config']['smart_wakeup']['speak_to_text']['stt_default_session_timeout']);
   $Config['smart_config']['smart_wakeup']['speak_to_text']['interim_results'] = isset($_POST['stt_interim_results']) ? true : false;
+  if (isset($_POST['smart_eos_present'])) {
+    $eosSilence = isset($_POST['stt_smart_eos_silence_ms']) ? intval($_POST['stt_smart_eos_silence_ms']) : 650;
+    $eosNoSpeech = isset($_POST['stt_smart_eos_no_speech_timeout']) ? floatval($_POST['stt_smart_eos_no_speech_timeout']) : 3.5;
+    $eosVad = isset($_POST['stt_smart_eos_vad_aggressiveness']) ? intval($_POST['stt_smart_eos_vad_aggressiveness']) : 2;
+    $Config['smart_config']['smart_wakeup']['speak_to_text']['smart_eos'] = [
+      'active' => isset($_POST['stt_smart_eos_active']) ? true : false,
+      'silence_ms' => max(350, min(2500, $eosSilence)),
+      'no_speech_timeout' => round(max(1.5, min(15.0, $eosNoSpeech)), 1),
+      'vad_aggressiveness' => max(0, min(3, $eosVad)),
+      'use_dual_mic_coherence' => isset($_POST['stt_smart_eos_use_coherence']) ? true : false,
+    ];
+  }
 	if (isset($_POST['stt_select'])) {
 		$stt = $_POST['stt_select'];
 		$Config['smart_config']['smart_wakeup']['speak_to_text']['stt_select'] = $stt;
@@ -817,6 +862,23 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 
   #Cập nhật Chế Độ Hội Thoại/Trò Chuyện Liên Tục conversation_mode:
   $Config['smart_config']['smart_wakeup']['conversation_mode'] = isset($_POST['conversation_mode']) ? true : false;
+  if (isset($_POST['smart_followup_present'])) {
+    $sfMode = isset($_POST['smart_followup_mode']) ? trim((string)$_POST['smart_followup_mode']) : 'smart';
+    if (!in_array($sfMode, ['smart', 'question_only', 'always'], true)) {
+      $sfMode = 'smart';
+    }
+    $sfTimeout = isset($_POST['smart_followup_listen_timeout']) ? floatval($_POST['smart_followup_listen_timeout']) : 6.0;
+    $sfMaxTurns = isset($_POST['smart_followup_max_turns']) ? intval($_POST['smart_followup_max_turns']) : 6;
+    $sfExitBehavior = isset($_POST['smart_followup_exit_behavior']) ? trim((string)$_POST['smart_followup_exit_behavior']) : 'play_sound';
+    $Config['smart_config']['smart_wakeup']['smart_followup'] = [
+      'active' => isset($_POST['smart_followup_active']) ? true : false,
+      'mode' => $sfMode,
+      'listen_timeout_sec' => round(max(2.5, min(15.0, $sfTimeout)), 1),
+      'max_turns' => max(1, min(20, $sfMaxTurns)),
+      'silent_exit' => ($sfExitBehavior === 'silent') ? true : false,
+      'play_ding' => isset($_POST['smart_followup_play_ding']) ? true : false,
+    ];
+  }
 
   #Cập nhật chế độ đa lệnh trong 1 câu
   $Config['multiple_command']['active'] = isset($_POST['multiple_command']) ? true : false;
@@ -854,6 +916,9 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 
   #CẬP NHẬT CHẾ ĐỘ Text To Speak (TTS) text_to_speak:
   $Config['smart_config']['smart_answer']['cache_tts']['active'] = isset($_POST['cache_tts']) ? true : false;
+  if (isset($_POST['tts_gapless_present'])) {
+    $Config['smart_config']['smart_answer']['text_to_speak']['gapless_streaming'] = isset($_POST['tts_gapless_streaming']) ? true : false;
+  }
   $ttsOutputRoute = isset($_POST['tts_output_route']) ? trim((string)$_POST['tts_output_route']) : 'vbot';
   $Config['smart_config']['smart_answer']['text_to_speak']['output_route'] = in_array($ttsOutputRoute, ['vbot', 'selected'], true) ? $ttsOutputRoute : 'vbot';
   $playSoundOutputRoute = isset($_POST['play_sound_output_route']) ? trim((string)$_POST['play_sound_output_route']) : 'vbot';
@@ -1059,6 +1124,31 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['smart_config']['led']['led_starting_up'] = isset($_POST['led_starting_up']) ? true : false;
   $Config['smart_config']['led']['effect']['led_think'] = $_POST['led_think'];
   $Config['smart_config']['led']['effect']['led_mute'] = $_POST['led_mute'];
+  if (isset($_POST['led_doa_present'])) {
+    $doaLayout = isset($_POST['led_doa_layout']) ? trim((string)$_POST['led_doa_layout']) : 'ring';
+    if (!in_array($doaLayout, ['ring', 'linear'], true)) {
+      $doaLayout = 'ring';
+    }
+    $doaOffset = isset($_POST['led_doa_offset_deg']) ? floatval($_POST['led_doa_offset_deg']) : 0.0;
+    $doaOffset = round(max(-180.0, min(180.0, $doaOffset)), 1);
+    $doaDim = isset($_POST['led_doa_base_dim_pct']) ? intval($_POST['led_doa_base_dim_pct']) : 22;
+    $doaDim = max(5, min(65, $doaDim));
+    $doaWidth = isset($_POST['led_doa_width_leds']) ? intval($_POST['led_doa_width_leds']) : 3;
+    $doaWidth = max(1, min(7, $doaWidth));
+    $doaPtrColor = strtoupper(ltrim(trim((string)($_POST['led_doa_pointer_color'] ?? '00FFFF')), '#'));
+    if (!preg_match('/^[0-9A-F]{6}$/', $doaPtrColor)) {
+      $doaPtrColor = '00FFFF';
+    }
+    $Config['smart_config']['led']['doa_indicator'] = [
+      'active' => isset($_POST['led_doa_active']) ? true : false,
+      'layout' => $doaLayout,
+      'offset_deg' => $doaOffset,
+      'reverse_dir' => isset($_POST['led_doa_reverse_dir']) ? true : false,
+      'pointer_color' => $doaPtrColor,
+      'base_dim_pct' => $doaDim,
+      'width_leds' => $doaWidth,
+    ];
+  }
 
   #cẬP NHẬT CẤU HÌNH Ưu tiên nguồn phát/tìm kiếm Media:
   $music_source_priority_1 = isset($_POST['music_source_priority1']) ? $_POST['music_source_priority1'] : '';
@@ -3203,6 +3293,20 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                               </div>
                             </div>
                           </div>
+                          <?php
+                          echo input_field(
+                            'bluetooth_voice_command_threshold',
+                            'Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth',
+                            $Config['bluetooth']['voice_command_threshold'] ?? 0.95,
+                            'required',
+                            'number',
+                            '0.01',
+                            '0.5',
+                            '1',
+                            'Ngưỡng tương đồng tối thiểu từ <b>0.50 → 1.00</b> (mặc định <b>0.95</b>, tương đương 95%) dùng để khớp câu lệnh điều khiển thiết bị Bluetooth đã gán trong <b>Thiết Bị Bluetooth</b>.<br/><br/>- Hệ thống luôn ưu tiên khớp chính xác 100% trước.<br/>- Dùng cùng cơ chế <b>Levenshtein + khoảng cách an toàn 0.05</b> như Home Assistant, kèm khóa chống lẫn giữa <b>kết nối</b> và <b>ngắt kết nối</b>.<br/>- Đặt <b>1.00</b> nếu muốn bắt buộc khớp chính xác tuyệt đối.',
+                            'border-success', '', '', '', '', ''
+                          );
+                          ?>
                           <div class="alert alert-warning mt-2 mb-2" role="alert">
                             <i class="bi bi-exclamation-triangle-fill"></i> <b>Lưu Ý:</b><br/>
                             - Sau khi thay đổi <b>Bluetooth Device</b>, hãy nhấn nút <b>Lưu Và Restart Bluetooth</b> bên dưới để áp dụng ngay<br/><br/>
@@ -3368,6 +3472,140 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       </div>
                       <div class="row mb-3">
                         <div id="mic_scanner"></div>
+                      </div>
+                      <?php
+                      $dualMicCfg = (isset($Config['smart_config']['mic']['dual_mic']) && is_array($Config['smart_config']['mic']['dual_mic']))
+                        ? $Config['smart_config']['mic']['dual_mic']
+                        : [];
+                      $dualMicActive = !empty($dualMicCfg['active']);
+                      $dualMicModeVal = (string)($dualMicCfg['mode'] ?? 'auto_beamforming');
+                      $dualMicDistVal = (float)($dualMicCfg['mic_distance_mm'] ?? 58);
+                      $dualMicSwapLr = !empty($dualMicCfg['swap_lr']);
+                      $dualMicAutoGain = array_key_exists('auto_gain_balance', $dualMicCfg) ? !empty($dualMicCfg['auto_gain_balance']) : true;
+                      $dualMicPfVal = (string)($dualMicCfg['post_filter_strength'] ?? 'low');
+                      $dualMicAecVal = (string)($dualMicCfg['aec_dual_mode'] ?? 'dual');
+                      ?>
+                      <hr class="my-3">
+                      <h6 class="fw-bold text-primary mb-3">
+                        <i class="bi bi-mic-fill me-1"></i>Cấu Hình 2 Micro (Dual-Mic Beamforming &amp; Fail-Safe)
+                        <i class="bi bi-question-circle-fill ms-1" style="cursor:pointer" onclick="show_message('Hỗ trợ đồng thời 3 phần cứng: <b>2× INMP441 I2S</b> (chung bus L/R=GND &amp; VDD), <b>WM8960 / ReSpeaker 2-Mics HAT</b> và <b>USB Stereo Mic</b>.<br/><br/>- Khi 2 mic đặt cách nhau <b>40–80 mm</b> trên mặt loa, lõi Rust sẽ căn pha ở 48 kHz theo hướng người nói (GCC-PHAT DOA) giúp bắt lệnh xa rõ hơn ở mọi góc mà không bị triệt tiêu tiếng.<br/>- <b>An toàn tự động (Fail-Safe):</b> nếu chỉ lắp 1 mic, mic hỏng/mất tín hiệu hoặc mở stereo thất bại, hệ thống tự động hạ về chế độ 1 mic mặc định, không làm giảm âm lượng hay treo thu âm.')"></i>
+                      </h6>
+                      <div class="row mb-3">
+                        <label class="col-sm-3 col-form-label" for="dual_mic_active">Kích hoạt 2 Micro :</label>
+                        <div class="col-sm-9">
+                          <div class="form-switch">
+                            <input class="form-check-input border-success" type="checkbox" name="dual_mic_active" id="dual_mic_active" <?php echo $dualMicActive ? 'checked' : ''; ?>>
+                            <small class="text-muted ms-2">Bật xử lý 2 mic thuần Rust (tự về 1 mic nếu phát hiện lỗi 1 bên)</small>
+                          </div>
+                        </div>
+                      </div>
+                      <div id="dual_mic_options_box" style="<?php echo $dualMicActive ? '' : 'display:none;'; ?>">
+                        <div class="row mb-3">
+                          <label class="col-sm-3 col-form-label" for="dual_mic_mode">Chế độ xử lý 2 Mic <i class="bi bi-question-circle-fill" style="cursor:pointer" onclick="show_message('<b>Tự động định hướng (Khuyên dùng):</b> Tự dò góc người nói (GCC-PHAT) và căn pha 48 kHz — lý tưởng cho 2 mic cách 40–80 mm hướng lên nắp loa.<br/><b>Cố định hướng trước (0°):</b> Tập trung thu phía trước, giảm dội 2 bên hông.<br/><b>Tự chọn mic sạch nhất (Best SNR):</b> Phù hợp khi 2 mic đặt cách xa &gt; 120 mm hoặc 2 mặt đối diện vỏ loa.<br/><b>Chỉ Mic Trái / Chỉ Mic Phải:</b> Ép dùng 1 kênh để kiểm tra từng mic độc lập.')"></i> :</label>
+                          <div class="col-sm-9">
+                            <select class="form-select border-success" name="dual_mic_mode" id="dual_mic_mode">
+                              <option value="auto_beamforming" <?php echo $dualMicModeVal === 'auto_beamforming' ? 'selected' : ''; ?>>Tự động định hướng (Auto Beamforming + DOA — Khuyên dùng)</option>
+                              <option value="fixed_front" <?php echo $dualMicModeVal === 'fixed_front' ? 'selected' : ''; ?>>Cố định hướng mặt trước (Fixed Front 0°)</option>
+                              <option value="best_snr_switch" <?php echo $dualMicModeVal === 'best_snr_switch' ? 'selected' : ''; ?>>Tự chọn mic sạch nhất (Best-SNR Diversity)</option>
+                              <option value="left_only" <?php echo $dualMicModeVal === 'left_only' ? 'selected' : ''; ?>>Chỉ dùng Mic Trái (Left / L-R=GND)</option>
+                              <option value="right_only" <?php echo $dualMicModeVal === 'right_only' ? 'selected' : ''; ?>>Chỉ dùng Mic Phải (Right / L-R=VDD)</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="row mb-3">
+                          <label class="col-sm-3 col-form-label" for="dual_mic_distance_mm">Khoảng cách 2 Mic (mm) <i class="bi bi-question-circle-fill" style="cursor:pointer" onclick="show_message('Khoảng cách từ tâm lỗ thu Mic Trái đến tâm lỗ thu Mic Phải (tính bằng milimet, từ 20 đến 200 mm).<br/>Ví dụ: ReSpeaker 2-Mics / WM8960 là <b>58 mm</b>; 2× INMP441 gắn nắp loa thường từ <b>40–80 mm</b>.')"></i> :</label>
+                          <div class="col-sm-9">
+                            <input type="number" class="form-control border-success" name="dual_mic_distance_mm" id="dual_mic_distance_mm" min="20" max="200" step="1" value="<?php echo htmlspecialchars((string)$dualMicDistVal, ENT_QUOTES, 'UTF-8'); ?>">
+                          </div>
+                        </div>
+                        <div class="row mb-3">
+                          <label class="col-sm-3 col-form-label" for="dual_mic_post_filter">Lọc nhiễu hậu kỳ (Coherence) <i class="bi bi-question-circle-fill" style="cursor:pointer" onclick="show_message('Bộ lọc Zelinski/Wiener so sánh độ đồng pha giữa 2 mic để giảm tiếng quạt/TV/vang phòng:<br/>- <b>Nhẹ (Low - Khuyên dùng):</b> Giảm ồn nền tự nhiên, giữ nguyên độ nhạy hotword.<br/>- <b>Trung bình (Medium):</b> Môi trường nhiều tiếng quạt/vang.<br/>- <b>Mạnh (High):</b> Phòng rất ồn.<br/>- <b>Tắt (Off):</b> Chỉ căn pha Delay-and-Sum thuần.')"></i> :</label>
+                          <div class="col-sm-9">
+                            <select class="form-select border-success" name="dual_mic_post_filter" id="dual_mic_post_filter">
+                              <option value="off" <?php echo $dualMicPfVal === 'off' ? 'selected' : ''; ?>>Tắt (Chỉ căn pha Delay-and-Sum)</option>
+                              <option value="low" <?php echo $dualMicPfVal === 'low' ? 'selected' : ''; ?>>Nhẹ (Low — Khuyên dùng cho Hotword + STT)</option>
+                              <option value="medium" <?php echo $dualMicPfVal === 'medium' ? 'selected' : ''; ?>>Trung bình (Medium — Phòng có quạt / vang)</option>
+                              <option value="high" <?php echo $dualMicPfVal === 'high' ? 'selected' : ''; ?>>Mạnh (High — Môi trường rất ồn)</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="row mb-3">
+                          <label class="col-sm-3 col-form-label" for="dual_mic_aec_mode">Khử vọng AEC3 khi phát nhạc <i class="bi bi-question-circle-fill" style="cursor:pointer" onclick="show_message('<b>Dual-AEC3 (Khuyên dùng):</b> Chạy 2 bộ khử vọng AEC3 độc lập cho Mic Trái và Mic Phải trước khi tạo búp sóng — giữ độ hội tụ khử vọng tối ưu.<br/><b>Tiết kiệm CPU (Eco):</b> Khóa góc búp sóng 0° khi phát nhạc để dùng 1 bộ AEC3 duy nhất.')"></i> :</label>
+                          <div class="col-sm-9">
+                            <select class="form-select border-success" name="dual_mic_aec_mode" id="dual_mic_aec_mode">
+                              <option value="dual" <?php echo $dualMicAecVal === 'dual' ? 'selected' : ''; ?>>Dual-AEC3 (2 nhánh AEC3 độc lập + Beamforming sau AEC — Khuyên dùng)</option>
+                              <option value="eco" <?php echo $dualMicAecVal === 'eco' ? 'selected' : ''; ?>>Tiết kiệm CPU (Eco — Khóa pha 0° + 1 nhánh AEC3)</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="row mb-3">
+                          <label class="col-sm-3 col-form-label" for="dual_mic_auto_gain">Tự cân bằng độ nhạy L ↔ R :</label>
+                          <div class="col-sm-9">
+                            <div class="form-switch">
+                              <input class="form-check-input border-success" type="checkbox" name="dual_mic_auto_gain" id="dual_mic_auto_gain" <?php echo $dualMicAutoGain ? 'checked' : ''; ?>>
+                              <small class="text-muted ms-2">Tự bù sai lệch độ nhạy (±6 dB) giữa 2 module mic rời như INMP441</small>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="row mb-3">
+                          <label class="col-sm-3 col-form-label" for="dual_mic_swap_lr">Đảo kênh Trái / Phải :</label>
+                          <div class="col-sm-9">
+                            <div class="form-switch">
+                              <input class="form-check-input border-success" type="checkbox" name="dual_mic_swap_lr" id="dual_mic_swap_lr" <?php echo $dualMicSwapLr ? 'checked' : ''; ?>>
+                              <small class="text-muted ms-2">Bật nếu góc DOA bị ngược trái/phải so với vị trí lắp thực tế</small>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="card border-info mt-3 mb-0">
+                        <div class="card-body py-3">
+                          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <span class="fw-semibold text-info-emphasis"><i class="bi bi-soundwave me-1"></i>Kiểm Tra Trực Tiếp 2 Micro (VU Meter L/R &amp; Hướng DOA)</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="btn_toggle_dual_mic_meter" onclick="toggleDualMicLiveMeter()">
+                              <i class="bi bi-play-fill"></i> Bắt đầu đo trực tiếp
+                            </button>
+                          </div>
+                          <div id="dual_mic_live_panel" style="display:none;">
+                            <div class="small mb-2" id="dual_mic_live_status">Đang kết nối VBot API...</div>
+                            <div class="mb-2">
+                              <div class="d-flex justify-content-between small">
+                                <span>Mic Trái (Left / GND)</span>
+                                <span id="dual_mic_rms_l_txt">RMS: 0 | Peak: 0</span>
+                              </div>
+                              <div class="progress" style="height: 10px;">
+                                <div id="dual_mic_bar_l" class="progress-bar bg-success" role="progressbar" style="width: 0%;"></div>
+                              </div>
+                            </div>
+                            <div class="mb-2">
+                              <div class="d-flex justify-content-between small">
+                                <span>Mic Phải (Right / VDD)</span>
+                                <span id="dual_mic_rms_r_txt">RMS: 0 | Peak: 0</span>
+                              </div>
+                              <div class="progress" style="height: 10px;">
+                                <div id="dual_mic_bar_r" class="progress-bar bg-info" role="progressbar" style="width: 0%;"></div>
+                              </div>
+                            </div>
+                            <div class="row g-2 small text-muted mt-1">
+                              <div class="col-sm-4">Hướng giọng nói (DOA): <strong id="dual_mic_doa_txt">0.0°</strong></div>
+                              <div class="col-sm-4">Bù lệch Gain R→L: <strong id="dual_mic_gain_txt">0.00 dB</strong></div>
+                              <div class="col-sm-4">Đồng pha (Coherence): <strong id="dual_mic_coh_txt">1.00</strong></div>
+                            </div>
+                          </div>
+                          <hr class="my-3">
+                          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <span class="fw-semibold text-primary-emphasis"><i class="bi bi-mic-fill me-1"></i>Thu Thử 5 Giây &amp; Nghe Lại So Sánh A/B <i class="bi bi-question-circle-fill" style="cursor:pointer" onclick="show_message('Ghi âm nhanh 5 giây trực tiếp từ micro VBot đang chạy (lưu tạm trên RAM, không ghi thẻ nhớ) để bạn tự nghe kiểm tra:<br/><br/>- <b>Đầu ra gửi STT:</b> nghe đúng âm thanh sau Beamforming + lọc nền Zelinski + WebRTC NS/AGC.<br/>- <b>Tách riêng Mic Trái &amp; Phải gốc:</b> thu đồng thời 2 kênh L/R để kiểm tra từng micro có bị rè, nhỏ tiếng hay lệch phần cứng không.')"></i></span>
+                            <div class="d-flex flex-wrap gap-2">
+                              <button type="button" class="btn btn-sm btn-success rounded-pill" id="btn_mic_ab_processed" onclick="startMicAbTest('processed', 5)">
+                                <i class="bi bi-record-circle"></i> Thu 5s: Đầu ra gửi STT
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="btn_mic_ab_raw_lr" onclick="startMicAbTest('raw_lr', 5)">
+                                <i class="bi bi-headphones"></i> Thu 5s: Tách Mic Trái &amp; Phải gốc
+                              </button>
+                            </div>
+                          </div>
+                          <div id="dual_mic_ab_status" class="small text-muted"></div>
+                          <div id="dual_mic_ab_players" class="row g-2 mt-1"></div>
+                        </div>
                       </div>
                     </div>
                     </div>
@@ -3561,6 +3799,59 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
 				<input class="form-check-input border-success" type="checkbox" name="stt_interim_results" id="stt_interim_results" <?php echo $Config['smart_config']['smart_wakeup']['speak_to_text']['interim_results'] ? 'checked' : ''; ?>>
 			  </div>
 			</div>
+		  </div>
+		  <?php
+		    $smart_eos_cfg = $Config['smart_config']['smart_wakeup']['speak_to_text']['smart_eos'] ?? [];
+		    $smart_eos_active = array_key_exists('active', $smart_eos_cfg) ? !empty($smart_eos_cfg['active']) : true;
+		    $smart_eos_silence = intval($smart_eos_cfg['silence_ms'] ?? 650);
+		    $smart_eos_no_speech = floatval($smart_eos_cfg['no_speech_timeout'] ?? 3.5);
+		    $smart_eos_vad = intval($smart_eos_cfg['vad_aggressiveness'] ?? 2);
+		    $smart_eos_coh = array_key_exists('use_dual_mic_coherence', $smart_eos_cfg) ? !empty($smart_eos_cfg['use_dual_mic_coherence']) : true;
+		  ?>
+		  <div class="card border-info mb-3">
+		    <div class="card-body py-3">
+		      <input type="hidden" name="smart_eos_present" value="1">
+		      <h6 class="card-title mb-2 text-primary"><i class="bi bi-soundwave me-1"></i> Chốt Câu STT Thông Minh (Smart EOS VAD)</h6>
+		      <div class="row mb-2">
+		        <label class="col-sm-3 col-form-label">Kích hoạt chốt câu thông minh <i class="bi bi-question-circle-fill" onclick="show_message('Dùng WebRTC VAD + ngưỡng ồn thích ứng (hỗ trợ cả 1 Mic và 2 Mic; khi dùng 2 Mic sẽ tự kết hợp thêm độ đồng pha Coherence) để nhận biết bạn vừa nói xong và chốt STT ngay lập tức, nhanh hơn 400–1000 ms và chống treo thu âm khi phòng có tiếng quạt/TV.')"></i> :</label>
+		        <div class="col-sm-9 d-flex align-items-center">
+		          <div class="form-switch">
+		            <input class="form-check-input border-success" type="checkbox" name="stt_smart_eos_active" id="stt_smart_eos_active" <?php echo $smart_eos_active ? 'checked' : ''; ?>>
+		          </div>
+		        </div>
+		      </div>
+		      <div class="row mb-2">
+		        <label class="col-sm-3 col-form-label">Ngưỡng im lặng chốt câu (ms) <i class="bi bi-question-circle-fill" onclick="show_message('Sau khi bạn ngừng nói bao nhiêu mili-giây thì hệ thống tự chốt câu gửi STT xử lý ngay. Mặc định 650 ms: nhanh mà không bị cắt ngang khi ngập ngừng ngắn (phạm vi 350–2500 ms).')"></i> :</label>
+		        <div class="col-sm-9">
+		          <input type="number" class="form-control border-success" name="stt_smart_eos_silence_ms" id="stt_smart_eos_silence_ms" min="350" max="2500" step="50" value="<?php echo $smart_eos_silence; ?>">
+		        </div>
+		      </div>
+		      <div class="row mb-2">
+		        <label class="col-sm-3 col-form-label">Chờ bắt đầu nói tối đa (giây) <i class="bi bi-question-circle-fill" onclick="show_message('Nếu đánh thức xong mà không có ai nói trong khoảng thời gian này, hệ thống tự đóng phiên STT sớm thay vì treo chờ hết 6–30 giây. Mặc định 3.5 giây.')"></i> :</label>
+		        <div class="col-sm-9">
+		          <input type="number" class="form-control border-success" name="stt_smart_eos_no_speech_timeout" id="stt_smart_eos_no_speech_timeout" min="1.5" max="15" step="0.5" value="<?php echo $smart_eos_no_speech; ?>">
+		        </div>
+		      </div>
+		      <div class="row mb-2">
+		        <label class="col-sm-3 col-form-label">Độ nhạy lọc giọng WebRTC VAD <i class="bi bi-question-circle-fill" onclick="show_message('Mức lọc tiếng ồn nền của WebRTC VAD: 0 = rất nhạy (phòng cực yên tĩnh), 2 = cân bằng (khuyên dùng), 3 = lọc tạp âm mạnh nhất (phòng có quạt/TV).')"></i> :</label>
+		        <div class="col-sm-9">
+		          <select class="form-select border-success" name="stt_smart_eos_vad_aggressiveness" id="stt_smart_eos_vad_aggressiveness">
+		            <option value="0" <?php echo $smart_eos_vad === 0 ? 'selected' : ''; ?>>0 — Rất nhạy (phòng yên tĩnh)</option>
+		            <option value="1" <?php echo $smart_eos_vad === 1 ? 'selected' : ''; ?>>1 — Nhạy nhẹ</option>
+		            <option value="2" <?php echo $smart_eos_vad === 2 ? 'selected' : ''; ?>>2 — Cân bằng (Khuyên dùng)</option>
+		            <option value="3" <?php echo $smart_eos_vad === 3 ? 'selected' : ''; ?>>3 — Lọc ồn mạnh (phòng quạt/TV)</option>
+		          </select>
+		        </div>
+		      </div>
+		      <div class="row mb-0">
+		        <label class="col-sm-3 col-form-label">Kết hợp đồng pha 2 Mic (tùy chọn) <i class="bi bi-question-circle-fill" onclick="show_message('Chỉ tự động kích hoạt khi hệ thống đang dùng 2 Micro (1 Mic sẽ tự bỏ qua). Dùng chỉ số đồng pha Coherence để phân biệt giọng người có hướng rõ ràng với tiếng quạt/điều hòa tỏa đều.')"></i> :</label>
+		        <div class="col-sm-9 d-flex align-items-center">
+		          <div class="form-switch">
+		            <input class="form-check-input border-success" type="checkbox" name="stt_smart_eos_use_coherence" id="stt_smart_eos_use_coherence" <?php echo $smart_eos_coh ? 'checked' : ''; ?>>
+		          </div>
+		        </div>
+		      </div>
+		    </div>
 		  </div>
 				<div class="row">
                     <div class="col-lg-6">
@@ -3775,6 +4066,21 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       <div class="form-switch">
                         <input class="form-check-input border-success" type="checkbox" name="cache_tts" id="cache_tts" <?php echo $Config['smart_config']['smart_answer']['cache_tts']['active'] ? 'checked' : ''; ?>>
                         <label class="form-check-label" for="cache_tts"> (Bật hoặc Tắt sử dụng Cache)</label>
+                      </div>
+                    </div>
+                  </div>
+                  <?php
+                    $tts_gapless_streaming = array_key_exists('gapless_streaming', $Config['smart_config']['smart_answer']['text_to_speak'] ?? [])
+                      ? !empty($Config['smart_config']['smart_answer']['text_to_speak']['gapless_streaming'])
+                      : true;
+                  ?>
+                  <div class="row mb-3">
+                    <input type="hidden" name="tts_gapless_present" value="1">
+                    <label class="col-sm-3 col-form-label">Phát TTS nối câu không khựng (Zero-gap) <i class="bi bi-question-circle-fill" onclick="show_message('Giải mã sẵn MP3/WAV bằng libmpg123 và phát liên tục qua 1 luồng ALSA Rust duy nhất cho toàn bộ đoạn trả lời AI/TTS nhiều câu, cắt bỏ khoảng khựng 250–400 ms giữa các câu. Tự động fallback sang VLC khi phát URL trực tuyến hoặc định dạng khác.')"></i> :</label>
+                    <div class="col-sm-9 d-flex align-items-center">
+                      <div class="form-switch">
+                        <input class="form-check-input border-success" type="checkbox" name="tts_gapless_streaming" id="tts_gapless_streaming" <?php echo $tts_gapless_streaming ? 'checked' : ''; ?>>
+                        <label class="form-check-label" for="tts_gapless_streaming"> (Khuyên dùng — nghe liền mạch tự nhiên)</label>
                       </div>
                     </div>
                   </div>
@@ -4808,6 +5114,90 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                         <input class="form-control border-success" type="text" name="led_think" id="led_think" value="<?php echo $Config['smart_config']['led']['effect']['led_think']; ?>">
                         <input class="form-control-color border-success" type="color" id="color_led_think" onchange="updateColorCode_input('color_led_think', 'led_think')" title="Thay đổi màu LED khi được đánh thức">
                         <button class="btn btn-success border-success" type="button" onclick="test_led('led_think')">Kiểm Tra Màu</button>
+                      </div>
+                    </div>
+                  </div>
+                  <?php
+                    $led_doa_cfg = $Config['smart_config']['led']['doa_indicator'] ?? [];
+                    $led_doa_active = array_key_exists('active', $led_doa_cfg) ? !empty($led_doa_cfg['active']) : true;
+                    $led_doa_layout = $led_doa_cfg['layout'] ?? 'ring';
+                    if (!in_array($led_doa_layout, ['ring', 'linear'], true)) $led_doa_layout = 'ring';
+                    $led_doa_offset = floatval($led_doa_cfg['offset_deg'] ?? 0);
+                    $led_doa_reverse = !empty($led_doa_cfg['reverse_dir']);
+                    $led_doa_ptr = strtoupper(ltrim((string)($led_doa_cfg['pointer_color'] ?? '00FFFF'), '#'));
+                    if (!preg_match('/^[0-9A-F]{6}$/', $led_doa_ptr)) $led_doa_ptr = '00FFFF';
+                    $led_doa_dim = intval($led_doa_cfg['base_dim_pct'] ?? 22);
+                    $led_doa_width = intval($led_doa_cfg['width_leds'] ?? 3);
+                  ?>
+                  <div class="card border-info mb-3">
+                    <div class="card-body py-3">
+                      <input type="hidden" name="led_doa_present" value="1">
+                      <h6 class="card-title mb-2 text-primary"><i class="bi bi-compass-fill me-1"></i> LED Chỉ Hướng Người Nói (DOA — hiệu ứng LED Think khi dùng 2 Mic)</h6>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_active">Bật LED chỉ hướng DOA <i class="bi bi-question-circle-fill" onclick="show_message('Khi đang lắng nghe (trạng thái LED Think) và hệ thống có 2 Micro hoạt động (trên LED WS281x/APA102 từ 3 bóng trở lên), cụm bóng sáng nổi bật sẽ tự xoay mượt về phía người đang nói. Khi dùng 1 Mic hoặc Fail-Safe sẽ tự động giữ nguyên kiểu LED Think tĩnh cũ.')"></i> :</label>
+                        <div class="col-sm-9 d-flex align-items-center">
+                          <div class="form-switch">
+                            <input class="form-check-input border-success" type="checkbox" name="led_doa_active" id="led_doa_active" <?php echo $led_doa_active ? 'checked' : ''; ?>>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_layout">Kiểu bố trí dải LED <i class="bi bi-question-circle-fill" onclick="show_message('Vòng tròn (Ring): phù hợp vòng LED 12/16/24 bóng gắn trên nắp loa. Dải thẳng (Linear): phù hợp thanh LED đặt ngang mặt trước loa (-90° = đầu trái, 0° = giữa, +90° = đầu phải).')"></i> :</label>
+                        <div class="col-sm-9">
+                          <select class="form-select border-success" name="led_doa_layout" id="led_doa_layout">
+                            <option value="ring" <?php echo $led_doa_layout === 'ring' ? 'selected' : ''; ?>>Vòng tròn 360° (Ring LED — Mặc định)</option>
+                            <option value="linear" <?php echo $led_doa_layout === 'linear' ? 'selected' : ''; ?>>Dải thẳng / Nửa vòng (Linear -90°..+90°)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_offset_deg">Góc xoay lệch LED #0 (độ) <i class="bi bi-question-circle-fill" onclick="show_message('Bù góc xoay nếu bóng LED số 0 trên mạch của bạn không nằm đúng chính giữa mặt trước (-180 đến +180 độ).')"></i> :</label>
+                        <div class="col-sm-9">
+                          <input type="number" class="form-control border-success" name="led_doa_offset_deg" id="led_doa_offset_deg" min="-180" max="180" step="5" value="<?php echo $led_doa_offset; ?>">
+                        </div>
+                      </div>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_pointer_color">Màu điểm sáng chỉ hướng <i class="bi bi-question-circle-fill" onclick="show_message('Mã màu Hex của cụm bóng LED chỉ về hướng người đang nói (mặc định 00FFFF — xanh cyan sáng nổi trên nền LED Think).')"></i> :</label>
+                        <div class="col-sm-9">
+                          <div class="input-group">
+                            <input class="form-control border-success" type="text" name="led_doa_pointer_color" id="led_doa_pointer_color" value="<?php echo htmlspecialchars($led_doa_ptr, ENT_QUOTES, 'UTF-8'); ?>">
+                            <input class="form-control-color border-success" type="color" id="color_led_doa_pointer" value="#<?php echo htmlspecialchars($led_doa_ptr, ENT_QUOTES, 'UTF-8'); ?>" onchange="updateColorCode_input('color_led_doa_pointer', 'led_doa_pointer_color')" title="Chọn màu điểm sáng DOA">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_base_dim_pct">Độ sáng nền LED Think (%) <i class="bi bi-question-circle-fill" onclick="show_message('Độ sáng phần nền màu LED Think xung quanh điểm chỉ hướng (5–65%, mặc định 22%) để cụm bóng chỉ hướng nổi bật rõ ràng.')"></i> :</label>
+                        <div class="col-sm-9">
+                          <input type="number" class="form-control border-success" name="led_doa_base_dim_pct" id="led_doa_base_dim_pct" min="5" max="65" step="1" value="<?php echo $led_doa_dim; ?>">
+                        </div>
+                      </div>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_width_leds">Độ rộng cụm bóng chỉ hướng <i class="bi bi-question-circle-fill" onclick="show_message('Số bóng LED tỏa sáng mượt quanh hướng người nói (1–7 bóng, mặc định 3 bóng hợp với vòng 12–24 LED).')"></i> :</label>
+                        <div class="col-sm-9">
+                          <input type="number" class="form-control border-success" name="led_doa_width_leds" id="led_doa_width_leds" min="1" max="7" step="1" value="<?php echo $led_doa_width; ?>">
+                        </div>
+                      </div>
+                      <div class="row mb-2">
+                        <label class="col-sm-3 col-form-label" for="led_doa_reverse_dir">Đảo chiều xoay Trái ↔ Phải <i class="bi bi-question-circle-fill" onclick="show_message('Bật nếu thấy điểm sáng LED xoay ngược chiều với vị trí đứng thực tế của bạn.')"></i> :</label>
+                        <div class="col-sm-9 d-flex align-items-center">
+                          <div class="form-switch">
+                            <input class="form-check-input border-success" type="checkbox" name="led_doa_reverse_dir" id="led_doa_reverse_dir" <?php echo $led_doa_reverse ? 'checked' : ''; ?>>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row mb-0 mt-2">
+                        <label class="col-sm-3 col-form-label">Kiểm tra hướng LED trực tiếp <i class="bi bi-question-circle-fill" onclick="show_message('Bật thử hiệu ứng LED chỉ hướng DOA ngay theo các thông số bạn đang chọn ở trên (chưa cần Lưu hay khởi động lại VBot). Hãy nói từ các hướng Trái / Giữa / Phải quanh loa để xem cụm bóng sáng có xoay đúng hướng miệng bạn không.')"></i> :</label>
+                        <div class="col-sm-9">
+                          <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-primary rounded-pill" id="btn_test_led_doa_start" onclick="testLedDoaLive(true)">
+                              <i class="bi bi-broadcast"></i> Thử LED DOA theo giọng nói
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="btn_test_led_doa_stop" style="display:none;" onclick="testLedDoaLive(false)">
+                              <i class="bi bi-stop-fill"></i> Dừng thử LED DOA
+                            </button>
+                            <span id="led_doa_test_live_info" class="small text-muted"></span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -7336,6 +7726,69 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                     </div>
                   </div>
                 </div>
+                <?php
+                  $sf_cfg = $Config['smart_config']['smart_wakeup']['smart_followup'] ?? [];
+                  $sf_active = array_key_exists('active', $sf_cfg) ? !empty($sf_cfg['active']) : true;
+                  $sf_mode = $sf_cfg['mode'] ?? 'smart';
+                  if (!in_array($sf_mode, ['smart', 'question_only', 'always'], true)) $sf_mode = 'smart';
+                  $sf_timeout = floatval($sf_cfg['listen_timeout_sec'] ?? 6.0);
+                  $sf_max_turns = intval($sf_cfg['max_turns'] ?? 6);
+                  $sf_silent_exit = array_key_exists('silent_exit', $sf_cfg) ? !empty($sf_cfg['silent_exit']) : false;
+                  $sf_play_ding = array_key_exists('play_ding', $sf_cfg) ? !empty($sf_cfg['play_ding']) : true;
+                ?>
+                <div class="card border-primary mt-2 mb-0">
+                  <div class="card-body py-3">
+                    <input type="hidden" name="smart_followup_present" value="1">
+                    <h6 class="card-title mb-2 text-primary"><i class="bi bi-chat-dots-fill me-1"></i> Hội Thoại Nối Tiếp Thông Minh (Smart Follow-up)</h6>
+                    <div class="row mb-2">
+                      <label class="col-sm-3 col-form-label">Bật Hội thoại nối tiếp thông minh <i class="bi bi-question-circle-fill" onclick="show_message('Tự mở mic lắng nghe tiếp sau khi AI/Trợ lý trả lời xong hoặc hỏi ngược lại mà không cần gọi lại từ đánh thức (hoạt động cả khi tắt Chế độ hội thoại toàn cục). Tự kết thúc khi bạn nói Cảm ơn / Tạm biệt / Thôi được rồi, hoặc khi phát nhạc.')"></i> :</label>
+                      <div class="col-sm-9 d-flex align-items-center">
+                        <div class="form-switch">
+                          <input class="form-check-input border-success" type="checkbox" name="smart_followup_active" id="smart_followup_active" <?php echo $sf_active ? 'checked' : ''; ?>>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row mb-2">
+                      <label class="col-sm-3 col-form-label">Chế độ kích hoạt nghe tiếp <i class="bi bi-question-circle-fill" onclick="show_message('Thông minh: tự nghe tiếp sau câu trả lời AI/Trợ lý ảo và câu hỏi làm rõ (không nghe tiếp sau lệnh tắt/mở thiết bị đơn lẻ). Chỉ khi Bot hỏi lại: chỉ mở mic nếu câu trả lời kết thúc bằng câu hỏi. Luôn nghe tiếp: mở mic sau mọi câu trả lời (trừ phát nhạc và câu kết thúc).')"></i> :</label>
+                      <div class="col-sm-9">
+                        <select class="form-select border-success" name="smart_followup_mode" id="smart_followup_mode">
+                          <option value="smart" <?php echo $sf_mode === 'smart' ? 'selected' : ''; ?>>Thông minh (Sau câu trả lời AI / Trợ lý &amp; câu hỏi ngược — Khuyên dùng)</option>
+                          <option value="question_only" <?php echo $sf_mode === 'question_only' ? 'selected' : ''; ?>>Chỉ khi Bot hỏi ngược lại để làm rõ</option>
+                          <option value="always" <?php echo $sf_mode === 'always' ? 'selected' : ''; ?>>Luôn nghe tiếp sau mọi câu trả lời (trừ phát nhạc)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row mb-2">
+                      <label class="col-sm-3 col-form-label">Thời gian chờ câu tiếp theo (giây) <i class="bi bi-question-circle-fill" onclick="show_message('Khoảng thời gian mở mic nghe tiếp ở lượt nối tiếp (2.5–15 giây, mặc định 6 giây). Hết thời gian mà bạn im lặng, hệ thống tự quay về trạng thái chờ.')"></i> :</label>
+                      <div class="col-sm-9">
+                        <input type="number" class="form-control border-success" name="smart_followup_listen_timeout" id="smart_followup_listen_timeout" min="2.5" max="15" step="0.5" value="<?php echo $sf_timeout; ?>">
+                      </div>
+                    </div>
+                    <div class="row mb-2">
+                      <label class="col-sm-3 col-form-label">Số lượt nối tiếp tối đa <i class="bi bi-question-circle-fill" onclick="show_message('Giới hạn số lượt tự nghe tiếp liên tục trong 1 phiên (1–20, mặc định 6) để tránh lặp vô hạn trong môi trường ồn.')"></i> :</label>
+                      <div class="col-sm-9">
+                        <input type="number" class="form-control border-success" name="smart_followup_max_turns" id="smart_followup_max_turns" min="1" max="20" step="1" value="<?php echo $sf_max_turns; ?>">
+                      </div>
+                    </div>
+                    <div class="row mb-2">
+                      <label class="col-sm-3 col-form-label">Khi hết thời gian chờ (im lặng) <i class="bi bi-question-circle-fill" onclick="show_message('Chọn cách VBot kết thúc lượt hội thoại nối tiếp khi hết thời gian chờ mà bạn không nói thêm gì: phát âm báo kết thúc (dong.mp3) theo mặc định, hoặc thoát êm chỉ tắt đèn LED.')"></i> :</label>
+                      <div class="col-sm-9">
+                        <select class="form-select border-success" name="smart_followup_exit_behavior" id="smart_followup_exit_behavior">
+                          <option value="play_sound" <?php echo !$sf_silent_exit ? 'selected' : ''; ?>>Phát âm báo kết thúc (dong.mp3) — Mặc định</option>
+                          <option value="silent" <?php echo $sf_silent_exit ? 'selected' : ''; ?>>Thoát êm khi im lặng (không phát âm báo)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row mb-0">
+                      <label class="col-sm-3 col-form-label">Phát tiếng báo (ding) đầu lượt nối tiếp <i class="bi bi-question-circle-fill" onclick="show_message('Bật để phát tiếng ding ngắn báo hiệu mic đã mở nghe câu tiếp theo; tắt nếu chỉ muốn báo bằng đèn LED cho yên tĩnh.')"></i> :</label>
+                      <div class="col-sm-9 d-flex align-items-center">
+                        <div class="form-switch">
+                          <input class="form-check-input border-success" type="checkbox" name="smart_followup_play_ding" id="smart_followup_play_ding" <?php echo $sf_play_ding ? 'checked' : ''; ?>>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             </div>
@@ -7439,7 +7892,18 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                     'all' => 'all (Hiển thị log ra tất cả các đường trừ Dev_Logs.py)',
                     'dev_custom' => 'dev_custom (Dev_Logs.py Người Dùng Tự Code)'
                   ], $Config['smart_config']['show_log']['log_display_style'], []);
+                $log_voice_latency_on = array_key_exists('voice_latency', $Config['smart_config']['show_log'] ?? [])
+                  ? !empty($Config['smart_config']['show_log']['voice_latency'])
+                  : true;
                 ?>
+                <div class="row mb-0">
+                  <label class="col-sm-3 col-form-label" for="log_voice_latency">Hiển thị Log độ trễ từng chặng (Voice Latency) <i class="bi bi-question-circle-fill" onclick="show_message('Bật hoặc Tắt hiển thị dòng log [Voice Latency] STT | Xử lý/AI | TTS câu đầu | Phản hồi sau mỗi lượt hỏi đáp. Khi tắt sẽ ẩn khỏi dòng log cho gọn, bảng thống kê 10 lượt gần nhất trên trang Chẩn đoán Runtime vẫn hoạt động bình thường.')"></i> :</label>
+                  <div class="col-sm-9 d-flex align-items-center">
+                    <div class="form-switch">
+                      <input class="form-check-input border-success" type="checkbox" name="log_voice_latency" id="log_voice_latency" <?php echo $log_voice_latency_on ? 'checked' : ''; ?>>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             </div>
@@ -7807,6 +8271,120 @@ document.getElementById('hass-refresh-states').addEventListener('click', async f
       }
     }
 
+    //Dành cho Test LED DOA trực tiếp (gửi thẳng thông số đang chỉnh trên form xuống VBot)
+    let ledDoaTestTimer = null;
+    let ledDoaTestInFlight = false;
+    function stopLedDoaLivePollOnly() {
+      if (ledDoaTestTimer !== null) {
+        clearInterval(ledDoaTestTimer);
+        ledDoaTestTimer = null;
+      }
+      const btnStop = document.getElementById('btn_test_led_doa_stop');
+      const infoEl = document.getElementById('led_doa_test_live_info');
+      if (btnStop) btnStop.style.display = 'none';
+      if (infoEl) infoEl.textContent = '';
+    }
+    function pollLedDoaLiveOnce() {
+      if (ledDoaTestInFlight) return;
+      ledDoaTestInFlight = true;
+      fetch('includes/php_ajax/Check_Connection.php?dual_mic_stats=1', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          const infoEl = document.getElementById('led_doa_test_live_info');
+          if (!infoEl || ledDoaTestTimer === null) return;
+          if (d && d.success && d.dual_mic) {
+            const dm = d.dual_mic;
+            const deg = (Number(dm.doa_deg) || 0).toFixed(1);
+            const coh = (Number(dm.coherence) || 0).toFixed(2);
+            const dirLabel = Number(dm.doa_deg) < -12 ? '← Trái' : (Number(dm.doa_deg) > 12 ? 'Phải →' : '↑ Chính giữa');
+            infoEl.innerHTML = '<span class="badge bg-info text-dark me-1">DOA: ' + deg + '° (' + dirLabel + ')</span> Đồng pha: <b>' + coh + '</b>';
+          }
+        })
+        .catch(function () {})
+        .finally(function () { ledDoaTestInFlight = false; });
+    }
+    function testLedDoaLive(enable) {
+      if (<?php echo $Config['smart_config']['led']['active'] ? 'true' : 'false'; ?> === false) {
+        show_message("Chế độ sử dụng Led không được kích hoạt");
+        return;
+      }
+      if (!enable) {
+        stopLedDoaLivePollOnly();
+        const stopBody = new URLSearchParams({
+          led_doa_test: '1',
+          csrf_token: window.VBOT_CSRF_TOKEN || '',
+          payload: JSON.stringify({ action: 'off' })
+        });
+        fetch('includes/php_ajax/Check_Connection.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': window.VBOT_CSRF_TOKEN || '' },
+          body: stopBody
+        }).catch(function () {});
+        return;
+      }
+      const doaCfg = {
+        layout: document.getElementById('led_doa_layout')?.value || 'ring',
+        offset_deg: parseFloat(document.getElementById('led_doa_offset_deg')?.value || '0') || 0,
+        reverse_dir: !!document.getElementById('led_doa_reverse_dir')?.checked,
+        pointer_color: (document.getElementById('led_doa_pointer_color')?.value || '00FFFF').replace(/^#/, ''),
+        base_dim_pct: parseInt(document.getElementById('led_doa_base_dim_pct')?.value || '22', 10) || 22,
+        width_leds: parseInt(document.getElementById('led_doa_width_leds')?.value || '3', 10) || 3
+      };
+      const thinkColor = (document.getElementById('led_think')?.value || '0000FF').replace(/^#/, '');
+      loading("show");
+      const body = new URLSearchParams({
+        led_doa_test: '1',
+        csrf_token: window.VBOT_CSRF_TOKEN || '',
+        payload: JSON.stringify({
+          action: "doa_test",
+          value: thinkColor,
+          doa_config: doaCfg
+        })
+      });
+      fetch('includes/php_ajax/Check_Connection.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': window.VBOT_CSRF_TOKEN || '' },
+        body: body
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (response) {
+          loading("hide");
+          if (response && response.success) {
+            showMessagePHP(response.message, 4);
+            const btnStop = document.getElementById('btn_test_led_doa_stop');
+            if (btnStop) btnStop.style.display = '';
+            if (ledDoaTestTimer === null) {
+              pollLedDoaLiveOnce();
+              ledDoaTestTimer = setInterval(pollLedDoaLiveOnce, 250);
+            }
+          } else {
+            stopLedDoaLivePollOnly();
+            show_message("Không thể thử LED DOA: " + ((response && response.message) || "Lỗi không xác định."));
+          }
+        })
+        .catch(function (err) {
+          loading("hide");
+          stopLedDoaLivePollOnly();
+          show_message("Không kết nối được VBot API: " + String(err));
+        });
+    }
+    window.addEventListener('beforeunload', function () {
+      if (ledDoaTestTimer !== null) {
+        clearInterval(ledDoaTestTimer);
+        ledDoaTestTimer = null;
+        if (navigator.sendBeacon) {
+          const stopBody = new URLSearchParams({
+            led_doa_test: '1',
+            csrf_token: window.VBOT_CSRF_TOKEN || '',
+            payload: JSON.stringify({ action: 'off' })
+          });
+          navigator.sendBeacon('includes/php_ajax/Check_Connection.php', stopBody);
+        }
+      }
+    });
+
     //Dành cho Test Led
     function test_led(action) {
       if (<?php echo $Config['smart_config']['led']['active'] ? 'true' : 'false'; ?> === false) {
@@ -7834,6 +8412,7 @@ document.getElementById('hass-refresh-states').addEventListener('click', async f
           led_value = document.getElementById(action)?.value || "";
           break;
         case "led_off":
+          stopLedDoaLivePollOnly();
           led_action = "off";
           led_value = document.getElementById(action)?.value || "";
           break;

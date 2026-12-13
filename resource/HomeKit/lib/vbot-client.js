@@ -12,7 +12,11 @@ function parseSseFrame(frame) {
     .map(line => line.slice(5).trimStart())
     .join("\n");
   if (!data) return null;
-  return JSON.parse(data);
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
 }
 
 function normalizeState(payload = {}) {
@@ -99,6 +103,8 @@ class VBotClient extends EventEmitter {
     this.config = config;
     this.fetch = fetchImpl;
     this.useDirectControlHttp = fetchImpl === globalThis.fetch;
+    this.httpAgent = this.useDirectControlHttp ? new http.Agent({ keepAlive: true, maxSockets: 4 }) : null;
+    this.httpsAgent = this.useDirectControlHttp ? new https.Agent({ keepAlive: true, maxSockets: 4 }) : null;
     this.retryTimer = null;
     this.multiroomRetryTimer = null;
     this.multiroomDiscoveryTimer = null;
@@ -189,13 +195,15 @@ class VBotClient extends EventEmitter {
 
   requestDirect(path, options = {}) {
     const target = new URL(path, this.config.baseUrl);
-    const transport = target.protocol === "https:" ? https : http;
+    const isHttps = target.protocol === "https:";
+    const transport = isHttps ? https : http;
+    const agent = isHttps ? this.httpsAgent : this.httpAgent;
     const body = options.body == null ? null : String(options.body);
-    const headers = { ...this.headers(Boolean(body)), ...(options.headers || {}), Connection: "close" };
+    const headers = { ...this.headers(Boolean(body)), ...(options.headers || {}) };
     if (body) headers["Content-Length"] = Buffer.byteLength(body);
     return new Promise((resolve, reject) => {
       const request = transport.request(target, {
-        method: options.method || "GET", headers, agent: false,
+        method: options.method || "GET", headers, agent: agent || undefined,
       }, response => {
         response.setEncoding("utf8");
         let raw = "";
@@ -490,6 +498,7 @@ class VBotClient extends EventEmitter {
       }
     };
     run();
+    if (this.config.enableMultiroom === false) return;
     const runMultiroom = async () => {
       while (this.running) {
         let idleTimer = null;
@@ -581,6 +590,8 @@ class VBotClient extends EventEmitter {
     if (this.multiroomStreamController) this.multiroomStreamController.abort();
     this.streamController = null;
     this.multiroomStreamController = null;
+    if (this.httpAgent) this.httpAgent.destroy();
+    if (this.httpsAgent) this.httpsAgent.destroy();
   }
 }
 

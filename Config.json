@@ -335,7 +335,8 @@
         "a2dp_sink_active": true,
         "a2dp_source_active": true,
         "adapter": "hci0",
-        "sync_agent_runtime_on_boot": false
+        "sync_agent_runtime_on_boot": false,
+        "voice_command_threshold": 0.95
     },
     "voice_command_system": {
         "active": false,
@@ -703,11 +704,21 @@
         "show_log": {
             "active": true,
             "log_display_style": "console",
-            "notes": "dev_custom, console, all, api"
+            "notes": "dev_custom, console, all, api",
+            "voice_latency": false
         },
         "mic": {
             "id": 17,
-            "scan_on_boot": false
+            "scan_on_boot": false,
+            "dual_mic": {
+                "active": true,
+                "mode": "auto_beamforming",
+                "mic_distance_mm": 58,
+                "swap_lr": false,
+                "auto_gain_balance": true,
+                "post_filter_strength": "low",
+                "aec_dual_mode": "dual"
+            }
         },
         "alsa_mixer": {
             "active": true,
@@ -754,6 +765,15 @@
             "effect": {
                 "led_think": "0000FF",
                 "led_mute": "FF0000"
+            },
+            "doa_indicator": {
+                "active": true,
+                "layout": "ring",
+                "offset_deg": 0,
+                "reverse_dir": false,
+                "pointer_color": "00D8DB",
+                "base_dim_pct": 22,
+                "width_leds": 3
             }
         },
         "button_active": {
@@ -964,7 +984,14 @@
                 "connection_timeout": 5,
                 "streaming_session_timeout": 30,
                 "result_timeout": 15,
-                "failure_cooldown": 2.5
+                "failure_cooldown": 2.5,
+                "smart_eos": {
+                    "active": true,
+                    "silence_ms": 650,
+                    "no_speech_timeout": 3.5,
+                    "vad_aggressiveness": 2,
+                    "use_dual_mic_coherence": true
+                }
             },
             "conversation_mode": true,
             "sound": {
@@ -1148,6 +1175,14 @@
                         "sliding_window_size": 5
                     }
                 ]
+            },
+            "smart_followup": {
+                "active": true,
+                "mode": "smart",
+                "listen_timeout_sec": 6,
+                "max_turns": 6,
+                "silent_exit": false,
+                "play_ding": true
             }
         },
         "smart_answer": {
@@ -1215,7 +1250,8 @@
                     "active": false
                 },
                 "directory_tts": "TTS_Audio",
-                "clean_cache_tts_max_file": 900
+                "clean_cache_tts_max_file": 900,
+                "gapless_streaming": true
             }
         },
         "auto_restart_program_error": true,

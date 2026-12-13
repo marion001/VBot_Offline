@@ -299,7 +299,7 @@ if (isset($_POST['json_file_playlist'])) {
     ) {
         $response["message"] = "Lỗi tải lên file!";
     }
-    elseif ($target_file === false) {
+    elseif ($importMode !== 'new' && $target_file === false) {
         $response["message"] = "Thư mục lưu PlayList không hợp lệ!";
     }
     else {

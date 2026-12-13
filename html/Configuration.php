@@ -132,7 +132,7 @@ $Configuration_Load_Status = [
 ];
 
 //Danh sách các đuôi file không cho phép tải xuống
-$Restricted_Extensions = ['html', 'python', 'php', 'so', 'json'];
+$Restricted_Extensions = ['html', 'py', 'php', 'so', 'json', 'sh', 'key', 'pem'];
 
 //Danh sách các định dạng hình ảnh hợp lệ
 $allowed_image_types = ["jpg", "png", "jpeg", "gif"];

@@ -14,7 +14,7 @@ if ($Config['contact_info']['user_login']['active']) {
   }
   $_SESSION['user_login']['login_time'] = time();
 }
-$diagnosticsUrl = rtrim($URL_API_VBOT, '/') . '/runtime/diagnostics';
+$diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1';
 ?>
 <!DOCTYPE html><html lang="vi">
 <?php include 'html_head.php'; ?>
@@ -40,6 +40,24 @@ $diagnosticsUrl = rtrim($URL_API_VBOT, '/') . '/runtime/diagnostics';
       <div class="col-lg-3 col-md-6"><div class="card"><div class="card-body pt-3"><h5>Kết nối</h5><div id="diag-connections">--</div></div></div></div>
       <div class="col-lg-3 col-md-6"><div class="card"><div class="card-body pt-3"><h5>Watchdog</h5><div id="diag-watchdog">--</div></div></div></div>
     </div>
+
+    <div class="row">
+      <div class="col-lg-6"><div class="card"><div class="card-body pt-3"><h5><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Phần cứng &amp; Nguồn Pi</h5><div id="diag-power">--</div></div></div></div>
+      <div class="col-lg-6"><div class="card"><div class="card-body pt-3"><h5><i class="bi bi-mic-fill text-primary me-1"></i>Đường ống Giọng nói &amp; 2 Mic</h5><div id="diag-voice">--</div></div></div></div>
+    </div>
+
+    <div class="card"><div class="card-body pt-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <h5 class="card-title mb-0 p-0"><i class="bi bi-stopwatch-fill text-info me-1"></i>Độ trễ hội thoại từng chặng (tối đa 10 lượt gần nhất)</h5>
+        <span id="diag-latency-avg" class="badge bg-info text-dark">Chưa có lượt hỏi đáp</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle mb-0">
+          <thead><tr><th class="text-nowrap">Ngày Giờ</th><th>Câu nói</th><th>STT</th><th>Xử lý / AI</th><th>TTS câu đầu</th><th>Phản hồi (sau nói xong)</th><th>Kiểu phát</th></tr></thead>
+          <tbody id="diag-latency-table"><tr><td colspan="7">Chưa có lượt hỏi đáp nào kể từ lúc khởi động</td></tr></tbody>
+        </table>
+      </div>
+    </div></div>
 
     <div class="card"><div class="card-body pt-3"><h5 class="card-title">Watchdog</h5><div class="table-responsive">
       <table class="table table-sm table-bordered align-middle"><thead><tr><th>Dịch vụ</th><th>Trạng thái</th><th>Kiểm tra</th><th>Phục hồi</th><th>Lỗi gần nhất</th></tr></thead>
@@ -134,6 +152,49 @@ $diagnosticsUrl = rtrim($URL_API_VBOT, '/') . '/runtime/diagnostics';
     lines('diag-led', [['Hiệu ứng', led.effect], ['Độ sáng', led.brightness], ['Mic bật', yesNo(led.mic_enabled)], ['LED bật', yesNo(led.enabled)]]);
     lines('diag-connections', [['MQTT', mqtt.connected ? 'Đã kết nối' : 'Mất kết nối'], ['WebSocket', ws.server_running ? 'Đang chạy' : 'Đã dừng'], ['WS clients', ws.connected_clients], ['SSE clients', connections.sse_clients]]);
     lines('diag-watchdog', [['Đang chạy', yesNo(watchdog.running)], ['Chu kỳ', `${show(watchdog.interval_seconds)} giây`], ['Cooldown', `${show(watchdog.restart_cooldown_seconds)} giây`]]);
+    const power = data.power_health || {};
+    const pStatusMap = { ok: 'Ổn định (0x0)', warning: 'Cảnh báo lịch sử nguồn/nhiệt', critical: 'CẢNH BÁO ĐANG SỤT ÁP / QUÁ NHIỆT!', unavailable: 'Không khả dụng' };
+    const pFlagsTxt = Array.isArray(power.throttled_flags) && power.throttled_flags.length ? power.throttled_flags.join('; ') : 'Không có cảnh báo';
+    lines('diag-power', [
+      ['Nguồn điện Pi', `${pStatusMap[power.power_status] || show(power.power_status)}${power.throttled_raw ? ' (' + power.throttled_raw + ')' : ''}`],
+      ['Chi tiết nguồn/nhiệt', pFlagsTxt],
+      ['Nhiệt độ CPU / Load 1m', `${power.cpu_temp_c !== null && power.cpu_temp_c !== undefined ? power.cpu_temp_c + ' °C' : '--'} / ${show(power.load_1m)}`],
+      ['RAM tiến trình VBot', power.process_rss_mb !== null && power.process_rss_mb !== undefined ? `${power.process_rss_mb} MB` : '--'],
+      ['RAM trống / Tổng', power.ram_total_mb ? `${power.ram_avail_mb} MB / ${power.ram_total_mb} MB` : '--'],
+      ['Swap đang dùng / Tổng', power.swap_total_mb !== null && power.swap_total_mb !== undefined ? `${power.swap_used_mb} MB / ${power.swap_total_mb} MB` : '--'],
+      ['Thẻ nhớ trống / RAM /dev/shm', `${power.disk_free_gb !== null && power.disk_free_gb !== undefined ? power.disk_free_gb + ' GB' : '--'} / ${power.shm_free_mb !== null && power.shm_free_mb !== undefined ? power.shm_free_mb + ' MB' : '--'}`],
+    ]);
+    const vp = data.voice_pipeline || {}, dm = vp.dual_mic || {}, eos = vp.smart_eos || {}, sf = vp.smart_followup || {}, ldoa = vp.led_doa || {};
+    const dmState = dm.fallback_active
+      ? `Fail-Safe 1 Mic (${show(dm.fallback_reason)})`
+      : (dm.dual_mic_enabled ? `2 Mic Hoạt Động (${show(dm.hw_mode)} · ${show(dm.effective_mode)})` : `1 Mic mặc định (${show(dm.hw_mode)})`);
+    lines('diag-voice', [
+      ['Micro (Dual-Mic)', dmState],
+      ['DOA / Coherence / Gain R→L', dm.dual_mic_enabled ? `${Number(dm.doa_deg || 0).toFixed(1)}° / ${Number(dm.coherence || 0).toFixed(2)} / ${Number(dm.gain_ratio_db || 0).toFixed(2)} dB` : '--'],
+      ['Chốt câu Smart EOS', eos.active ? `Bật (im lặng ${eos.silence_ms}ms · chờ ${eos.no_speech_timeout}s · VAD=${eos.vad_aggressiveness})` : 'Tắt'],
+      ['TTS nối câu Zero-gap', vp.gapless_tts_enabled ? 'Bật (Rust ALSA + libmpg123)' : 'Tắt (VLC)'],
+      ['Ngắt lời khi đọc TTS (Barge-in)', vp.tts_barge_in_ready ? 'Sẵn sàng (theo wake_up_in_media_player + AEC3)' : 'Tắt (cần bật đánh thức khi phát nhạc + AEC3)'],
+      ['Hội thoại Smart Follow-up', sf.active ? `Bật (chế độ=${sf.mode} · chờ ${sf.listen_timeout_sec}s · tối đa ${sf.max_turns} lượt)` : 'Tắt'],
+      ['LED chỉ hướng DOA', ldoa.active ? `Bật (${ldoa.layout} · lệch ${ldoa.offset_deg}° · màu #${ldoa.pointer_color})` : 'Tắt'],
+    ]);
+    const vl = data.voice_latency || {};
+    const vlHist = Array.isArray(vl.history) ? vl.history : [];
+    const avgEl = el('diag-latency-avg');
+    if (avgEl) {
+      avgEl.textContent = vl.avg_response_ms !== null && vl.avg_response_ms !== undefined
+        ? `Phản hồi TB: ${vl.avg_response_ms} ms (${vlHist.length}/10 lượt)`
+        : 'Chưa có lượt hỏi đáp';
+    }
+    const fmtMs = v => (v === null || v === undefined) ? '--' : `${v} ms`;
+    table('diag-latency-table', vlHist.map(item => [
+      item.ts || '--',
+      item.text || '--',
+      fmtMs(item.stt_ms),
+      fmtMs(item.process_ms),
+      fmtMs(item.tts_first_ms),
+      fmtMs(item.response_ms),
+      item.tts_mode || '--',
+    ]), 7);
     table('diag-watchdog-table', Object.entries(watchdog.targets || {}).map(([name, item]) => [name, badge(Boolean(item.healthy), item.status || 'unknown'), item.checks, item.restart_count, item.last_error]), 5);
     table('diag-thread-table', ((data.threads || {}).important || []).map(item => [item.name, badge(Boolean(item.alive), yesNo(item.alive)), yesNo(item.daemon)]), 3);
     table('diag-queue-table', Object.entries(data.queues || {}).map(([name, item]) => [name, item && item.size, item && item.capacity]), 3);

@@ -2785,7 +2785,11 @@ function checkMQTTConnection() {
     var port = document.getElementById('mqtt_port').value;
     var user = document.getElementById('mqtt_username').value;
     var pass = document.getElementById('mqtt_password').value;
-    var url = 'includes/php_ajax/Check_Connection.php?check_mqtt&host=' + host + '&port=' + port + '&user=' + user + '&pass=' + pass;
+    var url = 'includes/php_ajax/Check_Connection.php?check_mqtt'
+        + '&host=' + encodeURIComponent(host)
+        + '&port=' + encodeURIComponent(port)
+        + '&user=' + encodeURIComponent(user)
+        + '&pass=' + encodeURIComponent(pass);
     var xhr = vbotCreateXhr();
     xhr.open('GET', url, true);
     xhr.onload = function () {
@@ -2996,3 +3000,224 @@ function random_mac_address(inputId) {
 	showMessagePHP("Tạo địa chỉ MAC giả thành công: " +mac_fake, 5);
 	show_message("Tạo địa chỉ MAC giả thành công: <b>" +mac_fake+ "</b> Bạn cần bật kích hoạt: <b>Fake Mac Verification</b> và <b>Lưu Cài Đặt</b> trước, sau đó mới nhấn nút: <b>Hủy Liên Kết Và Đặt Lại Dữ Liệu</b> để tiến hành xác thực kích hoạt lại với máy chủ Xiaozhi");
 }
+
+// Cấu hình 2 Micro (Dual-Mic Beamforming) & Đo trực tiếp VU Meter L/R + DOA
+(function () {
+    let dualMicPollTimer = null;
+    let dualMicInFlight = false;
+
+    function syncDualMicBoxVisibility() {
+        const chk = document.getElementById('dual_mic_active');
+        const box = document.getElementById('dual_mic_options_box');
+        if (chk && box) {
+            box.style.display = chk.checked ? '' : 'none';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const chk = document.getElementById('dual_mic_active');
+        if (chk) {
+            chk.addEventListener('change', syncDualMicBoxVisibility);
+            syncDualMicBoxVisibility();
+        }
+    });
+
+    function rmsToBarPct(rms) {
+        const val = Math.max(0, Number(rms) || 0);
+        if (val <= 1) return 0;
+        // Thang log dễ quan sát cả tiếng nhỏ và tiếng lớn (từ RMS ~15 đến ~8000)
+        const pct = Math.round((Math.log10(val) - 1.0) * 34);
+        return Math.max(2, Math.min(100, pct));
+    }
+
+    function updateDualMicMeterUi(dm) {
+        const statusEl = document.getElementById('dual_mic_live_status');
+        const barL = document.getElementById('dual_mic_bar_l');
+        const barR = document.getElementById('dual_mic_bar_r');
+        const txtL = document.getElementById('dual_mic_rms_l_txt');
+        const txtR = document.getElementById('dual_mic_rms_r_txt');
+        const doaEl = document.getElementById('dual_mic_doa_txt');
+        const gainEl = document.getElementById('dual_mic_gain_txt');
+        const cohEl = document.getElementById('dual_mic_coh_txt');
+        if (!statusEl || !barL || !barR) return;
+
+        const rmsL = Math.round(Number(dm.rms_l) || 0);
+        const rmsR = Math.round(Number(dm.rms_r) || 0);
+        const peakL = Math.round(Number(dm.peak_l) || 0);
+        const peakR = Math.round(Number(dm.peak_r) || 0);
+        const pctL = rmsToBarPct(rmsL);
+        const pctR = rmsToBarPct(rmsR);
+
+        barL.style.width = pctL + '%';
+        barR.style.width = pctR + '%';
+        barL.className = 'progress-bar ' + (peakL >= 31000 ? 'bg-danger' : 'bg-success');
+        barR.className = 'progress-bar ' + (peakR >= 31000 ? 'bg-danger' : 'bg-info');
+        if (txtL) txtL.textContent = 'RMS: ' + rmsL + ' | Peak: ' + peakL;
+        if (txtR) txtR.textContent = 'RMS: ' + rmsR + ' | Peak: ' + peakR;
+        if (doaEl) doaEl.textContent = (Number(dm.doa_deg) || 0).toFixed(1) + '°';
+        if (gainEl) gainEl.textContent = (Number(dm.gain_ratio_db) || 0).toFixed(2) + ' dB';
+        if (cohEl) cohEl.textContent = (Number(dm.coherence) || 0).toFixed(2);
+
+        const hw = vbotEscapeHtml(dm.hw_mode || 'unknown');
+        const eff = vbotEscapeHtml(dm.effective_mode || 'off');
+        if (dm.fallback_active) {
+            const reasonMap = {
+                left_silent: 'Mic Trái không có tín hiệu (tự động chuyển sang Mic Phải)',
+                right_silent: 'Mic Phải không có tín hiệu (tự động chuyển sang Mic Trái)',
+                left_railed: 'Mic Trái bị bão hòa/chập chân (tự động chuyển sang Mic Phải)',
+                right_railed: 'Mic Phải bị bão hòa/chập chân (tự động chuyển sang Mic Trái)',
+                identical_lr_mono: '2 kênh L/R giống hệt nhau (driver mono, tự tắt beamforming)',
+                mono_hardware: 'Phần cứng mic hiện tại chỉ hỗ trợ 1 kênh (tự động chạy 1 Mic)',
+                pvrecorder_or_inactive: 'Đang dùng PvRecorder hoặc chưa bật chế độ 2 Mic',
+                recorder_stopped: 'Microphone chưa khởi động',
+            };
+            const rText = reasonMap[dm.fallback_reason] || String(dm.fallback_reason || 'Đang chạy dự phòng 1 Mic');
+            statusEl.innerHTML = '<span class="badge bg-warning text-dark me-1">Fail-Safe 1 Mic</span> '
+                + vbotEscapeHtml(rText) + ' <span class="text-muted">(' + hw + ' · ' + eff + ')</span>';
+        } else if (dm.dual_mic_enabled) {
+            statusEl.innerHTML = '<span class="badge bg-success me-1">2 Mic Hoạt Động</span> '
+                + 'Phần cứng: <b>' + hw + '</b> · Chế độ: <b>' + eff + '</b>'
+                + (dm.aec_frozen ? ' <span class="badge bg-secondary ms-1">AEC Eco Lock</span>' : '');
+        } else {
+            statusEl.innerHTML = '<span class="badge bg-secondary me-1">Chế độ 1 Mic mặc định</span> '
+                + 'Phần cứng: <b>' + hw + '</b> (bật "Kích hoạt 2 Micro" và Lưu + khởi động lại VBot để kích hoạt 2 Mic)';
+        }
+    }
+
+    function pollDualMicOnce() {
+        if (dualMicInFlight) return;
+        dualMicInFlight = true;
+        fetch('includes/php_ajax/Check_Connection.php?dual_mic_stats=1', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                const statusEl = document.getElementById('dual_mic_live_status');
+                if (data && data.success && data.dual_mic) {
+                    updateDualMicMeterUi(data.dual_mic);
+                } else if (statusEl) {
+                    statusEl.innerHTML = '<span class="text-danger">' + vbotEscapeHtml((data && data.message) || 'Không đọc được trạng thái 2 Mic.') + '</span>';
+                }
+            })
+            .catch(function (err) {
+                const statusEl = document.getElementById('dual_mic_live_status');
+                if (statusEl) {
+                    statusEl.innerHTML = '<span class="text-danger">Lỗi kết nối đo 2 Mic: ' + vbotEscapeHtml(String(err)) + '</span>';
+                }
+            })
+            .finally(function () {
+                dualMicInFlight = false;
+            });
+    }
+
+    window.toggleDualMicLiveMeter = function () {
+        const panel = document.getElementById('dual_mic_live_panel');
+        const btn = document.getElementById('btn_toggle_dual_mic_meter');
+        if (!panel || !btn) return;
+        if (dualMicPollTimer !== null) {
+            clearInterval(dualMicPollTimer);
+            dualMicPollTimer = null;
+            btn.innerHTML = '<i class="bi bi-play-fill"></i> Bắt đầu đo trực tiếp';
+            btn.className = 'btn btn-sm btn-outline-primary rounded-pill';
+            return;
+        }
+        panel.style.display = '';
+        btn.innerHTML = '<i class="bi bi-stop-fill"></i> Dừng đo';
+        btn.className = 'btn btn-sm btn-danger rounded-pill';
+        pollDualMicOnce();
+        dualMicPollTimer = setInterval(pollDualMicOnce, 250);
+    };
+
+    let micAbRecording = false;
+    window.startMicAbTest = function (mode, durationSec) {
+        if (micAbRecording) return;
+        const statusEl = document.getElementById('dual_mic_ab_status');
+        const playersEl = document.getElementById('dual_mic_ab_players');
+        const btnProc = document.getElementById('btn_mic_ab_processed');
+        const btnRaw = document.getElementById('btn_mic_ab_raw_lr');
+        if (!statusEl || !playersEl) return;
+
+        const dur = Math.max(2, Math.min(8, Number(durationSec) || 5));
+        const reqMode = (mode === 'raw_lr') ? 'raw_lr' : 'processed';
+        micAbRecording = true;
+        if (btnProc) btnProc.disabled = true;
+        if (btnRaw) btnRaw.disabled = true;
+
+        let remain = dur;
+        const modeDesc = (reqMode === 'raw_lr') ? 'tách riêng Mic Trái & Phải gốc' : 'đầu ra 2 Mic gửi STT';
+        statusEl.innerHTML = '<span class="badge bg-danger me-1">ĐANG THU</span> Hãy nói bình thường (' + modeDesc + ')... còn <b>' + remain + 's</b>';
+        const cdTimer = setInterval(function () {
+            remain = Math.max(0, remain - 1);
+            if (remain > 0) {
+                statusEl.innerHTML = '<span class="badge bg-danger me-1">ĐANG THU</span> Hãy nói bình thường (' + modeDesc + ')... còn <b>' + remain + 's</b>';
+            } else {
+                statusEl.innerHTML = '<span class="badge bg-info text-dark me-1">ĐANG ĐÓNG GÓI</span> Đang hoàn tất tệp WAV...';
+            }
+        }, 1000);
+
+        const body = new URLSearchParams({
+            mic_ab_record: '1',
+            mode: reqMode,
+            duration: String(dur),
+            csrf_token: window.VBOT_CSRF_TOKEN || ''
+        });
+        fetch('includes/php_ajax/Check_Connection.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-CSRF-Token': window.VBOT_CSRF_TOKEN || '' },
+            body: body
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data || !data.success) {
+                    statusEl.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>'
+                        + vbotEscapeHtml((data && data.message) || 'Thu thử thất bại.') + '</span>';
+                    return;
+                }
+                const m = data.metrics || {};
+                let extra = '';
+                if (reqMode === 'processed') {
+                    const cohTxt = (m.avg_coherence !== null && m.avg_coherence !== undefined) ? (' · Coherence TB: <b>' + Number(m.avg_coherence).toFixed(2) + '</b>') : '';
+                    const doaTxt = (m.avg_doa_deg !== null && m.avg_doa_deg !== undefined) ? (' · DOA TB: <b>' + Number(m.avg_doa_deg).toFixed(1) + '°</b>') : '';
+                    extra = cohTxt + doaTxt;
+                }
+                statusEl.innerHTML = '<span class="badge bg-success me-1">HOÀN TẤT</span> '
+                    + vbotEscapeHtml(data.message || 'Đã thu xong')
+                    + ' <span class="text-muted">(' + vbotEscapeHtml(data.hw_mode || '') + ' · ' + vbotEscapeHtml(data.recorded_at || '') + ')</span>' + extra;
+
+                const tracks = Array.isArray(data.tracks) ? data.tracks : [];
+                const ts = Date.now();
+                const colClass = tracks.length > 1 ? 'col-md-6' : 'col-12';
+                let html = '';
+                for (let i = 0; i < tracks.length; i++) {
+                    const tr = tracks[i] || {};
+                    const tKey = String(tr.track || 'processed');
+                    const audioUrl = 'includes/php_ajax/Check_Connection.php?mic_ab_audio=' + encodeURIComponent(tKey) + '&_t=' + ts;
+                    const peakWarn = (Number(tr.peak) || 0) >= 31000 ? ' <span class="badge bg-danger">Clipping!</span>' : '';
+                    html += '<div class="' + colClass + '">'
+                        + '<div class="border rounded p-2 bg-light">'
+                        + '<div class="d-flex justify-content-between align-items-center small mb-1">'
+                        + '<strong>' + vbotEscapeHtml(tr.label || tKey) + '</strong>'
+                        + '<span class="text-muted">RMS: ' + vbotEscapeHtml(String(tr.rms ?? 0)) + ' | Peak: ' + vbotEscapeHtml(String(tr.peak ?? 0)) + peakWarn + '</span>'
+                        + '</div>'
+                        + '<audio controls preload="none" class="w-100" style="height:36px;" src="' + audioUrl + '"></audio>'
+                        + '</div></div>';
+                }
+                playersEl.innerHTML = html;
+            })
+            .catch(function (err) {
+                statusEl.innerHTML = '<span class="text-danger">Lỗi kết nối thu thử Micro: ' + vbotEscapeHtml(String(err)) + '</span>';
+            })
+            .finally(function () {
+                clearInterval(cdTimer);
+                micAbRecording = false;
+                if (btnProc) btnProc.disabled = false;
+                if (btnRaw) btnRaw.disabled = false;
+            });
+    };
+
+    window.addEventListener('beforeunload', function () {
+        if (dualMicPollTimer !== null) {
+            clearInterval(dualMicPollTimer);
+            dualMicPollTimer = null;
+        }
+    });
+})();

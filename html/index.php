@@ -2900,14 +2900,19 @@ function update_index_data(data){
 					(coordinatorName ? ' - ' + playlistEscapeHtml(coordinatorName) : '') + '</font>';
 			}
 
-            //Cập nhật ảnh cover bài hát
-			document.getElementById('media-cover').src =
+            //Cập nhật ảnh cover bài hát (chỉ đổi cache-buster AirPlay khi đổi bài thay vì tải lại mỗi 1 giây)
+			const _apTrackKey = String(media.airplay_song_name || media.media_name || '');
+			if (mediaSourceKind === 'airplay' && window._vbotAirplayCoverKey !== _apTrackKey) {
+				window._vbotAirplayCoverKey = _apTrackKey;
+				window._vbotAirplayCoverTs = Date.now();
+			}
+			const _nextMediaCover =
 			(
 				mediaSourceKind === 'bluetooth' && data.bluetooth?.is_connected === true
 					? 'assets/img/bluetooth_icon.png'
 					: (
 						mediaSourceKind === 'airplay'
-							? 'assets/img/AirPlay_Cover.jpg?t=' + Date.now()
+							? 'assets/img/AirPlay_Cover.jpg?t=' + (window._vbotAirplayCoverTs || (window._vbotAirplayCoverTs = Date.now()))
 							: (mediaSourceKind === 'dlna' && media.dlna_song_cover
 								? media.dlna_song_cover
 							: (mediaSourceKind === 'spotify'
@@ -2928,6 +2933,10 @@ function update_index_data(data){
 							)
 					)
 			);
+			const _mediaCoverEl = document.getElementById('media-cover');
+			if (_mediaCoverEl && _mediaCoverEl.getAttribute('src') !== _nextMediaCover) {
+				_mediaCoverEl.src = _nextMediaCover;
+			}
             // Bluetooth cung cấp tổng thời lượng qua metadata AVRCP Track.Duration;
             // media nội bộ tiếp tục dùng thời lượng do VLC trả về.
             const bluetoothDuration = Number(data.bluetooth?.song_duration) || 0;

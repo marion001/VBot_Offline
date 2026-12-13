@@ -36,14 +36,18 @@ if ($Config['contact_info']['user_login']['active']) {
     (isset($_SESSION['user_login']['login_time']) && (time() - $_SESSION['user_login']['login_time'] > 43200))
   ) {
     $isLoggedInUser = false;
-    $requestedPath = is_string($_GET['file'] ?? null) ? $_GET['file'] : '';
-    $resolvedRequest = vbotApiResolveExistingPath($requestedPath, $allowedFileRoots, 'file');
-    $resolvedConfig = realpath($VBot_Offline.'Config.json');
-    $isConfigJsonViewerRequest = $resolvedRequest !== false
-      && $resolvedConfig !== false
-      && $resolvedRequest === $resolvedConfig
-      && (isset($_SESSION['user_login']) || !$fileAccessSecurity);
-    if (!$isConfigJsonViewerRequest) {
+    $isReadOnlyPublicFile = ($_SERVER['REQUEST_METHOD'] === 'GET')
+      && isset($_GET['file']) && is_string($_GET['file'])
+      && count($_GET) === 1
+      && empty($_POST);
+    $allowedPublic = false;
+    if ($isReadOnlyPublicFile) {
+      $resolvedRequest = vbotApiResolveExistingPath($_GET['file'], $allowedFileRoots, 'file');
+      if ($resolvedRequest !== false && in_array($resolvedRequest, $publicReadableFiles, true)) {
+        $allowedPublic = true;
+      }
+    }
+    if (!$allowedPublic) {
       session_unset();
       session_destroy();
       vbotApiJsonResponse([
@@ -180,6 +184,7 @@ if (isset($_POST['empty_the_file'])) {
     $response['message'] = "File không tồn tại hoặc đường dẫn nằm ngoài thư mục VBot";
   }
   echo json_encode($response);
+  exit();
 }
 
 //dùng cho delete_data_backlist Hàm để xóa giá trị từ đường dẫn bằng cách thay thế nó với giá trị được chỉ định

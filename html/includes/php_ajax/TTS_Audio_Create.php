@@ -67,32 +67,39 @@ function sanitize_filename($text)
 
 function downloadTtsAudio($url)
 {
-	if (!filter_var($url, FILTER_VALIDATE_URL)) {
-		return false;
+	$currentUrl = (string)$url;
+	for ($hop = 0; $hop <= 3; $hop++) {
+		if (!filter_var($currentUrl, FILTER_VALIDATE_URL)) {
+			return false;
+		}
+		$parts = parse_url($currentUrl);
+		if (!isset($parts['scheme'], $parts['host']) || strtolower($parts['scheme']) !== 'https') {
+			return false;
+		}
+		$resolvedIp = gethostbyname($parts['host']);
+		if (!filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+			return false;
+		}
+		$ch = curl_init($currentUrl);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 60);
+		$data = curl_exec($ch);
+		$statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$redirectUrl = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+		curl_close($ch);
+		if ($statusCode >= 300 && $statusCode < 400 && is_string($redirectUrl) && $redirectUrl !== '') {
+			$currentUrl = $redirectUrl;
+			continue;
+		}
+		if ($data === false || $statusCode < 200 || $statusCode >= 300 || strlen($data) > 10485760) {
+			return false;
+		}
+		return $data;
 	}
-	$parts = parse_url($url);
-	if (!isset($parts['scheme'], $parts['host']) || strtolower($parts['scheme']) !== 'https') {
-		return false;
-	}
-	$resolvedIp = gethostbyname($parts['host']);
-	if (!filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-		return false;
-	}
-	$ch = curl_init($url);
-	curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-	curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-	curl_setopt($ch, CURLOPT_MAXREDIRS, 3);
-	curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
-	curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
-	curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-	curl_setopt($ch, CURLOPT_TIMEOUT, 60);
-	$data = curl_exec($ch);
-	$statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-	curl_close($ch);
-	if ($data === false || $statusCode < 200 || $statusCode >= 300 || strlen($data) > 10485760) {
-		return false;
-	}
-	return $data;
+	return false;
 }
 
 if (isset($_POST['create_tts_audio'])) {
@@ -129,18 +136,27 @@ if (isset($_POST['create_tts_audio'])) {
 		$filename = sanitize_filename($text);
 		$jsonKeyPath = $VBot_Offline . $Config['smart_config']['smart_answer']['text_to_speak']['tts_ggcloud']['authentication_json_file'];
 		$extraSavePath = $ttsSaveDirectory;
-		// Hàm lấy Access Token
+		// Hàm lấy Access Token (JWT chuẩn Base64URL + kiểm tra khóa hợp lệ)
 		function getAccessTokenFromJson($jsonKeyPath)
 		{
-			$key = json_decode(file_get_contents($jsonKeyPath), true);
-			$header = base64_encode(json_encode([
+			if (!is_file($jsonKeyPath) || !is_readable($jsonKeyPath)) {
+				return null;
+			}
+			$key = json_decode((string)@file_get_contents($jsonKeyPath), true);
+			if (!is_array($key) || empty($key['private_key']) || empty($key['client_email']) || empty($key['private_key_id'])) {
+				return null;
+			}
+			$b64url = static function ($data) {
+				return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+			};
+			$header = $b64url(json_encode([
 				'alg' => 'RS256',
 				'typ' => 'JWT',
 				'kid' => $key['private_key_id']
 			]));
 			$iat = time();
 			$exp = $iat + 3600;
-			$claimSet = base64_encode(json_encode([
+			$claimSet = $b64url(json_encode([
 				'iss' => $key['client_email'],
 				'scope' => 'https://www.googleapis.com/auth/cloud-platform',
 				'aud' => 'https://oauth2.googleapis.com/token',
@@ -148,8 +164,10 @@ if (isset($_POST['create_tts_audio'])) {
 				'exp' => $exp
 			]));
 			$signatureInput = $header . '.' . $claimSet;
-			openssl_sign($signatureInput, $signature, $key['private_key'], 'sha256WithRSAEncryption');
-			$jwt = $signatureInput . '.' . base64_encode($signature);
+			if (!@openssl_sign($signatureInput, $signature, $key['private_key'], 'sha256WithRSAEncryption')) {
+				return null;
+			}
+			$jwt = $signatureInput . '.' . $b64url($signature);
 			$postFields = http_build_query([
 				'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
 				'assertion' => $jwt
@@ -224,9 +242,10 @@ if (isset($_POST['create_tts_audio'])) {
 		}
 		$ratePercent = (int) round(($speakingRate - 1) * 100);
 		$edgeRate = ($ratePercent >= 0 ? '+' : '') . $ratePercent . '%';
+		@setlocale(LC_CTYPE, 'C.UTF-8', 'en_US.UTF-8', 'vi_VN.UTF-8');
 		$filename = sanitize_filename($text);
 		$outputFile = $ttsSaveDirectory . '/' . $filename;
-		$command = 'python3 -m edge_tts'
+		$command = 'LANG=C.UTF-8 LC_ALL=C.UTF-8 python3 -m edge_tts'
 			. ' --voice ' . escapeshellarg($voiceName)
 			. ' --rate=' . escapeshellarg($edgeRate)
 			. ' --text ' . escapeshellarg($text)

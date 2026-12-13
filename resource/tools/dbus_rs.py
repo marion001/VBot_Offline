@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import sys
 import threading
+import time
 
 _LOCK = threading.Lock()
 _LOADED = False
@@ -120,6 +121,16 @@ def load_rust_dbus():
                 ]
                 lib.vbot_dbus_set_prop_bool_ex_alloc.restype = C.c_void_p
 
+            if abi >= 5:
+                lib.vbot_dbus_avahi_resolve_host_alloc.argtypes = [
+                    C.c_char_p, C.c_int, C.POINTER(C.c_size_t),
+                ]
+                lib.vbot_dbus_avahi_resolve_host_alloc.restype = C.c_void_p
+                lib.vbot_dbus_avahi_browse_alloc.argtypes = [
+                    C.c_char_p, C.c_char_p, C.c_int, C.POINTER(C.c_size_t),
+                ]
+                lib.vbot_dbus_avahi_browse_alloc.restype = C.c_void_p
+
             _LIB = lib
             return lib
         except OSError:
@@ -141,43 +152,66 @@ class RustDbusListener:
         if not self._handle:
             raise RuntimeError("Không mở được kết nối SystemBus qua libvbot_dbus_rs.so")
         self._destroyed = False
+        self._lock = threading.Lock()
+        self._cv = threading.Condition(self._lock)
+        self._in_flight = 0
 
     def add_match(self, rule):
-        if not self._handle or self._destroyed:
-            return False
-        rc = int(self._lib.vbot_dbus_add_match(self._handle, str(rule).encode("utf-8")))
-        if rc != 1:
-            raise RuntimeError(f"vbot_dbus_add_match thất bại (rc={rc}): {rule}")
-        return True
+        with self._lock:
+            if not self._handle or self._destroyed:
+                return False
+            h = self._handle
+            self._in_flight += 1
+        try:
+            rc = int(self._lib.vbot_dbus_add_match(h, str(rule).encode("utf-8")))
+            if rc != 1:
+                raise RuntimeError(f"vbot_dbus_add_match thất bại (rc={rc}): {rule}")
+            return True
+        finally:
+            with self._lock:
+                self._in_flight -= 1
+                if self._in_flight == 0:
+                    self._cv.notify_all()
 
     def poll_signal(self, timeout_ms=1000):
         """Chờ tín hiệu D-Bus ngoài GIL. Trả ('signal', dict) | ('disconnected', None) | ('timeout', None) | ('closed', None)."""
-        if not self._handle or self._destroyed:
-            return "closed", None
-        out_len = C.c_size_t(0)
-        ptr = self._lib.vbot_dbus_poll_signal_alloc(self._handle, int(timeout_ms), C.byref(out_len))
-        if not ptr:
-            if int(out_len.value) == _CLOSED_SENTINEL:
+        with self._lock:
+            if not self._handle or self._destroyed:
                 return "closed", None
-            return "timeout", None
+            h = self._handle
+            self._in_flight += 1
         try:
-            raw = C.string_at(ptr, int(out_len.value)).decode("utf-8", errors="replace")
+            out_len = C.c_size_t(0)
+            ptr = self._lib.vbot_dbus_poll_signal_alloc(h, int(timeout_ms), C.byref(out_len))
+            if not ptr:
+                if int(out_len.value) == _CLOSED_SENTINEL:
+                    return "closed", None
+                return "timeout", None
+            try:
+                raw = C.string_at(ptr, int(out_len.value)).decode("utf-8", errors="replace")
+            finally:
+                self._lib.vbot_dbus_free_str(ptr)
+            data = json.loads(raw)
+            if isinstance(data, dict) and data.get("type") == "disconnected":
+                return "disconnected", None
+            return "signal", data
         finally:
-            self._lib.vbot_dbus_free_str(ptr)
-        data = json.loads(raw)
-        if isinstance(data, dict) and data.get("type") == "disconnected":
-            return "disconnected", None
-        return "signal", data
+            with self._lock:
+                self._in_flight -= 1
+                if self._in_flight == 0:
+                    self._cv.notify_all()
 
     def wake(self):
-        h = self._handle
-        if h and not self._destroyed:
-            self._lib.vbot_dbus_wake(h)
+        with self._lock:
+            h = self._handle if not self._destroyed else None
+            if h:
+                self._lib.vbot_dbus_wake(h)
 
     def stop(self):
-        h = self._handle
-        if h and not self._destroyed:
-            self._lib.vbot_dbus_close(h)
+        with self._lock:
+            h = self._handle if not self._destroyed else None
+            if h:
+                self._lib.vbot_dbus_close(h)
 
     def quit(self):
         """Alias tương thích GLib.MainLoop.quit()."""
@@ -187,13 +221,31 @@ class RustDbusListener:
         return bool(self._handle and not self._destroyed)
 
     def destroy(self):
-        if self._destroyed:
-            return
-        self._destroyed = True
-        h = self._handle
-        self._handle = None
+        with self._lock:
+            if self._destroyed:
+                return
+            self._destroyed = True
+            h = self._handle
+            if h:
+                try:
+                    self._lib.vbot_dbus_close(h)
+                except Exception:
+                    pass
+            deadline = time.monotonic() + 2.0
+            while self._in_flight > 0:
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    return
+                self._cv.wait(timeout=rem)
+            self._handle = None
         if h:
             self._lib.vbot_dbus_destroy(h)
+
+    def __del__(self):
+        try:
+            self.destroy()
+        except Exception:
+            pass
 
 
 def get_all_props(dest, path, iface, timeout_ms=2500):
@@ -652,5 +704,67 @@ def open_avahi_group():
         return None
     try:
         return RustAvahiGroup()
+    except Exception:
+        return None
+
+
+def avahi_resolve_host(host, timeout_ms=1500):
+    """Phân giải hostname .local -> IPv4 trực tiếp qua Avahi D-Bus (ABI v5). Trả None nếu không tìm thấy."""
+    if os.environ.get("VBOT_USE_PYTHON_ZEROCONF", "").strip().lower() in ("1", "true", "yes"):
+        return None
+    lib = load_rust_dbus()
+    if lib is None or not hasattr(lib, "vbot_dbus_avahi_resolve_host_alloc"):
+        return None
+    host_s = str(host or "").strip().rstrip(".")
+    if not host_s:
+        return None
+    out_len = C.c_size_t(0)
+    ptr = lib.vbot_dbus_avahi_resolve_host_alloc(
+        host_s.encode("utf-8"),
+        int(timeout_ms),
+        C.byref(out_len),
+    )
+    if not ptr:
+        return None
+    try:
+        val = C.string_at(ptr, int(out_len.value)).decode("utf-8", errors="replace").strip()
+        return val or None
+    finally:
+        lib.vbot_dbus_free_str(ptr)
+
+
+def avahi_browse_services(service_type, timeout_ms=1500, domain="local"):
+    """Quét và phân giải DNS-SD IPv4 trực tiếp qua Avahi D-Bus (ABI v5, 0 python-zeroconf).
+
+    Trả list[dict] khi Avahi phản hồi thành công (có thể rỗng), hoặc None nếu Avahi không khả dụng
+    để caller fallback sang python-zeroconf.
+    """
+    if os.environ.get("VBOT_USE_PYTHON_ZEROCONF", "").strip().lower() in ("1", "true", "yes"):
+        return None
+    lib = load_rust_dbus()
+    if lib is None or not hasattr(lib, "vbot_dbus_avahi_browse_alloc"):
+        return None
+    stype = str(service_type or "").strip().rstrip(".")
+    if stype.endswith(".local"):
+        stype = stype[:-6]
+    if not stype:
+        return None
+    dom = str(domain or "local").strip().rstrip(".") or "local"
+    out_len = C.c_size_t(0)
+    ptr = lib.vbot_dbus_avahi_browse_alloc(
+        stype.encode("utf-8"),
+        dom.encode("utf-8"),
+        int(timeout_ms),
+        C.byref(out_len),
+    )
+    if not ptr:
+        return None
+    try:
+        raw = C.string_at(ptr, int(out_len.value)).decode("utf-8", errors="replace")
+    finally:
+        lib.vbot_dbus_free_str(ptr)
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, list) else None
     except Exception:
         return None

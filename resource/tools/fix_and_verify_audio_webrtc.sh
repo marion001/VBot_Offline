@@ -21,6 +21,7 @@ CHECK_ONLY=0
 KEEP_MIC_GAIN=0
 SKIP_CONFIG_TUNE=0
 
+ORIG_ARGS=("$@")
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --root)
@@ -52,7 +53,7 @@ done
 
 if [[ $EUID -ne 0 && $CHECK_ONLY -eq 0 ]]; then
   echo "[INFO] Dang nang quyen sudo..."
-  exec sudo -E bash "$0" "$@"
+  exec sudo -E bash "$0" "${ORIG_ARGS[@]}"
 fi
 
 PI_USER="${SUDO_USER:-pi}"

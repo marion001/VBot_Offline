@@ -295,6 +295,129 @@ class AEC3:
                 self.handle = None
 
 
+class DualAEC3:
+    """Dual-Channel WebRTC AEC3 backed by Rust ABI v9 (`vbot_dual_aec3_rs_*`).
+
+    Runs independent AEC3 filters on Left and Right mic channels sharing 1 speaker render stream,
+    then runs 2-mic Beamforming + Coherence Post-Filter AFTER echo cancellation so dynamic
+    steering never disturbs AEC3 convergence.
+    """
+
+    def __init__(
+        self,
+        noise_suppression='off',
+        library='/home/pi/VBot_AEC3/libvbot_aec3.so',
+        output='normal',
+        dual_mode=1,
+        mic_distance_mm=58.0,
+        post_filter=1,
+    ):
+        levels = {'off': 0, 'low': 1, 'moderate': 2, 'high': 3, 'very_high': 4}
+        if noise_suppression not in levels:
+            raise ValueError('Mức giảm nhiễu không hợp lệ')
+        if output not in ('normal', 'linear'):
+            raise ValueError('AEC output must be normal or linear')
+        rs_lib = _load_rust_aec3()
+        if rs_lib is None or not hasattr(rs_lib, 'vbot_dual_aec3_rs_create'):
+            raise RuntimeError('libvbot_aec3_rs ABI v9 DualAEC3 unavailable')
+        rs_h = rs_lib.vbot_dual_aec3_rs_create(
+            str(library).encode('utf-8'),
+            levels[noise_suppression],
+            1 if output == 'linear' else 0,
+            int(dual_mode),
+            float(mic_distance_mm),
+            int(post_filter),
+        )
+        if not rs_h:
+            raise RuntimeError('Không khởi tạo được DualAEC3 Rust')
+        self._rs_lib = rs_lib
+        self._rs_handle = rs_h
+        self.handle = rs_h
+        self.lock = threading.Lock()
+        self.noise_suppression = noise_suppression
+        self.output = output
+        self.backend = 'WebRTC 2.1 Dual-Channel AEC3 + Post-Beamforming (Rust ABI v9)'
+        self.render_blocks = 0
+        self.capture_blocks = 0
+        self.normal_output = b''
+
+    def feed_render(self, pcm):
+        if len(pcm) % 2:
+            raise ValueError('PCM phải là S16_LE')
+        with self.lock:
+            if not self._rs_handle:
+                raise RuntimeError('DualAEC3 đã đóng')
+            n_samples = len(pcm) // 2
+            if n_samples > 0:
+                in_buf = getattr(self, '_rs_render_buf', None)
+                if in_buf is None or len(in_buf) < n_samples:
+                    in_buf = (C.c_int16 * max(n_samples, 1024))()
+                    self._rs_render_buf = in_buf
+                C.memmove(in_buf, pcm, n_samples * 2)
+                rc = self._rs_lib.vbot_dual_aec3_rs_feed_render(self._rs_handle, in_buf, n_samples)
+                if rc != 0:
+                    raise RuntimeError(f'DualAEC3 lỗi render: {rc}')
+                self.render_blocks += n_samples // 160
+
+    def process_capture_stereo(self, pcm_l, pcm_r, delay_ms):
+        if len(pcm_l) % 2 or len(pcm_r) % 2:
+            raise ValueError('PCM phải là S16_LE')
+        n_samples = min(len(pcm_l), len(pcm_r)) // 2
+        clamped_delay = max(0, min(500, int(delay_ms)))
+        with self.lock:
+            if not self._rs_handle:
+                raise RuntimeError('DualAEC3 đã đóng')
+            cap_samples = n_samples + 160
+            buf_l = getattr(self, '_rs_cap_l_buf', None)
+            if buf_l is None or len(buf_l) < max(n_samples, 1):
+                buf_l = (C.c_int16 * max(n_samples, 1024))()
+                self._rs_cap_l_buf = buf_l
+            buf_r = getattr(self, '_rs_cap_r_buf', None)
+            if buf_r is None or len(buf_r) < max(n_samples, 1):
+                buf_r = (C.c_int16 * max(n_samples, 1024))()
+                self._rs_cap_r_buf = buf_r
+            out_buf = getattr(self, '_rs_out_buf', None)
+            if out_buf is None or len(out_buf) < cap_samples:
+                out_buf = (C.c_int16 * max(cap_samples, 1024))()
+                self._rs_out_buf = out_buf
+            if n_samples > 0:
+                C.memmove(buf_l, pcm_l, n_samples * 2)
+                C.memmove(buf_r, pcm_r, n_samples * 2)
+            written = self._rs_lib.vbot_dual_aec3_rs_process_capture(
+                self._rs_handle,
+                buf_l if n_samples > 0 else None,
+                buf_r if n_samples > 0 else None,
+                n_samples,
+                clamped_delay,
+                out_buf,
+                cap_samples,
+            )
+            if written < 0:
+                raise RuntimeError(f'DualAEC3 lỗi capture: {written}')
+            self.capture_blocks += written // 160
+            res = C.string_at(out_buf, written * 2) if written > 0 else b''
+            self.normal_output = res
+            return res
+
+    def snapshot(self):
+        with self.lock:
+            return dict(
+                backend=self.backend,
+                capture_blocks=self.capture_blocks,
+                render_blocks=self.render_blocks,
+                noise_suppression=self.noise_suppression,
+                output=self.output,
+            )
+
+    def close(self):
+        with self.lock:
+            h = self._rs_handle
+            self._rs_handle = None
+            self.handle = None
+            if h:
+                self._rs_lib.vbot_dual_aec3_rs_destroy(h)
+
+
 def benchmark():
     """Real native synthetic echo test, not a hardware/acoustic guarantee."""
     rng = random.Random(1234)

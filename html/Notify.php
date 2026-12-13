@@ -77,7 +77,10 @@
     button.textContent = 'Cấp quyền 0777';
     button.addEventListener('click', function (event) {
       event.stopPropagation();
-      try { sessionStorage.removeItem('vbot_chmod_scan_cache_v1'); } catch (e) {}
+      try {
+        sessionStorage.removeItem('vbot_chmod_scan_cache_v1');
+        sessionStorage.setItem('vbot_chmod_force_rescan_v1', '1');
+      } catch (e) {}
       if (typeof command_php === 'function') command_php('chmod_vbot', true);
     });
     content.append(title, summaryText, details, button);
@@ -90,18 +93,26 @@
     if (window.vbotChmodPermissionScanStarted) return;
     window.vbotChmodPermissionScanStarted = true;
     const cacheKey = 'vbot_chmod_scan_cache_v1';
+    const forceKey = 'vbot_chmod_force_rescan_v1';
     const cacheTtlMs = 5 * 60 * 1000;
+    let forceRescan = false;
     try {
-      const rawCached = sessionStorage.getItem(cacheKey);
-      if (rawCached) {
-        const parsed = JSON.parse(rawCached);
-        if (parsed && typeof parsed.ts === 'number' && (Date.now() - parsed.ts) < cacheTtlMs && Array.isArray(parsed.issues)) {
-          renderChmodNotification(parsed.issues);
-          return;
+      if (sessionStorage.getItem(forceKey) === '1') {
+        forceRescan = true;
+        sessionStorage.removeItem(forceKey);
+      }
+      if (!forceRescan) {
+        const rawCached = sessionStorage.getItem(cacheKey);
+        if (rawCached) {
+          const parsed = JSON.parse(rawCached);
+          if (parsed && typeof parsed.ts === 'number' && (Date.now() - parsed.ts) < cacheTtlMs && Array.isArray(parsed.issues)) {
+            renderChmodNotification(parsed.issues);
+            return;
+          }
         }
       }
     } catch (e) {}
-    const url = 'includes/php_ajax/Check_Connection.php?check_chmod_permissions=true';
+    const url = 'includes/php_ajax/Check_Connection.php?check_chmod_permissions=true' + (forceRescan ? '&force=1' : '');
     const options = {method: 'GET', credentials: 'same-origin', headers: {'Accept': 'application/json'}};
     const request = typeof vbotFetchWithTimeout === 'function'
       ? vbotFetchWithTimeout(url, options, 120000)
