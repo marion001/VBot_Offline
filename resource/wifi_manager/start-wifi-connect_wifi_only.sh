@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
 # VBOT_PAN_WIFI_RECOVERY_V5
 export LC_ALL=C.UTF-8
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && [ -x /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog ]; then
     exec /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog --wifi-only
 fi
 sleep 5
-# Recheck saved Wi-Fi while AP has no clients; this is NOT an AP lifetime.
-TIME_AP=60
+# Chu kỳ tạm hạ AP (khi không có client) để về Station quét & nối lại Wi-Fi nhà (chip Broadcom không quét được ở AP mode).
+TIME_AP=180
+OFFLINE_GRACE_SECS=45
+OFFLINE_SINCE=0
 SSID="VBot_Assistant"
 FAILED_WIFI_UUID=
 FAILED_WIFI_UNTIL=0
 FAILED_WIFI_ENTRIES=
 APACHE_STOPPED=0
 WIFI_LOGGED=0
+
+disable_wifi_power_save() {
+    if [ -d /etc/NetworkManager/conf.d ] && [ ! -f /etc/NetworkManager/conf.d/95-vbot-wifi-powersave-off.conf ]; then
+        printf '# VBot Pi Zero 2 W: disable Wi-Fi power_save\n[connection]\nwifi.powersave = 2\n' >/etc/NetworkManager/conf.d/95-vbot-wifi-powersave-off.conf 2>/dev/null || true
+    fi
+    if command -v iw >/dev/null 2>&1; then
+        timeout 3 iw dev wlan0 set power_save off >/dev/null 2>&1 || true
+    fi
+}
+disable_wifi_power_save
 
 uptime_seconds() {
     awk '{printf "%d\n", $1}' /proc/uptime
@@ -129,10 +142,14 @@ try_saved_uuid() {
 }
 
 ap_has_clients() {
-    # If client information is unavailable, keep the portal open.
-    command -v iw >/dev/null 2>&1 || return 0
-    clients=$(timeout 3 iw dev wlan0 station dump 2>/dev/null) || return 0
-    printf '%s\n' "$clients" | grep -q '^Station '
+    if command -v iw >/dev/null 2>&1; then
+        clients=$(timeout 3 iw dev wlan0 station dump 2>/dev/null) || clients=
+        if [ -n "$clients" ]; then
+            printf '%s\n' "$clients" | grep -q '^Station ' && return 0
+            return 1
+        fi
+    fi
+    awk 'NR>1 && $6=="wlan0" && $1 ~ /^192\.168\.4\./ && $1!="192.168.4.1" && $3!="0x0" {found=1} END {exit !found}' /proc/net/arp 2>/dev/null
 }
 
 setup_ap_active() {
@@ -182,6 +199,20 @@ trap 'exit 0' TERM INT
 
 start_ap() {
     if wifi_station_connected; then return; fi
+    timeout 5 nmcli device disconnect wlan0 >/dev/null 2>&1 || true
+    sleep 2
+    timeout 6 nmcli --wait 5 device wifi rescan ifname wlan0 >/dev/null 2>&1 || true
+    avail_cnt=$(nmcli_query -e no -t -f SSID device wifi list ifname wlan0 --rescan no | grep -c -v '^$' || true)
+    if [ "${avail_cnt:-0}" -eq 0 ]; then
+        printf 'Không quét thấy mạng Wi-Fi nào trên wlan0; làm mới radio Wi-Fi trước khi phát AP...\n'
+        timeout 6 nmcli radio wifi off >/dev/null 2>&1 || true
+        sleep 2
+        timeout 6 nmcli radio wifi on >/dev/null 2>&1 || true
+        sleep 5
+        disable_wifi_power_save
+        timeout 6 nmcli --wait 5 device wifi rescan ifname wlan0 >/dev/null 2>&1 || true
+    fi
+    if retry_saved_wifi; then return; fi
     if ! command -v wifi-connect >/dev/null 2>&1; then
         printf 'Thiếu chương trình wifi-connect; chưa thể phát AP.\n'
         sleep 10
@@ -229,16 +260,16 @@ start_ap() {
                 break
             fi
         fi
-        if [ "$count" -ge "$TIME_AP" ]; then
+        if ap_has_clients; then
             count=0
-            if ! ap_has_clients; then
-                candidate=$(find_saved_wifi) || candidate=
-                if [ -n "$candidate" ]; then
-                    cleanup_ap
-                    try_saved_uuid "$candidate" || true
-                    break
-                fi
-            fi
+        elif [ "$count" -ge "$TIME_AP" ]; then
+            count=0
+            printf 'AP không có thiết bị kết nối trong %s giây; tạm tắt AP để kiểm tra lại Wi-Fi đã lưu.\n' "$TIME_AP"
+            cleanup_ap
+            sleep 3
+            FAILED_WIFI_UUID=; FAILED_WIFI_UNTIL=0; FAILED_WIFI_ENTRIES=
+            retry_saved_wifi || true
+            return
         fi
     done
     cleanup_ap
@@ -270,6 +301,7 @@ raise SystemExit(0 if pending else 1)' ; then
     fi
     retry_saved_wifi || true
     if wifi_station_connected; then
+        OFFLINE_SINCE=0
         CURRENT_IP=$(ip -4 -o addr show dev wlan0 scope global | awk '{split($4,a,"/"); print a[1]; exit}')
         CURRENT_SSID=$(iwgetid -r)
         OLD_IP=$(cat /home/pi/ip.txt 2>/dev/null)
@@ -290,6 +322,13 @@ raise SystemExit(0 if pending else 1)' ; then
         sleep 10
     else
         WIFI_LOGGED=0
+        now_up=$(uptime_seconds)
+        if [ "${OFFLINE_SINCE:-0}" -eq 0 ]; then OFFLINE_SINCE=$now_up; fi
+        if [ $((now_up - OFFLINE_SINCE)) -lt "$OFFLINE_GRACE_SECS" ]; then
+            printf 'Tạm mất Wi-Fi (%ss/%ss); chờ tự kết nối lại trước khi phát AP...\n' "$((now_up - OFFLINE_SINCE))" "$OFFLINE_GRACE_SECS"
+            sleep 10
+            continue
+        fi
         printf 'Chưa có Wi-Fi; phát AP cấu hình và giữ Bluetooth/PAN hoạt động.\n'
         start_ap
     fi

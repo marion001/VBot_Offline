@@ -1,35 +1,19 @@
 {
-    "version": "1.5.6",
+    "version": "1.5.7",
     "projectName": "Program VBot Offline",
-    "description": "Hỗ trợ 2 Micro Stereo với Rust Dual-Mic DSP (libvbot_aec3_rs.so ABI v9: GCC-PHAT DOA, Beamforming, Dual-AEC3, Fail-Safe 1 Mic), tăng tốc hội thoại với Smart EOS VAD + Gapless Streaming TTS (libmpg123 + Rust ALSA) + Smart Follow-up + TTS Barge-in, LED chỉ hướng DOA, đo độ trễ từng chặng Voice Latency, khớp câu lệnh Bluetooth nhiều dòng theo ngưỡng kiểu Home Assistant (mặc định 0.95) và tối ưu RAM khởi động (~99 MB RSS trên Pi Zero 2W).",
-    "releaseDate": "13/12/2026",
+    "description": "Bản vá ổn định Wi-Fi/AP trên Raspberry Pi Zero 2W (vbot-wifi-watchdog tự tắt Wi-Fi power_save chống rớt sóng qua đêm, thêm thời gian chờ đệm 45 giây trước khi phát AP, tự làm mới radio tránh AP rỗng 0 mạng và tự hạ AP về Station nối lại Wi-Fi nhà khi không có thiết bị kết nối) và sửa lỗi Rotary Encoder / nút nhấn trên chân GPIO bị SPI giữ (GPIO7/GPIO8 errno=16 EBUSY).",
+    "releaseDate": "14/12/2026",
     "changes": [
         {
-            "type": "feature",
-            "description": "Hỗ trợ 2 Micro Stereo đồng thời cho cả 3 phần cứng (2x INMP441 I2S chung bus L/R=GND & VDD, WM8960/ReSpeaker 2-Mics và USB Stereo) với lõi Rust Dual-Mic DSP trong libvbot_aec3_rs.so (ABI v9): tự cân bằng Gain R->L, ước lượng hướng giọng nói GCC-PHAT DOA, Delay-and-Sum Beamforming, Coherence Post-Filter, Dual-Channel AEC3 và cơ chế Fail-Safe tự động chuyển về kênh mic khỏe (hoặc 1 mic mặc định) khi 1 mic hỏng/rút bỏ."
-        },
-        {
-            "type": "feature",
-            "description": "Tăng tốc chuỗi hội thoại giọng nói tự nhiên: Chốt câu STT thông minh (Smart EOS VAD + Adaptive RMS + Coherence 2 Mic), phát TTS nối câu không khoảng nghỉ (GaplessTTSStream giải mã trực tiếp trên RAM bằng libmpg123.so.0 + Rust ALSA 48kHz/2ch, độ trễ nối câu <1ms, tự xả buffer cuối câu không cắt chữ, fallback VLC tự động), Hội thoại nối tiếp thông minh (Smart Follow-up tự nhận câu kết thúc lịch sự, tùy chọn thoát êm hoặc phát dong.mp3) và Ngắt lời khi VBot đang đọc TTS (TTS Barge-in theo wake_up_in_media_player + AEC3 cho cả microWakeWord, Porcupine và Snowboy)."
-        },
-        {
-            "type": "feature",
-            "description": "Bổ sung LED chỉ hướng người nói (DOA) trong hiệu ứng THINK cho WS281x/APA102/ReSpeaker (>= 3 LED) kèm chế độ thử trực tiếp có tự hết hạn an toàn, chức năng Thu thử Micro 5 giây so sánh A/B lưu hoàn toàn trên RAM (tự giải phóng sau 5 phút) và Đo độ trễ từng chặng hội thoại (Voice Latency Breakdown — 10 lượt gần nhất trên RAM, hiển thị kèm Ngày Giờ, có công tắc bật/tắt log trong Config.json)."
-        },
-        {
-            "type": "feature",
-            "description": "Nâng cấp bộ khớp câu lệnh giọng nói Bluetooth (resource/bluetooth/voice_control.py & AI_Engine.py): hỗ trợ nhiều câu lệnh biến thể (mỗi dòng 1 câu lệnh), áp dụng cơ chế ngưỡng lọc mờ kiểu Home Assistant (Levenshtein + khoảng cách an toàn 0.05 + khóa chiều kết nối/ngắt kết nối, ngưỡng mặc định 0.95 đọc từ Config.json -> bluetooth.voice_command_threshold) và đồng bộ đầy đủ ngữ cảnh nhiều dòng cho chế độ AI."
-        },
-        {
-            "type": "improvement",
-            "description": "Tối ưu RAM & thời gian khởi động cho Pi Zero 2W (Def_Processing_Media.py, Lib_System.py, Api.py): Lazy-Import pytubefix (bỏ warmup sớm WEB_MUSIC khi khởi động), chuyển HomeAssistantCacheSync sang stdlib urllib.request (giảm RSS tiến trình xuống ~99 MB) và bổ sung chẩn đoán sức khỏe nguồn/nhiệt (vcgencmd get_throttled), RAM/RSS, đĩa, /dev/shm và voice_pipeline vào API /runtime/diagnostics."
+            "type": "fix",
+            "description": "Khắc phục triệt để lỗi rớt Wi-Fi qua đêm, phát AP không thấy mạng Wi-Fi nào và bị kẹt AP vĩnh viễn trên chip Broadcom BCM43436s (vbot-wifi-watchdog, start-wifi-connect.sh, start-wifi-connect_wifi_only.sh): tự tắt Wi-Fi power_save (iw + /etc/NetworkManager/conf.d/95-vbot-wifi-powersave-off.conf), thêm grace period 45 giây và kiểm tra trạng thái connecting trước khi bật AP, ưu tiên kết nối theo autoconnect-priority (hỗ trợ cả SSID ẩn), làm sạch & tự làm mới radio Wi-Fi trước khi phóng wifi-connect để không bị danh sách 0 mạng, sửa nhận diện client AP qua /usr/sbin/iw + /proc/net/arp và tự tạm hạ AP về chế độ Station sau 3 phút không có người kết nối để tự nối lại Wi-Fi nhà."
         },
         {
             "type": "fix",
-            "description": "Rà soát và vá toàn bộ lỗi biên sau nâng cấp: sửa cờ MPG123_ADD_FLAGS=2 và vòng xả ALSA cuối câu trong GaplessTTSStream, sửa nội suy stereo 2 kênh trong RustAudioOpCompat.ratecv(), xử lý Fail-Safe kênh Phải khỏe trong dual_mic.rs & mono fallback AEC3, tách luồng tham chiếu direct PCM tránh đụng ReferenceListener, sửa Smart EOS trên stt_default và phân biệt 'dùng' với 'dừng' trong khóa chiều Bluetooth."
+            "description": "Khắc phục lỗi Rotary Encoder / nút nhấn vật lý báo 'Không thể cấu hình GPIO7 trên gpiochip (errno=16)' trong Button.py khi bật SPI0 (spi_bcm2835 giữ chân SPI0_CE1_N/CE0_N): bổ sung per-pin fallback tự động sang RPi.GPIO cho riêng các chân bị kernel giữ (EBUSY), trong khi các chân nút bình thường vẫn chạy thuần Rust /dev/gpiochip0 (~0% CPU)."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.5.5"
+    "previousVersion": "1.5.6"
 }
