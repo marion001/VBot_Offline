@@ -1,0 +1,3445 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt Cho Nhà Thông Minh</title>
+  <meta name="description" content="VBot Assistant (VBot Offline) — Nền tảng loa thông minh và trợ lý ảo tiếng Việt chạy trên Raspberry Pi (Raspbian 11 Bullseye, Python 3.9, Cython ARM), hỗ trợ VBot Client ESP32-S3 & loa Phicomm R1, AI đa nền tảng, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay 2, Spotify Connect, Lịch Âm - Dương & Điểm Giờ Việt Nam.">
+  <meta name="keywords" content="VBot, VBot Assistant, VBot Offline, VBot Client, ESP32-S3 VBot, Phicomm R1 VBot, loa Phicomm R1 tiếng Việt, loa thông minh tiếng Việt, tự làm loa thông minh Raspberry Pi, trợ lý ảo tiếng Việt, Home Assistant tiếng Việt, Tuya Local, Multiroom Audio, Vũ Tuyển">
+  <meta name="author" content="Vũ Tuyển">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" id="canonicalLink" href="./">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VBot Assistant">
+  <meta property="og:url" id="ogUrlMeta" content="./">
+  <meta property="og:title" content="VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt">
+  <meta property="og:description" content="Biến Raspberry Pi, ESP32-S3 &amp; loa Phicomm R1 thành hệ sinh thái loa thông minh tiếng Việt siêu nhạy: AI đa mô hình, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay 2, Spotify Connect, Lịch Âm - Dương &amp; Điểm Giờ Việt Nam.">
+  <meta property="og:image" id="ogImageMeta" content="img/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt">
+  <meta property="og:locale" content="vi_VN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt">
+  <meta name="twitter:description" content="Trợ lý ảo tiếng Việt mã nguồn mở cho Raspberry Pi, ESP32-S3 Client, loa Phicomm R1 và Home Assistant.">
+  <meta name="twitter:image" id="twitterImageMeta" content="img/og-banner.png">
+  <meta name="theme-color" content="#07111a">
+
+  <!-- Official VBot Favicon & App Icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="img/favicon.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+
+  <!-- Structured Data (JSON-LD) for Google Rich Search -->
+  <script type="application/ld+json" id="vbotJsonLd">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "VBot Assistant",
+        "alternateName": ["VBot Offline", "VBot Assistant Việt Nam"],
+        "url": "./",
+        "inLanguage": "vi-VN",
+        "description": "Trang giới thiệu chính thức hệ sinh thái loa thông minh và trợ lý ảo tiếng Việt VBot Assistant (VBot Offline trên Raspberry Pi, VBot Client ESP32-S3, loa Phicomm R1 và Home Assistant Custom Component)."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "VBot Assistant (VBot Offline)",
+        "applicationCategory": "HomeAutomationApplication",
+        "operatingSystem": "Raspberry Pi OS (Raspbian 11 Bullseye armhf), Linux ARM, ESP32-S3, Android 5.1.1 (Phicomm R1)",
+        "softwareVersion": "1.5.7",
+        "dateModified": "2026-12-14",
+        "url": "./",
+        "downloadUrl": "https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ",
+        "image": "img/logo-512.png",
+        "inLanguage": "vi",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "VND"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Vũ Tuyển",
+          "url": "https://www.facebook.com/TWFyaW9uMDAx",
+          "email": "mailto:VBot.Assistant@gmail.com"
+        },
+        "sameAs": [
+          "https://github.com/marion001/VBot_Offline",
+          "https://github.com/marion001/VBot_Client_Offline",
+          "https://github.com/marion001/VBot_Offline_Custom_Component",
+          "https://www.facebook.com/groups/1148385343358824",
+          "https://www.youtube.com/@00Vutuyen"
+        ]
+      },
+      {
+        "@type": "VideoObject",
+        "name": "VBot Assistant - Loa Thông Minh VBot hỗ trợ tiếng Việt, điều khiển nhà thông minh, phát nhạc",
+        "description": "Video demo thực tế loa thông minh tiếng Việt VBot Assistant do Vũ Tuyển phát triển: gọi đánh thức, điều khiển thiết bị nhà thông minh, phát nhạc và tương tác trợ lý ảo.",
+        "thumbnailUrl": [
+          "img/demo-youtube-thumb.jpg",
+          "https://i.ytimg.com/vi/D84jqz-Trss/hqdefault.jpg"
+        ],
+        "uploadDate": "2025-01-01",
+        "contentUrl": "https://www.youtube.com/watch?v=D84jqz-Trss",
+        "embedUrl": "https://www.youtube.com/embed/D84jqz-Trss"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "VBot Assistant có miễn phí không?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "VBot Assistant là dự án cộng đồng do Vũ Tuyển phát triển, bạn có thể tải mã nguồn trên GitHub và ảnh hệ điều hành VBot OS IMG hoàn toàn miễn phí."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "VBot có điều khiển được nhà thông minh khi mất mạng Internet không?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Các thành phần nội bộ như Home Assistant WebSocket, Tuya Local, Broadlink/IR nội bộ, MQTT, Lịch Âm - Dương, Điểm Giờ, Báo thức và Kho Tri Thức RAG cục bộ đều vận hành trực tiếp trong mạng LAN."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "VBot Client hỗ trợ ESP32-S3 và loa Phicomm R1 như thế nào?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "VBot Client (VBot_Client_Offline) hỗ trợ cả bo mạch ESP32/ESP32-S3 (WakeNet9 On-Device, AirPlay 1, DLNA, thu Bluetooth A2DP, cấu hình GPIO qua WebUI) và loa thông minh Phicomm R1 (Android 5.1.1 APK tích hợp chế độ kép VBot WebSocket + Xiaozhi AI, Multiroom Coordinator/Receiver, AirPlay 1/2, Spotify Connect, EQ 6 dải tần và WebUI cổng 8081)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Cần chuẩn bị phần cứng gì để tự làm loa thông minh VBot?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Bạn chỉ cần một bo mạch Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh I2S (WM8960, ReSpeaker, INMP441 + MAX98357A) hoặc USB Soundcard."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Làm sao tìm địa chỉ IP của loa VBot, ESP32-S3 hay Phicomm R1 trong mạng LAN?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Bạn chỉ cần tải và chạy phần mềm Windows miễn phí VBotScanDevice.exe (VBot Device Manager) để tự động quét toàn bộ VBot Server (cổng 5002), VBot Client ESP32/ESP32-S3 (cổng 80) và Phicomm R1 (cổng 8081) trong cùng mạng LAN, đồng thời hỗ trợ cấu hình Wi-Fi qua Bluetooth và đọc Logs Serial."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Làm thế nào để cập nhật lên phiên bản VBot mới nhất?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Mở giao diện WebUI của loa VBot, vào mục Cập nhật Chương trình hoặc Giao diện và nhấn kiểm tra để hệ thống tự động tải bản mới và giữ nguyên cấu hình hiện tại."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Fonts (Vietnamese optimized) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('vbot_site_theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    :root {
+      --bg: #060d16;
+      --bg-elev: #0c1726;
+      --bg-card: rgba(15, 27, 45, 0.72);
+      --bg-card-hover: rgba(20, 36, 58, 0.9);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(16, 185, 129, 0.38);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-soft: #cbd5e1;
+      --accent: #10b981;
+      --accent-2: #06b6d4;
+      --accent-3: #6366f1;
+      --accent-glow: rgba(16, 185, 129, 0.22);
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --nav-bg: rgba(6, 13, 22, 0.78);
+      --code-bg: #08121f;
+      --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+      --radius: 20px;
+      --radius-sm: 12px;
+      --max-w: 1200px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f9fc;
+      --bg-elev: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.9);
+      --bg-card-hover: #ffffff;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(16, 185, 129, 0.45);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #334155;
+      --accent: #059669;
+      --accent-2: #0284c7;
+      --accent-3: #4f46e5;
+      --accent-glow: rgba(16, 185, 129, 0.14);
+      --nav-bg: rgba(246, 249, 252, 0.85);
+      --code-bg: #0f172a;
+      --shadow: 0 20px 50px -24px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Background ambient mesh */
+    .bg-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .bg-ambient::before,
+    .bg-ambient::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.28;
+    }
+    .bg-ambient::before {
+      width: 620px; height: 620px;
+      top: -180px; left: -120px;
+      background: radial-gradient(circle, var(--accent), transparent 70%);
+    }
+    .bg-ambient::after {
+      width: 560px; height: 560px;
+      top: 120px; right: -160px;
+      background: radial-gradient(circle, var(--accent-2), transparent 70%);
+    }
+    [data-theme="light"] .bg-ambient::before,
+    [data-theme="light"] .bg-ambient::after { opacity: 0.15; }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px -6px var(--accent-glow);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent);
+      display: block;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      box-shadow: 0 12px 28px -10px rgba(16, 185, 129, 0.55);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px -8px rgba(16, 185, 129, 0.65);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+    .btn-icon {
+      width: 40px; height: 40px;
+      padding: 0;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-icon:hover { border-color: var(--border-strong); color: var(--accent); }
+    .menu-toggle { display: none; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px 6px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 22px;
+    }
+    .pulse-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    h1 {
+      font-size: clamp(2.15rem, 4.4vw, 3.45rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+    }
+    .text-gradient {
+      background: linear-gradient(120deg, var(--accent), var(--accent-2) 60%, var(--accent-3));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-desc {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 590px;
+      margin-bottom: 30px;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .hero-tags span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hero-tags svg { color: var(--accent); flex-shrink: 0; }
+
+    /* Interactive VBot Speaker Demo Card */
+    .speaker-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      position: relative;
+      overflow: hidden;
+    }
+    .speaker-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+    }
+    .speaker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .speaker-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .led-ring-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 0 22px;
+    }
+    .led-ring {
+      width: 168px; height: 168px;
+      border-radius: 50%;
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+      background: radial-gradient(circle at 35% 30%, #1e293b, #090f1a 72%);
+      box-shadow:
+        0 0 0 4px rgba(16, 185, 129, 0.25),
+        0 0 42px -4px var(--ring-color, rgba(16, 185, 129, 0.55)),
+        inset 0 2px 10px rgba(255, 255, 255, 0.08);
+      transition: box-shadow 0.35s ease;
+    }
+    .led-ring-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      z-index: 1;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .led-status-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+    .led-status-bar small {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ring-solid, var(--accent));
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .led-ring-arc {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0%, var(--ring-solid, #10b981) 30%, var(--accent-2) 60%, transparent 90%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      animation: spin 3.2s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3.5px;
+      height: 16px;
+    }
+    .wave-bars span {
+      width: 3px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--ring-solid, var(--accent));
+      animation: wave 1.15s ease-in-out infinite;
+    }
+    .wave-bars span:nth-child(2) { animation-delay: 0.15s; height: 13px; }
+    .wave-bars span:nth-child(3) { animation-delay: 0.3s; height: 16px; }
+    .wave-bars span:nth-child(4) { animation-delay: 0.45s; height: 11px; }
+    .wave-bars span:nth-child(5) { animation-delay: 0.6s; height: 8px; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+      50% { transform: scaleY(1.15); opacity: 1; }
+    }
+
+    .demo-dialog {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 16px;
+      min-height: 112px;
+    }
+    .demo-user {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .demo-user strong { color: var(--text); }
+    .demo-bot {
+      font-size: 0.92rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .demo-meta {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+    }
+    .demo-btns {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .demo-btn {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+    }
+    .demo-btn:hover,
+    .demo-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    /* Stats Strip */
+    .stats-strip {
+      padding: 20px 0 40px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 48px;
+    }
+    .section-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.65rem, 3vw, 2.45rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+    .section-head p {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+    .feature-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.16));
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .feature-card h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .feature-card p {
+      font-size: 0.91rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      flex: 1;
+    }
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .feature-list li {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+
+    /* Architecture / Ecosystem */
+    .eco-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 36px;
+      box-shadow: var(--shadow);
+    }
+    .eco-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .eco-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .eco-node {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .eco-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+      background: var(--accent);
+    }
+    .eco-node h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 2px; }
+    .eco-node p { font-size: 0.82rem; color: var(--text-muted); }
+    .eco-hub {
+      text-align: center;
+      padding: 28px 24px;
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.14));
+      border: 1.5px solid var(--border-strong);
+      min-width: 230px;
+    }
+    .eco-hub h3 { font-size: 1.25rem; font-weight: 800; margin: 10px 0 6px; }
+    .eco-hub p { font-size: 0.84rem; color: var(--text-soft); }
+
+    /* GitHub Repositories Grid */
+    .repos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 28px;
+    }
+    .repo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .repo-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+    .repo-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .repo-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.13);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .repo-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+    .repo-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      flex: 1;
+    }
+    .repo-card .btn { width: 100%; padding: 9px 14px; font-size: 0.86rem; }
+    .eco-node a.node-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .eco-node a.node-link:hover { text-decoration: underline; }
+
+    /* Product Showcase Tabs (VBot Server / VBot Client / HASS Component) */
+    .product-tabs-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+    .product-tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 28px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 16px;
+      width: fit-content;
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .product-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .product-tab-btn:hover { color: var(--text); }
+    .product-tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.55);
+    }
+    .product-panel { display: none; animation: fadeInPanel 0.25s ease; }
+    .product-panel.active { display: block; }
+    @keyframes fadeInPanel {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .product-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .product-split > * { min-width: 0; }
+    .product-panel h3 {
+      font-size: 1.42rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+    .product-panel .lead {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.65;
+      margin-bottom: 18px;
+    }
+    .product-panel .lead code,
+    .check-points li code {
+      font-size: 0.84em;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .check-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .check-points li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 0.91rem;
+      line-height: 1.62;
+      color: var(--text-soft);
+    }
+    .check-points li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .api-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .api-box h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+    .api-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      margin-bottom: 9px;
+      font-size: 0.83rem;
+    }
+    .api-row:last-child { margin-bottom: 0; }
+    .api-row > span:first-child {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .api-method {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .api-path {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .api-desc {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      text-align: left;
+    }
+    /* Voice Commands Showcase */
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .cmd-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .cmd-card h4 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .cmd-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.87rem;
+      color: var(--text-soft);
+    }
+    .cmd-card li {
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 900px) {
+      .product-split { grid-template-columns: 1fr; }
+      .cmd-grid { grid-template-columns: 1fr; }
+      .product-tabs-wrap { padding: 22px; }
+    }
+
+    /* Hardware & Quick Start */
+    .install-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+    .panel h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hw-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hw-list li {
+      display: flex;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    .hw-list li:last-child { border-bottom: none; padding-bottom: 0; }
+    .hw-badge {
+      min-width: 96px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      padding-top: 2px;
+    }
+    .hw-list span { color: var(--text-soft); }
+
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .steps-list li {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .steps-list h4 { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
+    .steps-list p { font-size: 0.88rem; color: var(--text-muted); }
+
+    .code-snippet {
+      margin-top: 18px;
+      background: var(--code-bg);
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Live System Environment Specs Panel */
+    .sysinfo-panel {
+      margin-top: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+
+    /* VBotScanDevice Tool Showcase Card */
+    .scan-tool-card {
+      margin-top: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .scan-tool-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 26px;
+      align-items: center;
+    }
+    .scan-tool-grid > * { min-width: 0; }
+    .scan-tool-preview {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #08121f;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .scan-tool-preview:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+    .scan-tool-preview img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    @media (max-width: 900px) {
+      .scan-tool-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Developer Dev_*.py Customization Section */
+    .dev-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .dev-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .dev-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-3px);
+    }
+    .dev-card h3 {
+      font-size: 1.06rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+    .dev-file-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dev-file-list li {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .dev-file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .dev-file-link:hover { text-decoration: underline; }
+    .dev-fn-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(6, 182, 212, 0.13);
+      color: var(--accent-2);
+      margin-left: 6px;
+    }
+    .dev-code-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 24px;
+      align-items: center;
+    }
+    .dev-code-card > * { min-width: 0; }
+    .dev-pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.79rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+    .dev-pre .kw { color: #38bdf8; }
+    .dev-pre .fn { color: #34d399; }
+    .dev-pre .str { color: #fbbf24; }
+    .dev-pre .cm { color: #64748b; }
+    @media (max-width: 900px) {
+      .dev-grid { grid-template-columns: 1fr; }
+      .dev-code-card { grid-template-columns: 1fr; }
+    }
+    .sysinfo-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sysinfo-head h3 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sysinfo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .sysinfo-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 16px 18px;
+    }
+    .sysinfo-card h4 {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .sysinfo-kv {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.84rem;
+      color: var(--text-soft);
+    }
+    .sysinfo-kv li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .sysinfo-kv li:last-child { border-bottom: none; padding-bottom: 0; }
+    .sysinfo-kv span { color: var(--text-muted); }
+    .sysinfo-kv strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+      text-align: right;
+    }
+    @media (max-width: 992px) {
+      .sysinfo-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .sysinfo-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Changelog Tabs */
+    .changelog-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: var(--shadow);
+    }
+    .changelog-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 8px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .ver-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .ver-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .changelog-summary {
+      font-size: 0.96rem;
+      color: var(--text-soft);
+      margin-bottom: 20px;
+    }
+    .change-items {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .change-item {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .change-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .tag-improvement { background: rgba(6, 182, 212, 0.14); color: var(--accent-2); }
+    .tag-feature { background: rgba(16, 185, 129, 0.14); color: var(--accent); }
+    .tag-fix { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .change-item p { font-size: 0.9rem; color: var(--text-soft); }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    details.faq-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      transition: border-color 0.2s;
+    }
+    details.faq-item[open] { border-color: var(--border-strong); }
+    details.faq-item summary {
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after {
+      content: "+";
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--accent);
+      transition: transform 0.2s;
+    }
+    details.faq-item[open] summary::after { transform: rotate(45deg); }
+    details.faq-item p {
+      margin-top: 12px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Community CTA */
+    .cta-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.14) 55%, rgba(99, 102, 241, 0.14));
+      border: 1px solid var(--border-strong);
+      border-radius: 28px;
+      padding: 46px 32px;
+      text-align: center;
+    }
+    .cta-banner h2 {
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .cta-banner p {
+      color: var(--text-soft);
+      max-width: 640px;
+      margin: 0 auto 28px;
+    }
+    .cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 42px 0 36px;
+      margin-top: 32px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links a:hover { color: var(--accent); }
+
+    /* Scroll Progress Bar */
+    .scroll-progress {
+      position: fixed;
+      top: 0; left: 0;
+      width: 0%;
+      height: 3px;
+      z-index: 200;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+      transition: width 0.08s linear;
+      pointer-events: none;
+    }
+
+    /* Share Tab Pill */
+    .product-tabs-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      margin-bottom: 26px;
+    }
+    .product-tabs-toolbar .product-tabs-bar {
+      margin: 0;
+    }
+    .share-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .share-tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+
+    /* Live GitHub Repo Stats */
+    .repo-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin-bottom: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .repo-stats span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .repo-stats .star-val { color: var(--warning); font-weight: 700; }
+
+    /* Video Demo & Screenshot Gallery */
+    .demo-video-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+    .video-facade {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #050b14;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+    .video-facade img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease, filter 0.35s ease;
+      filter: brightness(0.84);
+    }
+    .video-facade:hover img {
+      transform: scale(1.03);
+      filter: brightness(0.95);
+    }
+    .video-facade iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .video-play-btn {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 78px; height: 78px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.94), rgba(6, 182, 212, 0.94));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 10px rgba(16, 185, 129, 0.22);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .video-facade:hover .video-play-btn {
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65), 0 0 0 14px rgba(16, 185, 129, 0.3);
+    }
+    .video-caption-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 6px 2px;
+    }
+    .video-caption-bar h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .video-caption-bar p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .gallery-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 0;
+      font-family: inherit;
+      color: inherit;
+    }
+    .gallery-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+    }
+    .gallery-thumb {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #08121f;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .gallery-card:hover .gallery-thumb img { transform: scale(1.04); }
+    .gallery-zoom-tag {
+      position: absolute;
+      right: 12px; bottom: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(6, 13, 22, 0.82);
+      color: #f1f5f9;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(8px);
+    }
+    .gallery-body {
+      padding: 16px 20px 18px;
+    }
+    .gallery-body h4 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .gallery-body p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Fullscreen Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(3, 8, 15, 0.92);
+      backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      position: relative;
+      max-width: min(1180px, 95vw);
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 74vh;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      background: #08121f;
+    }
+    .lightbox-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+    }
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lb-btn {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 27, 45, 0.85);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lb-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Back to Top Floating Button */
+    .back-to-top {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      z-index: 150;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: all 0.22s ease;
+    }
+    .back-to-top.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .back-to-top:hover {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    /* Scroll Reveal Animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+    @media (max-width: 760px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+      .video-play-btn { width: 62px; height: 62px; }
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .repos-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .eco-grid { grid-template-columns: 1fr; }
+      .install-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 72px; left: 0; right: 0;
+        background: var(--bg-elev);
+        border-bottom: 1px solid var(--border);
+        flex-direction: column;
+        padding: 18px 24px;
+        gap: 14px;
+        align-items: flex-start;
+      }
+      .nav-links.open { display: flex; }
+      .menu-toggle { display: inline-flex; }
+      .features-grid { grid-template-columns: 1fr; }
+      .hero { padding: 48px 0 36px; }
+      section { padding: 52px 0; }
+      .eco-wrap, .changelog-card, .panel, .speaker-card { padding: 22px; }
+      .demo-btns { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <div class="bg-ambient" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon">
+          <img src="img/logo.png" alt="Logo VBot Assistant" width="42" height="42">
+        </span>
+        <span>
+          VBot Assistant
+          <span class="brand-sub" id="brandHost">VBot Offline</span>
+        </span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#features">Tính năng</a></li>
+        <li><a href="#product-tabs" data-open-product="client">ESP32-S3</a></li>
+        <li><a href="#product-tabs" data-open-product="phicomm-r1">Phicomm R1</a></li>
+        <li><a href="#demo-gallery">Demo &amp; Ảnh</a></li>
+        <li><a href="#install">Cài đặt</a></li>
+        <li><a href="#changelog">Phiên bản mới</a></li>
+        <li><a href="#community">Cộng đồng</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="btn btn-icon" id="themeToggle" type="button" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+        <a class="btn btn-primary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">
+          Tải VBot IMG
+        </a>
+        <button class="btn btn-icon menu-toggle" id="menuToggle" type="button" aria-label="Mở menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge-pill">
+            <span class="pulse-dot"></span>
+            <span id="heroVersionBadge">Phiên bản v1.4.9 • Cập nhật 05/12/2026</span>
+          </div>
+          <h1>
+            Loa Thông Minh &amp; Trợ Lý Ảo <span class="text-gradient">Tiếng Việt</span> Cho Ngôi Nhà Của Bạn
+          </h1>
+          <p class="hero-desc">
+            <strong>VBot Assistant</strong> biến Raspberry Pi thành trung tâm điều khiển nhà thông minh và phát nhạc đa phòng cực nhạy — hỗ trợ AI đa mô hình, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay, Spotify Connect cùng Lịch Âm - Dương &amp; Điểm Giờ Việt Nam.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Tải VBot OS IMG
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              Mã nguồn GitHub
+            </a>
+            <a class="btn btn-secondary" href="https://www.facebook.com/groups/1148385343358824" target="_blank" rel="noopener noreferrer">
+              Cộng đồng Facebook
+            </a>
+          </div>
+          <div class="hero-tags">
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              Chạy mượt trên Raspberry Pi Zero 2W / 3B / 4 / 5
+            </span>
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              WebUI trực quan, không cần gõ dòng lệnh
+            </span>
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              Phát triển bởi Vũ Tuyển
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive VBot Simulator -->
+        <div class="speaker-card" aria-label="Mô phỏng tương tác VBot Assistant">
+          <div class="speaker-header">
+            <span class="speaker-status">
+              <span class="pulse-dot"></span>
+              <span id="demoModeLabel">VBot Đang Lắng Nghe</span>
+            </span>
+            <span>Fast ALSA • WebRTC AEC3</span>
+          </div>
+
+          <div class="led-ring-wrap">
+            <div class="led-ring" id="ledRing">
+              <div class="led-ring-arc"></div>
+              <img class="led-ring-img" src="img/logo-512.png" alt="Loa thông minh VBot Assistant" width="152" height="152">
+            </div>
+            <div class="led-status-bar">
+              <div class="wave-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <small id="demoLedState">HASS WS</small>
+            </div>
+          </div>
+
+          <div class="demo-dialog">
+            <div class="demo-user">Bạn: <strong id="demoPrompt">“Bật đèn phòng khách và đặt điều hòa 26 độ”</strong></div>
+            <div class="demo-bot" id="demoReply">VBot: Đã bật Đèn phòng khách và đặt Điều hòa phòng khách sang 26°C qua Home Assistant Realtime.</div>
+            <div class="demo-meta" id="demoChips">
+              <span class="chip">HASS WebSocket</span>
+              <span class="chip">Đa lệnh song song</span>
+              <span class="chip">&lt; 120ms</span>
+            </div>
+          </div>
+
+          <div class="demo-btns" role="group" aria-label="Thử các kịch bản lệnh VBot">
+            <button type="button" class="demo-btn active" data-demo="hass">🏠 Điều khiển HASS</button>
+            <button type="button" class="demo-btn" data-demo="lunar">🌙 Lịch Âm &amp; Hoàng Đạo</button>
+            <button type="button" class="demo-btn" data-demo="music">🎵 Phát nhạc &amp; Multiroom</button>
+            <button type="button" class="demo-btn" data-demo="ai">🧠 Hỏi AI &amp; Kho Tri Thức</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Metrics -->
+    <section class="stats-strip" aria-label="Điểm nổi bật">
+      <div class="container stats-grid">
+        <div class="stat-box">
+          <div class="stat-num">&lt; 50ms</div>
+          <div class="stat-label">Âm báo đánh thức Fast ALSA &amp; phản hồi HASS WS</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">6+ Nguồn nhạc</div>
+          <div class="stat-label">YouTube, ZingMP3, AirPlay, Spotify, DLNA, Bluetooth</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">Đa nền tảng AI</div>
+          <div class="stat-label">Gemini, Groq, OpenAI-Compat, XiaoZhi, RAG cục bộ</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">100% Việt hóa</div>
+          <div class="stat-label">Lịch Âm - Dương, 24 Tiết khí, Giờ Hoàng Đạo, Điểm Giờ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Tính năng cốt lõi</span>
+          <h2>Mọi thứ bạn cần ở một chiếc loa thông minh thực thụ</h2>
+          <p>Thiết kế tối ưu riêng cho phần cứng Raspberry Pi, kết hợp tốc độ xử lý cục bộ siêu nhanh với trí tuệ nhân tạo hiện đại.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h2a4 4 0 0 1 0 8h-2v2a4 4 0 0 1-8 0v-2H6a4 4 0 0 1 0-8h2V6a4 4 0 0 1 4-4z"/></svg>
+            </div>
+            <h3>AI Engine &amp; Kho Tri Thức (RAG)</h3>
+            <p>Hiểu ngữ cảnh tự nhiên, tách và thực thi nhiều lệnh trong cùng một câu nói, tự động xoay vòng API Key khi chạm giới hạn và tra cứu tài liệu cá nhân bằng Hybrid FTS5 + Vector Semantic Search.</p>
+            <ul class="feature-list">
+              <li>Gemini / Groq / OpenAI</li>
+              <li>XiaoZhi AI</li>
+              <li>Kho Tri Thức RAG</li>
+              <li>Bộ nhớ dài hạn</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+            </div>
+            <h3>Nhà Thông Minh Siêu Tốc</h3>
+            <p>Kết nối Home Assistant qua WebSocket Realtime đồng bộ trạng thái &amp; Area tức thì; hỗ trợ Tuya Local chạy nội bộ không cần cloud, điều khiển hồng ngoại Broadlink / IR nội bộ, HomeKit và MQTT.</p>
+            <ul class="feature-list">
+              <li>HASS WebSocket Realtime</li>
+              <li>Tuya Local</li>
+              <li>Broadlink &amp; Internal IR</li>
+              <li>MQTT &amp; HomeKit</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h3>Âm Thanh Đa Nguồn &amp; Multiroom</h3>
+            <p>Phát nhạc trực tiếp từ YouTube, ZingMP3, NhacCuaTui, Radio, Podcast, nhạc nội bộ; hỗ trợ AirPlay, Spotify Connect, DLNA, Bluetooth Sink/Source, EQ 5 băng tần và đồng bộ Multiroom nhiều phòng.</p>
+            <ul class="feature-list">
+              <li>Multiroom Audio</li>
+              <li>AirPlay &amp; Spotify</li>
+              <li>DLNA &amp; Bluetooth</li>
+              <li>WebRTC AEC3</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </div>
+            <h3>Giọng Nói Tiếng Việt Tự Nhiên</h3>
+            <p>Nhạy ngay cả khi đang phát nhạc nhờ WebRTC AEC3 &amp; NS/AGC; thu âm đệm trước tránh nuốt chữ đầu câu; lựa chọn linh hoạt nhiều engine TTS (Google Cloud, Edge SSML, Zalo, Google Translate gTTS) kèm bộ nhớ đệm thông minh.</p>
+            <ul class="feature-list">
+              <li>Porcupine / Snowboy</li>
+              <li>STT Pre-buffer</li>
+              <li>TTS đa engine &amp; gTTS</li>
+              <li>Cache TTS siêu tốc</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <h3>Tiện Ích Gia Đình Việt Nam</h3>
+            <p>Tích hợp sẵn Lịch Âm - Dương Việt Nam chuẩn thiên văn (Can Chi, 24 Tiết khí, 6 khung Giờ Hoàng Đạo), tự động nhắc Mùng 1 &amp; Ngày Rằm, Điểm Giờ chẵn 00h–23h với chuông riêng, Bản tin sáng, Báo thức &amp; Kịch bản giọng nói.</p>
+            <ul class="feature-list">
+              <li>Lịch Âm - Hoàng Đạo</li>
+              <li>Nhắc Rằm / Mùng 1</li>
+              <li>Điểm Giờ 00h–23h</li>
+              <li>Voice Routines</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <h3>WebUI Hiện Đại &amp; Mở Rộng LAN</h3>
+            <p>Quản trị mọi cấu hình ngay trên trình duyệt với giao diện Light/Dark Mode, 100% AJAX mượt mà, màn hình cảm xúc AI Face Display, gọi thoại nội bộ LAN, hỗ trợ loa vệ tinh ESP32 và cập nhật 1 chạm.</p>
+            <ul class="feature-list">
+              <li>WebUI Light / Dark</li>
+              <li>AI Face Display</li>
+              <li>Gọi nội bộ LAN</li>
+              <li>ESP32 Satellite</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Product Tabs: VBot Server / VBot Client ESP32-S3 / Phicomm R1 / HASS Component -->
+    <section id="product-tabs" style="scroll-margin-top: 84px;">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Hệ sinh thái 4 mảnh ghép toàn diện</span>
+          <h2>VBot Server, ESP32-S3, Phicomm R1 &amp; Home Assistant</h2>
+          <p>Chuyển nhanh giữa các tab bên dưới để khám phá chi tiết loa chủ Raspberry Pi, loa vệ tinh ESP32-S3, ứng dụng loa Phicomm R1 và tích hợp Home Assistant.</p>
+        </div>
+
+        <div class="product-tabs-wrap">
+          <div class="product-tabs-toolbar">
+            <div class="product-tabs-bar" role="tablist" aria-label="Các thành phần hệ sinh thái VBot">
+              <button type="button" class="product-tab-btn active" data-product-tab="server" role="tab" aria-selected="true">
+                🧠 VBot Server (Raspberry Pi)
+              </button>
+              <button type="button" class="product-tab-btn" data-product-tab="client" role="tab" aria-selected="false">
+                📡 VBot Client (ESP32-S3)
+              </button>
+              <button type="button" class="product-tab-btn" data-product-tab="phicomm-r1" role="tab" aria-selected="false">
+                🔊 VBot Client (Phicomm R1)
+              </button>
+              <button type="button" class="product-tab-btn" data-product-tab="hass" role="tab" aria-selected="false">
+                🏠 HASS Custom Component
+              </button>
+            </div>
+            <button type="button" class="share-tab-btn" id="shareTabBtn" title="Sao chép đường dẫn trực tiếp tới tab đang mở">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>Sao chép link tab</span>
+            </button>
+          </div>
+
+          <!-- Tab 1: VBot Server -->
+          <div class="product-panel active" id="panel-server" role="tabpanel">
+            <div class="product-split">
+              <div>
+                <h3>VBot_Offline — Bộ Não Trung Tâm Trên Raspberry Pi</h3>
+                <p class="lead">Chạy trực tiếp trên Raspberry Pi Zero 2W / 3B / 4 / 5 (Raspbian 11 Bullseye 32-bit <code>armhf</code>), đóng vai trò loa thông minh chính đồng thời là máy chủ tiếp nhận giọng nói từ toàn bộ loa vệ tinh ESP32-S3 và Phicomm R1 trong nhà.</p>
+                <ul class="check-points">
+                  <li>Xử lý giọng nói tiếng Việt siêu nhạy với WebRTC AEC3, Fast ALSA (<code>aplay 1.2.4</code>), chống bụp loa <code>i2s_dac_keepalive</code> &amp; STT pre-buffer chống nuốt chữ đầu.</li>
+                  <li>AI Engine đa mô hình (Gemini, Groq, OpenAI-Compat, XiaoZhi) kèm Kho Tri Thức RAG cục bộ trên <code>SQLite 3.34.1</code> (FTS5 + Vector Semantic).</li>
+                  <li>Điều khiển Home Assistant WebSocket Realtime, Tuya Local (<code>tinytuya</code>), Broadlink/IR nội bộ, Mosquitto MQTT &amp; Apple HomeKit Bridge.</li>
+                  <li>Phát nhạc đa nguồn: YouTube (<code>yt-dlp</code>), ZingMP3, AirPlay 2 (<code>shairport-sync 5.6.3</code> + NQPTP), Spotify Connect (<code>go-librespot</code>), DLNA (<code>gmediarender</code>), Bluetooth A2DP (<code>BlueZ 5.86</code>) và Multiroom Audio.</li>
+                  <li>Tích hợp Lịch Âm - Dương Việt Nam, Giờ Hoàng Đạo, Nhắc Rằm/Mùng 1, Điểm Giờ 00h–23h và WebUI Apache/PHP hiện đại hỗ trợ Cloudflare Tunnel.</li>
+                </ul>
+                <div class="hero-cta" style="margin-bottom: 0;">
+                  <a class="btn btn-primary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">Tải VBot OS IMG</a>
+                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">GitHub VBot_Offline</a>
+                </div>
+              </div>
+              <div class="api-box">
+                <h4>Thông số môi trường thực tế (VBot OS IMG)</h4>
+                <div class="api-row">
+                  <span><span class="api-method">OS</span><span class="api-path">Raspbian 11 Bullseye (armhf)</span></span>
+                  <span class="api-desc">Kernel Linux 6.1.21-v7+ (Pi Zero 2W)</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">CORE</span><span class="api-path">Python 3.9.2 + Cython ARM</span></span>
+                  <span class="api-desc">Biên dịch module .so ARM hiệu năng cao</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">WEB</span><span class="api-path">Apache 2.4.56 + PHP 7.4.33</span></span>
+                  <span class="api-desc">Flask + SQLite 3.34.1 + SSE</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">AUDIO</span><span class="api-path">WebRTC AEC3 + VLC 3.0.18</span></span>
+                  <span class="api-desc">ALSA 1.2.4 + FFmpeg 4.3.9</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">STREAM</span><span class="api-path">AirPlay 2 + Spotify + DLNA</span></span>
+                  <span class="api-desc">Shairport Sync • BlueZ 5.86 • MQTT</span>
+                </div>
+                <div class="code-snippet" style="margin-top: 14px;">
+                  <code>git clone https://github.com/marion001/VBot_Offline.git</code>
+                  <button type="button" class="copy-btn" data-copy="git clone https://github.com/marion001/VBot_Offline.git">Sao chép</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: VBot Client (ESP32-S3) -->
+          <div class="product-panel" id="panel-client" role="tabpanel">
+            <div class="product-split">
+              <div>
+                <h3>VBot_Client_Offline — Loa Vệ Tinh Thông Minh ESP32-S3</h3>
+                <p class="lead">Mở rộng trợ lý ảo VBot tới mọi phòng trong nhà với chi phí tối ưu trên <strong>ESP32-S3 (N8R2 / N8R8 / N16R8) &amp; ESP32</strong>. Kết nối <strong>WebSocket (Socket Connection)</strong> với loa chủ VBot, tích hợp đánh thức offline <strong>WakeNet9</strong>, phát nhạc không dây <strong>AirPlay 1 &amp; DLNA</strong> và thu <strong>Bluetooth A2DP</strong>.</p>
+                <ul class="check-points">
+                  <li><strong>9 biến thể Firmware <code>.bin</code> sẵn sàng nạp:</strong> Hỗ trợ đầy đủ từ ESP32 WROOM/WROVER đến ESP32-S3 Flash 8MB/16MB (có và không PSRAM) kèm phiên bản tích hợp <strong>WakeNet9 On-Device (~0ms)</strong> nhận tới 5 từ khóa đánh thức offline.</li>
+                  <li><strong>Apple AirPlay 1 (AirTunes) &amp; DLNA / UPnP MediaRenderer:</strong> Truyền nhạc số ALAC/PCM 44.1kHz Stereo, tối ưu DTIM Sleep khi khóa màn hình iPhone, chống bão gói retransmit Wi-Fi 2.4GHz và chuyển giao Zero-Collision khi gọi “VBot ơi”.</li>
+                  <li><strong>Module thu Bluetooth A2DP (ESP32 Thường):</strong> Nhận nhạc chất lượng cao truyền PCM sang ESP32-S3 qua I2S Slave + UART metadata bài hát (Title/Artist/Album), điều khiển Play/Pause/Next/Prev và tự trả Mic khi dừng nhạc.</li>
+                  <li><strong>WebUI cấu hình GPIO động &amp; Home Assistant MQTT:</strong> Tùy biến chân LED WS2812, Mic INMP441, DAC MAX98357A, nút cứng, Rotary Encoder ngay trên trình duyệt không cần biên dịch lại code, đồng bộ trực tiếp vào Home Assistant.</li>
+                </ul>
+                <div class="hero-cta" style="margin-bottom: 0;">
+                  <a class="btn btn-primary" href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">Mở GitHub VBot_Client_Offline</a>
+                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Client_Offline/blob/main/SOCKET_CONNECTION/README_FLASH.md" target="_blank" rel="noopener noreferrer">Hướng dẫn nạp Flash</a>
+                </div>
+              </div>
+              <div class="api-box">
+                <h4>Thông số &amp; API VBot Client (ESP32-S3)</h4>
+                <div class="api-row">
+                  <span><span class="api-method">MCU</span><span class="api-path">ESP32-S3 N8R2 / N8R8 / N16R8</span></span>
+                  <span class="api-desc">9 bản firmware .bin (kèm ESP32)</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">WAKE</span><span class="api-path">WakeNet9 On-Device</span></span>
+                  <span class="api-desc">Offline ~0ms, tối đa 5 từ khóa</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">AUDIO</span><span class="api-path">AirPlay 1 + DLNA + BT A2DP</span></span>
+                  <span class="api-desc">44.1kHz Stereo • I2S + UART</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">POST</span><span class="api-path">/play_audio · /stop_audio</span></span>
+                  <span class="api-desc">Phát / dừng MP3 &amp; TTS qua LAN</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">GPIO</span><span class="api-path">WebUI Dynamic Pin Config</span></span>
+                  <span class="api-desc">LED, Mic, DAC, Button, MQTT HA</span>
+                </div>
+                <div class="code-snippet" style="margin-top: 14px;">
+                  <code>git clone https://github.com/marion001/VBot_Client_Offline.git</code>
+                  <button type="button" class="copy-btn" data-copy="git clone https://github.com/marion001/VBot_Client_Offline.git">Sao chép</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: VBot Client (Phicomm R1) -->
+          <div class="product-panel" id="panel-phicomm-r1" role="tabpanel">
+            <div class="product-split">
+              <div>
+                <h3>VBot Phicomm R1 Client — Hồi Sinh Loa Phicomm R1 Đỉnh Cao</h3>
+                <p class="lead">Ứng dụng Android chuyên biệt <strong><code>PhicommR1_VBotClient.apk</code></strong> (Android 5.1.1 / RK3229 — bản mới nhất <strong id="r1VersionInline">05/12/2026-2</strong>) biến loa Phicomm R1 thành loa thông minh tiếng Việt toàn năng, hỗ trợ chạy song song <strong>VBot Server (WebSocket)</strong> hoặc <strong>Xiaozhi AI (v2.2.6)</strong> kèm WebUI quản trị nội bộ tại cổng <code>:8081</code>.</p>
+                <ul class="check-points">
+                  <li><strong>Multiroom Audio 2 chiều (Coordinator &amp; Receiver):</strong> Phát và nhận đồng bộ PCM 48kHz toàn bộ nguồn (Nhạc nội bộ, Radio, YouTube, Zing MP3, AirPlay 1, Spotify Connect — không cần root) kèm công cụ <strong>Cân Trễ tự động bằng Mic loa (2000Hz)</strong> và Preset nhóm loa 1 chạm.</li>
+                  <li><strong>Giải trí &amp; Âm thanh chuyên sâu:</strong> Tích hợp <strong>AirPlay 1/2 (<code>shairport-sync 5.6.3</code>)</strong>, <strong>Spotify Connect (<code>go-librespot v0.10.7</code>)</strong>, DLNA, Bluetooth A2DP, Kho nhạc Offline <code>/sdcard/VBotMusic</code>, Radio VOV, <strong>Equalizer 6 dải tần</strong> &amp; nhớ âm lượng riêng theo từng nguồn phát.</li>
+                  <li><strong>Snowboy Offline + MicDSP &amp; Tiện ích Việt Nam:</strong> Lọc âm HPF 85Hz/AEC/NS/AGC + VAD, giọng đọc <strong>Microsoft Edge Neural TTS (Hoài My / Nam Minh)</strong> &amp; Google TTS miễn phí, Lịch Âm - Dương Offline, Nhắc Ngày Giỗ/Sinh Nhật, Báo thức/Điểm giờ, tùy biến 4 kiểu nhấn nút đỉnh loa &amp; LED.</li>
+                  <li><strong>Cài đặt 1 chạm &amp; Bền bỉ 24/7:</strong> Cài mới tự động bằng <code>Update_R1.bat</code> (ADB Auto-Install tự ẩn app gốc <code>EchoService</code> tiết kiệm ~155MB RAM), tự cập nhật APK ngay trên WebUI, Watchdog RAM/AlarmManager 24/7 và MQTT Auto-Discovery cho Home Assistant.</li>
+                </ul>
+                <div class="hero-cta" style="margin-bottom: 0;">
+                  <a class="btn btn-primary" href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Phicomm_R1" target="_blank" rel="noopener noreferrer">Tải APK &amp; Hướng dẫn Phicomm R1</a>
+                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Client_Offline/blob/main/SOCKET_CONNECTION/Phicomm_R1/README.md" target="_blank" rel="noopener noreferrer">Xem tài liệu chi tiết R1</a>
+                </div>
+              </div>
+              <div class="api-box">
+                <h4>Thông số &amp; HTTP API nội bộ Phicomm R1 (:8081)</h4>
+                <div class="api-row">
+                  <span><span class="api-method">APK</span><span class="api-path">PhicommR1_VBotClient.apk</span></span>
+                  <span class="api-desc">Android 5.1.1 / RK3229 • VI/EN</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">MODE</span><span class="api-path">VBot WS + Xiaozhi AI v2.2.6</span></span>
+                  <span class="api-desc">Snowboy Offline + Software MicDSP</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">POST</span><span class="api-path">:8081/tts</span></span>
+                  <span class="api-desc">Đọc Edge Neural (Hoài My/Nam Minh)</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">POST</span><span class="api-path">:8081/alert</span></span>
+                  <span class="api-desc">Chuông cảnh báo doorbell/security/fire</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">POST</span><span class="api-path">:8081/play_audio</span></span>
+                  <span class="api-desc">Phát URL MP3/M3U8, YouTube, ZingMP3</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">GET</span><span class="api-path">:8081/VBot_Client_Info</span></span>
+                  <span class="api-desc">Trạng thái JSON &amp; đồng bộ HASS MQTT</span>
+                </div>
+                <div class="code-snippet" style="margin-top: 14px;">
+                  <code>http://&lt;IP_PHICOMM_R1&gt;:8081</code>
+                  <button type="button" class="copy-btn" data-copy="http://<IP_PHICOMM_R1>:8081">Sao chép</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: HASS Custom Component -->
+          <div class="product-panel" id="panel-hass" role="tabpanel">
+            <div class="product-split">
+              <div>
+                <h3>VBot_Offline_Custom_Component — Tích Hợp Sâu Home Assistant</h3>
+                <p class="lead">Tiện ích mở rộng chính thức cho Home Assistant (cài đặt nhanh qua HACS hoặc thủ công), biến mọi loa VBot Offline và loa vệ tinh thành thực thể bản địa đầy đủ trong bảng điều khiển HASS.</p>
+                <ul class="check-points">
+                  <li><strong>Điều khiển Media Player đầy đủ:</strong> Phát/tạm dừng/dừng, chuyển bài, chỉnh âm lượng, hiển thị bìa nhạc &amp; metadata từ Local, YouTube, AirPlay, Bluetooth, DLNA, Spotify và Multiroom.</li>
+                  <li><strong>Chọn nhanh động (Dynamic Select):</strong> Chuyển đổi Playlist, chế độ Equalizer 5 băng tần, nguồn âm thanh, đầu ra Bluetooth và nhóm loa Multiroom ngay trên giao diện Home Assistant.</li>
+                  <li><strong>Dịch vụ thông báo TTS linh hoạt:</strong> Gửi câu nói thông báo từ Automation của Home Assistant tới loa chủ VBot hoặc chỉ định đích danh từng loa vệ tinh <code>VBot Client</code>.</li>
+                  <li><strong>Đồng bộ trạng thái hai chiều qua MQTT:</strong> Tự động cập nhật trạng thái Mic, chế độ hội thoại, LED, cảm biến hệ thống Raspberry Pi và các nút thao tác nhanh.</li>
+                </ul>
+                <div class="hero-cta" style="margin-bottom: 0;">
+                  <a class="btn btn-primary" href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">Mở GitHub Custom Component</a>
+                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">Xem VBot_Offline</a>
+                </div>
+              </div>
+              <div class="api-box">
+                <h4>Thành phần đồng bộ vào Home Assistant</h4>
+                <div class="api-row">
+                  <span><span class="api-method">ENTITY</span><span class="api-path">media_player.vbot_*</span></span>
+                  <span class="api-desc">Điều khiển phát nhạc, âm lượng, cover</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">SELECT</span><span class="api-path">Playlist / EQ / Multiroom</span></span>
+                  <span class="api-desc">Chọn nguồn &amp; nhóm loa tức thì</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">SERVICE</span><span class="api-path">vbot_assistant.tts</span></span>
+                  <span class="api-desc">Đọc thông báo lên loa chủ / Client</span>
+                </div>
+                <div class="api-row">
+                  <span><span class="api-method">SENSOR</span><span class="api-path">Host &amp; Runtime Status</span></span>
+                  <span class="api-desc">Theo dõi nhiệt độ, RAM, trạng thái loa</span>
+                </div>
+                <div class="code-snippet" style="margin-top: 14px;">
+                  <code>git clone https://github.com/marion001/VBot_Offline_Custom_Component.git</code>
+                  <button type="button" class="copy-btn" data-copy="git clone https://github.com/marion001/VBot_Offline_Custom_Component.git">Sao chép</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Demo & Real Screenshots Gallery -->
+    <section id="demo-gallery" style="scroll-margin-top: 84px;">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Trải nghiệm trực quan</span>
+          <h2>Video Demo Thực Tế &amp; Thư Viện Hình Ảnh VBot</h2>
+          <p>Xem trực tiếp loa thông minh VBot hoạt động ngoài đời thực cùng hình ảnh giao diện WebUI, Home Assistant và sơ đồ đấu nối phần cứng chính chủ.</p>
+        </div>
+
+        <!-- Featured Lazy-Load YouTube Demo Player -->
+        <div class="demo-video-card reveal">
+          <div class="video-facade" id="ytFacade" role="button" tabindex="0" aria-label="Phát video demo VBot Assistant trên YouTube" data-video-id="D84jqz-Trss">
+            <img src="img/demo-youtube-thumb.jpg" alt="Video demo thực tế Loa Thông Minh VBot Assistant tiếng Việt" loading="lazy" width="1280" height="720">
+            <button type="button" class="video-play-btn" aria-label="Phát video">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" style="margin-left: 3px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+          </div>
+          <div class="video-caption-bar">
+            <div>
+              <h3>VBot Assistant — Loa Thông Minh Tiếng Việt, Điều Khiển Nhà Thông Minh &amp; Phát Nhạc</h3>
+              <p>Kênh YouTube chính chủ Vũ Tuyển • Nhấn Play để xem trực tiếp (tải nhẹ khi phát)</p>
+            </div>
+            <a class="btn btn-secondary" href="https://www.youtube.com/watch?v=D84jqz-Trss" target="_blank" rel="noopener noreferrer">
+              Mở trên YouTube ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- 4 Real Official Screenshots with Lightbox -->
+        <div class="gallery-grid">
+          <button type="button" class="gallery-card reveal" data-gallery-idx="0">
+            <div class="gallery-thumb">
+              <img src="img/webui-vbot.webp" alt="Giao diện quản trị WebUI VBot Assistant" loading="lazy" width="1600" height="809">
+              <span class="gallery-zoom-tag">🔍 Phóng to</span>
+            </div>
+            <div class="gallery-body">
+              <h4>Giao diện quản trị WebUI VBot</h4>
+              <p>Thiết lập Wi-Fi, giọng nói TTS, AI Engine, Lịch Âm - Dương, Điểm Giờ và cập nhật phần mềm ngay trên trình duyệt.</p>
+            </div>
+          </button>
+
+          <button type="button" class="gallery-card reveal" data-gallery-idx="1">
+            <div class="gallery-thumb">
+              <img src="img/hass-component.webp" alt="Tích hợp VBot Custom Component vào Home Assistant" loading="lazy" width="1600" height="809">
+              <span class="gallery-zoom-tag">🔍 Phóng to</span>
+            </div>
+            <div class="gallery-body">
+              <h4>Tích hợp Home Assistant (Custom Component)</h4>
+              <p>Điều khiển Media Player, Playlist, Equalizer, Multiroom Audio, gửi thông báo TTS và theo dõi cảm biến trực tiếp trên HASS.</p>
+            </div>
+          </button>
+
+          <button type="button" class="gallery-card reveal" data-gallery-idx="2">
+            <div class="gallery-thumb">
+              <img src="img/wiring-rpi.webp" alt="Sơ đồ đi dây phần cứng loa thông minh VBot trên Raspberry Pi" loading="lazy" width="1600" height="1283">
+              <span class="gallery-zoom-tag">🔍 Phóng to</span>
+            </div>
+            <div class="gallery-body">
+              <h4>Sơ đồ đấu nối phần cứng Raspberry Pi</h4>
+              <p>Hướng dẫn đi dây chi tiết giữa Raspberry Pi, mạch âm thanh I2S/Micro, vòng LED WS2812B và các nút nhấn vật lý GPIO.</p>
+            </div>
+          </button>
+
+          <button type="button" class="gallery-card reveal" data-gallery-idx="3">
+            <div class="gallery-thumb">
+              <img src="img/wiring-esp32s3.webp" alt="Sơ đồ đấu nối VBot Client ESP32-S3 N16R8 và module Bluetooth" loading="lazy" width="1600" height="1054">
+              <span class="gallery-zoom-tag">🔍 Phóng to</span>
+            </div>
+            <div class="gallery-body">
+              <h4>Sơ đồ đấu nối VBot Client ESP32-S3 + Bluetooth</h4>
+              <p>Sơ đồ lắp ráp loa vệ tinh ESP32-S3 N16R8 với micro INMP441, DAC MAX98357A, LED và module thu Bluetooth A2DP Receiver.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ecosystem Architecture -->
+    <section id="ecosystem">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Kiến trúc kết nối</span>
+          <h2>Trung tâm điều phối toàn bộ hệ sinh thái trong nhà</h2>
+          <p>Một thiết bị Raspberry Pi gọn nhẹ kết nối liền mạch từ cảm biến, công tắc nội bộ cho tới AI đám mây và loa vệ tinh đa phòng.</p>
+        </div>
+
+        <div class="eco-wrap">
+          <div class="eco-grid">
+            <div class="eco-col">
+              <div class="eco-node">
+                <span class="eco-dot"></span>
+                <div>
+                  <h4>Home Assistant &amp; MQTT</h4>
+                  <p>WebSocket Realtime hai chiều, đồng bộ Area/Entity và Custom Component chính chủ cho HASS.</p>
+                  <a class="node-link" href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">VBot_Offline_Custom_Component →</a>
+                </div>
+              </div>
+              <div class="eco-node">
+                <span class="eco-dot" style="background: var(--accent-2);"></span>
+                <div>
+                  <h4>Tuya Local &amp; Hồng Ngoại IR</h4>
+                  <p>Bật/tắt công tắc Tuya qua mạng LAN, phát lệnh điều hòa/TV qua Broadlink &amp; IR GPIO.</p>
+                </div>
+              </div>
+              <div class="eco-node">
+                <span class="eco-dot" style="background: var(--accent-3);"></span>
+                <div>
+                  <h4>Loa Vệ Tinh ESP32-S3 &amp; Phicomm R1</h4>
+                  <p>Mở rộng đa phòng bằng ESP32-S3 (WakeNet9, AirPlay, DLNA, BT) hoặc loa Phicomm R1 (Multiroom, Spotify, Xiaozhi AI).</p>
+                  <a class="node-link" href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">VBot_Client_Offline →</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="eco-hub">
+              <div class="brand-icon" style="margin: 0 auto; width: 72px; height: 72px; padding: 3px;">
+                <img src="img/logo.png" alt="VBot Offline Core" width="66" height="66">
+              </div>
+              <h3>VBot Offline Core</h3>
+              <p>Raspberry Pi + Cython ARM<br>WebRTC AEC3 • Fast ALSA<br>WebUI + REST API + SSE</p>
+            </div>
+
+            <div class="eco-col">
+              <div class="eco-node">
+                <span class="eco-dot"></span>
+                <div>
+                  <h4>AI Đa Mô Hình &amp; RAG Cục Bộ</h4>
+                  <p>Gemini, Groq, OpenAI-Compat, XiaoZhi kèm SQLite FTS5 + Vector Search tại chỗ.</p>
+                </div>
+              </div>
+              <div class="eco-node">
+                <span class="eco-dot" style="background: var(--accent-2);"></span>
+                <div>
+                  <h4>Nhạc Số &amp; Multiroom Audio</h4>
+                  <p>YouTube, ZingMP3, AirPlay, Spotify Connect, DLNA, Bluetooth đồng bộ nhiều loa.</p>
+                </div>
+              </div>
+              <div class="eco-node">
+                <span class="eco-dot" style="background: var(--accent-3);"></span>
+                <div>
+                  <h4>WebUI &amp; Sao Lưu Đám Mây</h4>
+                  <p>Quản trị qua trình duyệt/điện thoại, Cloudflare Tunnel truy cập từ xa &amp; Google Drive Backup.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Official GitHub Repositories -->
+        <div id="repos" style="scroll-margin-top: 90px;">
+          <div class="repos-grid">
+            <article class="repo-card reveal" data-gh-repo="marion001/VBot_Offline">
+              <div class="repo-head">
+                <span class="repo-badge">Loa Chủ • Raspberry Pi</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color: var(--text-muted);"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              </div>
+              <div class="repo-name">marion001/VBot_Offline</div>
+              <div class="repo-stats" aria-live="polite"></div>
+              <p>Mã nguồn trung tâm của loa thông minh VBot Assistant chạy trên Raspberry Pi: xử lý giọng nói tiếng Việt, AI Engine, WebUI, Multiroom Audio, Lịch Âm &amp; Điểm Giờ.</p>
+              <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">Mở GitHub VBot_Offline</a>
+            </article>
+
+            <article class="repo-card reveal" data-gh-repo="marion001/VBot_Client_Offline">
+              <div class="repo-head">
+                <span class="repo-badge" style="color: var(--accent-2); background: rgba(6, 182, 212, 0.13); border-color: rgba(6, 182, 212, 0.28);">Client • ESP32-S3 &amp; Phicomm R1</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color: var(--text-muted);"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              </div>
+              <div class="repo-name">marion001/VBot_Client_Offline</div>
+              <div class="repo-stats" aria-live="polite"></div>
+              <p>Hệ sinh thái Client đa thiết bị: firmware cho 9 biến thể ESP32 / ESP32-S3 (WakeNet9, AirPlay 1, DLNA, thu Bluetooth A2DP) và ứng dụng APK chuyên biệt cho loa thông minh Phicomm R1.</p>
+              <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">Mở GitHub VBot_Client_Offline</a>
+            </article>
+
+            <article class="repo-card reveal" data-gh-repo="marion001/VBot_Offline_Custom_Component">
+              <div class="repo-head">
+                <span class="repo-badge" style="color: var(--accent-3); background: rgba(99, 102, 241, 0.14); border-color: rgba(99, 102, 241, 0.28);">Tích Hợp • Home Assistant</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color: var(--text-muted);"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              </div>
+              <div class="repo-name">marion001/VBot_Offline_Custom_Component</div>
+              <div class="repo-stats" aria-live="polite"></div>
+              <p>Custom Component cài qua HACS giúp đưa toàn bộ loa VBot vào Home Assistant: điều khiển phát nhạc, âm lượng, Multiroom, gửi thông báo TTS và tự động hóa qua MQTT/API.</p>
+              <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">Mở GitHub Custom Component</a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hardware & Installation -->
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Bắt đầu nhanh</span>
+          <h2>Cài đặt đơn giản trong 3 bước</h2>
+          <p>Đã có sẵn bản ảnh hệ điều hành VBot OS IMG đóng gói hoàn chỉnh — ghi thẻ nhớ và chạy ngay.</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="panel">
+            <h3>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+              Phần cứng khuyến nghị
+            </h3>
+            <ul class="hw-list">
+              <li>
+                <div class="hw-badge">Bo mạch</div>
+                <span>Raspberry Pi Zero 2W, Raspberry Pi 3B/3B+, Pi 4 hoặc Pi 5 (khuyên dùng Pi Zero 2W trở lên để tối ưu tốc độ).</span>
+              </li>
+              <li>
+                <div class="hw-badge">Âm thanh</div>
+                <span>Mạch HAT I2S / Mic Array (WM8960, ReSpeaker 2-Mic/4-Mic, INMP441 + MAX98357A) hoặc USB Soundcard / USB Mic.</span>
+              </li>
+              <li>
+                <div class="hw-badge">Lưu trữ</div>
+                <span>Thẻ nhớ MicroSD từ 16GB trở lên (Class 10 / A1), nguồn 5V ổn định ≥ 2.5A.</span>
+              </li>
+              <li>
+                <div class="hw-badge">Mở rộng</div>
+                <span>Tùy chọn vòng LED WS2812B / APA102, nút nhấn vật lý GPIO, mạch phát IR, màn hình cảm ứng AI Face hoặc ESP32 Satellite.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-2)" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              3 bước khởi chạy VBot
+            </h3>
+            <ol class="steps-list">
+              <li>
+                <span class="step-num">1</span>
+                <div>
+                  <h4>Tải VBot OS IMG &amp; ghi thẻ nhớ</h4>
+                  <p>Tải bản ảnh mới nhất từ thư mục Google Drive chính chủ và nạp vào thẻ nhớ bằng Raspberry Pi Imager.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <h4>Cấp nguồn &amp; kết nối Wi-Fi</h4>
+                  <p>Cắm nguồn cho Raspberry Pi, kết nối Wi-Fi nhanh qua BLE / Wi-Fi Hotspot hoặc thiết lập sẵn trong Imager.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <h4>Tìm IP &amp; mở WebUI hoàn tất cấu hình</h4>
+                  <p>Chạy công cụ <a href="#vbot-scan-tool" style="color: var(--accent); font-weight: 600;">VBotScanDevice.exe</a> để tự quét IP loa trong mạng LAN, mở WebUI trên trình duyệt để nhập khóa AI / Home Assistant, chọn giọng đọc TTS và bắt đầu gọi VBot.</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="code-snippet">
+              <code id="gitCloneCmd">git clone https://github.com/marion001/VBot_Offline.git</code>
+              <button type="button" class="copy-btn" data-copy="git clone https://github.com/marion001/VBot_Offline.git">Sao chép</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VBot Device Manager (VBotScanDevice.exe) LAN & Bluetooth Scanner -->
+        <div class="scan-tool-card reveal" id="vbot-scan-tool" style="scroll-margin-top: 90px;">
+          <div class="sysinfo-head" style="margin-bottom: 22px;">
+            <h3>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="12"/><line x1="12" y1="12" x2="18.36" y2="5.64"/></svg>
+              Phần Mềm Quét &amp; Quản Lý Thiết Bị VBot Trong Mạng LAN
+            </h3>
+            <span class="ver-pill">Windows Portable • ~1.2 MB • VI / EN</span>
+          </div>
+
+          <div class="scan-tool-grid">
+            <div>
+              <h4 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;">VBot Device Manager (<code style="font-size: 0.9em; color: var(--accent);">VBotScanDevice.exe</code>)</h4>
+              <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 16px;">Công cụ máy tính Windows chính chủ giúp dò tìm tức thì toàn bộ loa chủ <strong>VBot Server</strong> và loa vệ tinh <strong>VBot Client (ESP32-S3, Phicomm R1)</strong> đang kết nối trong cùng mạng nội bộ mà không cần dò IP trên router.</p>
+              <ul class="check-points" style="margin-bottom: 20px;">
+                <li><strong>Quét song song LAN &amp; mDNS:</strong> Tự lấy IP SubNet theo card mạng, quét nhanh <strong>VBot Server</strong> (cổng <code>5002</code>, mDNS + API) và <strong>VBot Client</strong> (cổng <code>80</code>, <code>8081</code>), hiển thị rõ Chip Model (<code>ESP32-S3</code>, <code>Rockchip RK3229</code>), phiên bản, Wi-Fi và xuất dữ liệu.</li>
+                <li><strong>Cấu hình Wi-Fi qua Bluetooth (<code>BTwifiSet</code>):</strong> Kết nối trực tiếp Bluetooth tới loa VBot mới nạp thẻ để cài Wi-Fi và xác thực quản trị mà không cần cắm màn hình/bàn phím.</li>
+                <li><strong>Tiện ích kỹ thuật tích hợp:</strong> Hỗ trợ <strong>Quét toàn bộ LAN</strong>, tra cứu <strong>mDNS</strong> và <strong>Đọc Logs Serial</strong> cổng COM/USB khi nạp firmware hoặc gỡ lỗi mạch ESP32.</li>
+              </ul>
+              <div class="hero-cta" style="margin-bottom: 0;">
+                <a class="btn btn-primary" href="https://raw.githubusercontent.com/marion001/VBot_Offline/main/resource/vbot_device_search_software/VBotScanDevice.exe" download>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Tải VBotScanDevice.exe
+                </a>
+                <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/blob/main/resource/vbot_device_search_software/VBotScanDevice.exe" target="_blank" rel="noopener noreferrer">
+                  Xem trên GitHub
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <button type="button" class="scan-tool-preview" data-gallery-idx="4" aria-label="Phóng to ảnh giao diện VBot Device Manager">
+                <img src="img/vbot-device-manager.webp" alt="Giao diện phần mềm VBot Device Manager (VBotScanDevice.exe) quét thiết bị VBot trong mạng LAN" loading="lazy" width="1024" height="554">
+                <span class="gallery-zoom-tag">🔍 Phóng to giao diện</span>
+              </button>
+              <p style="font-size: 0.79rem; color: var(--text-muted); margin-top: 9px; text-align: center;">Giao diện thực tế VBot Device Manager — Quét đồng thời VBot Server, ESP32-S3 &amp; Phicomm R1 trong LAN</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real Verified System Environment Specs (VBot OS IMG) -->
+        <div class="sysinfo-panel" id="system-specs">
+          <div class="sysinfo-head">
+            <h3>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+              Thông Số Hệ Thống &amp; Môi Trường Thực Tế (VBot OS IMG)
+            </h3>
+            <span class="ver-pill">Đo thực tế trên Raspberry Pi Zero 2 W</span>
+          </div>
+
+          <div class="sysinfo-grid">
+            <div class="sysinfo-card">
+              <h4>Phần cứng &amp; Hệ điều hành</h4>
+              <ul class="sysinfo-kv">
+                <li><span>Bo mạch chuẩn</span><strong>Pi Zero 2 W Rev 1.0</strong></li>
+                <li><span>CPU / Kiến trúc</span><strong>4x Cortex-A53 • armhf 32-bit</strong></li>
+                <li><span>Hệ điều hành</span><strong>Raspbian 11 (Bullseye)</strong></li>
+                <li><span>Linux Kernel</span><strong>6.1.21-v7+ (armv7l)</strong></li>
+                <li><span>RAM / Swap</span><strong>512 MB + 1.3 GB Swap</strong></li>
+              </ul>
+            </div>
+
+            <div class="sysinfo-card">
+              <h4>Lõi Runtime &amp; Dịch Vụ Nền</h4>
+              <ul class="sysinfo-kv">
+                <li><span>Python Runtime</span><strong>Python 3.9.2 (armhf)</strong></li>
+                <li><span>Biên dịch lõi</span><strong>Cython ARM (.so)</strong></li>
+                <li><span>Quản lý dịch vụ</span><strong>Systemd Auto-Restart 24/7</strong></li>
+                <li><span>Kiến trúc âm thanh</span><strong>ALSA Loopback + WebRTC AEC3</strong></li>
+                <li><span>Khám phá mạng LAN</span><strong>Avahi mDNS (.local) + MQTT</strong></li>
+              </ul>
+            </div>
+
+            <div class="sysinfo-card">
+              <h4>WebUI, CSDL &amp; Dịch vụ âm thanh</h4>
+              <ul class="sysinfo-kv">
+                <li><span>Máy chủ Web</span><strong>Apache 2.4.56 + PHP 7.4.33</strong></li>
+                <li><span>API &amp; CSDL RAG</span><strong>Flask • SQLite 3.34.1 (FTS5)</strong></li>
+                <li><span>Âm thanh / Media</span><strong>ALSA 1.2.4 • VLC 3.0.18 • FFmpeg 4.3</strong></li>
+                <li><span>AirPlay / Spotify / DLNA</span><strong>Shairport Sync AP2 • go-librespot • DLNA</strong></li>
+                <li><span>Bluetooth &amp; Từ xa</span><strong>BlueZ 5.86 + BlueALSA • Cloudflare Tunnel</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Voice Commands Showcase (Rich SEO + User Value) -->
+    <section id="commands">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Trải nghiệm thực tế</span>
+          <h2>Ví dụ câu lệnh tiếng Việt hàng ngày với VBot</h2>
+          <p>Nói tự nhiên như giao tiếp thường ngày — VBot hiểu ngữ cảnh, thực thi đa lệnh và phản hồi tức thì bằng giọng tiếng Việt rõ ràng.</p>
+        </div>
+        <div class="cmd-grid">
+          <div class="cmd-card">
+            <h4>🏠 Điều khiển Nhà Thông Minh</h4>
+            <ul>
+              <li>“Bật đèn phòng khách và tắt quạt phòng ngủ”</li>
+              <li>“Đặt điều hòa phòng ngủ 26 độ, chế độ làm mát”</li>
+              <li>“Tắt hết đèn tầng một sau 15 phút nữa”</li>
+              <li>“Nhiệt độ phòng khách hiện tại bao nhiêu?”</li>
+            </ul>
+          </div>
+          <div class="cmd-card">
+            <h4>🎵 Giải trí &amp; Âm thanh Đa Phòng</h4>
+            <ul>
+              <li>“Mở nhạc Lofi chill trên YouTube”</li>
+              <li>“Phát bài hát Nơi này có anh trên ZingMP3”</li>
+              <li>“Mở đài VOV Giao thông” / “Tăng âm lượng lên 70%”</li>
+              <li>“Phát nhạc trên nhóm loa phòng khách và bếp”</li>
+            </ul>
+          </div>
+          <div class="cmd-card">
+            <h4>🌙 Tiện ích Gia Đình &amp; AI</h4>
+            <ul>
+              <li>“Hôm nay âm lịch ngày mấy, có giờ hoàng đạo nào?”</li>
+              <li>“Còn bao nhiêu ngày nữa tới Tết Nguyên Đán?”</li>
+              <li>“Đọc bản tin buổi sáng” / “Thời tiết Hà Nội hôm nay”</li>
+              <li>“Nhắc tôi uống thuốc lúc 8 giờ tối mỗi ngày”</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Developer Customization: 14 Open Dev_*.py Modules -->
+    <section id="dev-customize" style="scroll-margin-top: 84px;">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Mở rộng &amp; Lập trình tự do</span>
+          <h2>Tự Lập Trình Tính Năng Riêng Với 14 File <code>Dev_*.py</code></h2>
+          <p>Dù lõi VBot được biên dịch Cython <code>.so</code> để đạt hiệu năng tối đa trên Raspberry Pi, hệ thống vẫn mở sẵn <strong>14 tệp Python thuần (<code>Dev_*.py</code>)</strong> để lập trình viên và người yêu thích DIY tự do viết thêm kỹ năng, kết nối AI/STT/TTS hay sáng tạo hiệu ứng LED theo ý muốn.</p>
+        </div>
+
+        <div class="dev-grid">
+          <article class="dev-card reveal">
+            <h3>🧠 Kỹ Năng Giọng Nói, Xử Lý Lệnh &amp; AI</h3>
+            <ul class="dev-file-list">
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Customization.py" target="_blank" rel="noopener noreferrer">Dev_Customization.py ↗</a><span class="dev-fn-tag">dev_skill()</span></div>
+                Tự viết Custom Skill, bắt từ khóa giọng nói riêng, gọi API nội bộ, điều khiển LED/Volume/Media Player mà không ảnh hưởng luồng chuẩn.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Processing.py" target="_blank" rel="noopener noreferrer">Dev_Processing.py ↗</a><span class="dev-fn-tag">processing</span></div>
+                Can thiệp tùy biến luồng xử lý văn bản, cache TTS và điều phối hành động kết thúc phiên hội thoại.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_AI_Engine.py" target="_blank" rel="noopener noreferrer">Dev_AI_Engine.py ↗</a><span class="dev-fn-tag">dev_ai_engine()</span></div>
+                Đấu nối mô hình AI Engine / Function Calling tùy chọn (LLM nội bộ, server riêng hoặc hệ thống Agent cá nhân).
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Assistant.py" target="_blank" rel="noopener noreferrer">Dev_Assistant.py ↗</a><span class="dev-fn-tag">dev_assistant()</span></div>
+                Tích hợp trợ lý ảo hoặc dịch vụ chatbot riêng ngoài các bộ trợ lý có sẵn của VBot.
+              </li>
+            </ul>
+          </article>
+
+          <article class="dev-card reveal">
+            <h3>🎙️ Giọng Nói: Wakeword, STT &amp; TTS</h3>
+            <ul class="dev-file-list">
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Picovoice.py" target="_blank" rel="noopener noreferrer">Dev_Picovoice.py ↗</a><span class="dev-fn-tag">wakeword</span></div>
+                Tùy chỉnh cơ chế nhận diện từ khóa đánh thức Wakeword / Picovoice (hỗ trợ dùng Picovoice không cần Key).
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_STT.py" target="_blank" rel="noopener noreferrer">Dev_STT.py ↗</a><span class="dev-fn-tag">dev_stt()</span></div>
+                Tự tích hợp máy chủ chuyển giọng nói thành văn bản (Whisper LAN, Sherpa-ONNX, API STT riêng) dạng batch hoặc streaming.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_TTS.py" target="_blank" rel="noopener noreferrer">Dev_TTS.py ↗</a><span class="dev-fn-tag">dev_tts()</span></div>
+                Kết nối nguồn đọc văn bản tiếng Việt tùy ý (Piper Offline, Viettel AI, FPT.AI, VieNeu-TTS hoặc máy chủ giọng nói nội bộ).
+              </li>
+            </ul>
+          </article>
+
+          <article class="dev-card reveal">
+            <h3>🎵 Media, YouTube, Thời Tiết &amp; Lịch</h3>
+            <ul class="dev-file-list">
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Music.py" target="_blank" rel="noopener noreferrer">Dev_Music.py ↗</a><span class="dev-fn-tag">custom_music_async()</span></div>
+                Mở rộng nguồn phát nhạc trực tuyến hoặc kho nhạc NAS / Plex / Navidrome cá nhân theo câu lệnh giọng nói.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Youtube_GetLink.py" target="_blank" rel="noopener noreferrer">Dev_Youtube_GetLink.py ↗</a><span class="dev-fn-tag">get_link_youtube()</span></div>
+                Tùy biến trình trích xuất liên kết âm thanh YouTube dự phòng hoặc qua proxy nội bộ.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Weather.py" target="_blank" rel="noopener noreferrer">Dev_Weather.py ↗</a><span class="dev-fn-tag">custom_weather()</span></div>
+                Lấy dữ liệu thời tiết từ API riêng hoặc đọc trực tiếp từ trạm cảm biến nhiệt độ / độ ẩm tại nhà.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Calendar.py" target="_blank" rel="noopener noreferrer">Dev_Calendar.py ↗</a><span class="dev-fn-tag">custom_calendar()</span></div>
+                Tùy chỉnh cách định dạng, tra cứu và đọc thông tin Lịch Dương / Lịch Âm theo phong cách riêng.
+              </li>
+            </ul>
+          </article>
+
+          <article class="dev-card reveal">
+            <h3>💡 Phần Cứng LED &amp; Định Tuyến Logs</h3>
+            <ul class="dev-file-list">
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Led.py" target="_blank" rel="noopener noreferrer">Dev_Led.py ↗</a><span class="dev-fn-tag">LED_THINK / OFF...</span></div>
+                Tự lập trình driver điều khiển mạch LED tùy chế (<code>dev_custom_led</code>) theo mọi trạng thái nghe, nghĩ, nói, lỗi, cập nhật.
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Led_Effects.py" target="_blank" rel="noopener noreferrer">Dev_Led_Effects.py ↗</a><span class="dev-fn-tag">RGB / Effects</span></div>
+                Tệp Python thuần cho phép sáng tạo thêm hiệu ứng ánh sáng thủ công cho WS2812B, APA102, ReSpeaker...
+              </li>
+              <li>
+                <div><a class="dev-file-link" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Logs.py" target="_blank" rel="noopener noreferrer">Dev_Logs.py ↗</a><span class="dev-fn-tag">logs_dev()</span></div>
+                Định tuyến toàn bộ log hoạt động ra Telegram, Webhook, Home Assistant hoặc máy chủ giám sát riêng.
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Quick Custom Skill Example -->
+        <div class="dev-code-card reveal">
+          <div>
+            <span class="ver-pill" style="display: inline-block; margin-bottom: 10px;">Không cần biên dịch lại .so</span>
+            <h3 style="font-size: 1.2rem; font-weight: 800; margin-bottom: 8px;">Viết nhanh 1 kỹ năng riêng trong <code>Dev_Customization.py</code></h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px;">Chỉ cần bật <strong>Custom Skill</strong> trong Cấu hình WebUI, chỉnh sửa trực tiếp file Python thuần và lưu lại — nếu hàm <code>dev_skill()</code> trả về <code>True</code>, VBot hoàn tất lệnh; trả <code>False</code>, hệ thống tự động chuyển tiếp cho bộ xử lý mặc định.</p>
+            <div class="hero-cta" style="margin-bottom: 0;">
+              <a class="btn btn-primary" href="https://github.com/marion001/VBot_Offline#phát-triển-và-mở-rộng" target="_blank" rel="noopener noreferrer">Xem tài liệu Developer</a>
+              <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/blob/main/Dev_Customization.py" target="_blank" rel="noopener noreferrer">Mở Dev_Customization.py</a>
+            </div>
+          </div>
+          <pre class="dev-pre"><code><span class="cm"># Dev_Customization.py — Ví dụ tạo lệnh giọng nói riêng</span>
+<span class="kw">import</span> Lib, Led, TTS_Processing
+<span class="kw">from</span> Media_Player <span class="kw">import</span> media_player
+
+<span class="kw">async def</span> <span class="fn">dev_skill</span>(input_text):
+    <span class="kw">if</span> <span class="str">"chào buổi sáng"</span> <span class="kw">in</span> input_text.lower():
+        Led.LED(<span class="str">"SPEAK"</span>)
+        Lib.VOLUME(65)
+        audio = <span class="kw">await</span> TTS_Processing.Select_TTS_async(<span class="str">"Chào buổi sáng!"</span>)
+        <span class="kw">if</span> audio:
+            media_player.Play_Answer(audio)
+        <span class="kw">return True</span>   <span class="cm"># Đã xử lý xong, quay về chờ đánh thức</span>
+    <span class="kw">return False</span>      <span class="cm"># Chuyển tiếp cho lõi VBot xử lý</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Latest Release Notes -->
+    <section id="changelog">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Nhật ký phát hành</span>
+          <h2>Cập nhật mới nhất</h2>
+          <p>Theo dõi những cải tiến tốc độ, tính năng mới và bản vá mới nhất cho Chương trình lõi và WebUI VBot Offline.</p>
+        </div>
+
+        <div class="changelog-card">
+          <div class="changelog-top">
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="program" role="tab" aria-selected="true">Program VBot</button>
+              <button type="button" class="tab-btn" data-tab="webui" role="tab" aria-selected="false">WebUI VBot</button>
+              <button type="button" class="tab-btn" data-tab="phicomm_r1" role="tab" aria-selected="false">Phicomm R1 Client</button>
+            </div>
+            <div class="ver-meta">
+              <span class="ver-pill" id="clVersion">v1.4.9</span>
+              <span id="clDate">Ngày phát hành: 05/12/2026</span>
+            </div>
+          </div>
+
+          <p class="changelog-summary" id="clSummary">Tối ưu toàn diện tốc độ xử lý trên Raspberry Pi (Wakeup, Mic WebRTC DSP, Hotword event-driven, Fast ALSA ding/dong mọi mức âm lượng, phát TTS nối tiếp không khựng, STT pre-buffer, cache regex/routing, AI Knowledge Base RAM vector + xoay vòng key khi gặp 429/401, giảm ghi thẻ nhớ SD ở Scheduler, cắt IPC Multiroom thừa ở API/MQTT, tra cứu Lịch Âm O(1)) và sửa lỗi HTTP 400 công tắc HASS.</p>
+          <div class="change-items" id="clItems">
+            <div class="change-item"><span class="change-tag tag-improvement">Tối ưu</span><p>Tối ưu độ trễ luồng giọng nói (P0): bỏ chạy WebRTC NS/AGC trên frame discard, chuyển hotword sang event-driven, bật Fast ALSA ding/dong cho mọi mức Volume 1..100, hạ --file-caching TTS xuống 150ms, giữ chung Audio Focus giữa các câu TTS, đệm trước PCM song song bắt tay WSS ở stt_default và phát trực tiếp URL cho TTS Zalo.</p></div>
+            <div class="change-item"><span class="change-tag tag-improvement">Tối ưu</span><p>Tối ưu Routing, AI &amp; dịch vụ nền (P1–P2): sửa 100% cache miss của action_signature(), cache regex Thời tiết/HASS/IR/Broadlink/Voice Routines, thêm circuit-breaker 60s + RAM vector matrix cache ở AI Knowledge Base, xoay vòng key 429/401 trong AI Engine, giảm bão fsync thẻ nhớ ở Scheduler và lập chỉ mục Lịch Âm O(1).</p></div>
+            <div class="change-item"><span class="change-tag tag-fix">Sửa lỗi</span><p>Sửa lỗi điều khiển công tắc Home Assistant (switch./input_boolean.) trả HTTP 400, thu gọn cảnh báo Youtube Warmup khi YouTube thay đổi base.js và khắc phục BufferError ở WebRTC MIC trên Python 3.9.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Câu hỏi thường gặp</span>
+          <h2>Giải đáp nhanh về VBot Assistant</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>VBot Assistant có miễn phí không?</summary>
+            <p>VBot Assistant là dự án cộng đồng do Vũ Tuyển phát triển, bạn có thể tải mã nguồn trên GitHub và ảnh hệ điều hành VBot OS IMG hoàn toàn miễn phí. Bạn chỉ cần tự tạo các API Key miễn phí hoặc trả phí tùy nhu cầu (như Groq, Google Gemini, Google Cloud TTS/STT hoặc dùng các công cụ miễn phí tích hợp sẵn như Edge TTS, Google Translate gTTS).</p>
+          </details>
+          <details class="faq-item">
+            <summary>VBot có điều khiển được nhà thông minh khi mất mạng Internet không?</summary>
+            <p>Các thành phần nội bộ như Home Assistant WebSocket, Tuya Local, Broadlink/IR nội bộ, MQTT, Lịch Âm - Dương, Điểm Giờ, Báo thức và Kho Tri Thức RAG cục bộ đều vận hành trực tiếp trong mạng LAN. Tuy nhiên, nhận diện giọng nói đám mây (STT) và gọi mô hình AI đám mây cần kết nối Internet (hoặc bạn có thể cấu hình OpenAI-Compat tới máy chủ AI nội bộ như Ollama).</p>
+          </details>
+          <details class="faq-item">
+            <summary>VBot Client hỗ trợ ESP32-S3 và loa Phicomm R1 như thế nào?</summary>
+            <p><strong>VBot Client</strong> (<code>VBot_Client_Offline</code>) hỗ trợ song song hai dòng thiết bị: (1) <strong>ESP32 / ESP32-S3</strong> chạy firmware gọn nhẹ tích hợp WakeNet9 On-Device (~0ms), AirPlay 1, DLNA, module thu Bluetooth A2DP và cấu hình GPIO động trên WebUI; (2) <strong>Loa Phicomm R1</strong> cài ứng dụng <code>PhicommR1_VBotClient.apk</code> hỗ trợ cả VBot WebSocket và Xiaozhi AI, Multiroom Audio 2 chiều, AirPlay 1/2, Spotify Connect, EQ 6 dải tần và WebUI tiếng Việt tại cổng <code>:8081</code>.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Cần chuẩn bị phần cứng gì để tự làm loa thông minh VBot?</summary>
+            <p>Bạn chỉ cần một bo mạch Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh I2S (WM8960, ReSpeaker, INMP441 + MAX98357A) hoặc USB Soundcard. Sau đó ghi ảnh VBot OS IMG vào thẻ nhớ là sử dụng được ngay.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Tôi có cần biết lập trình để dùng VBot không? Có thể tự viết thêm tính năng không?</summary>
+            <p>Người dùng phổ thông <strong>không cần biết lập trình</strong> — toàn bộ cấu hình Wi-Fi, âm thanh, giọng nói, LED, Home Assistant, Lịch Âm và cập nhật đều có nút bấm trực quan trên WebUI. Riêng lập trình viên và người thích vọc vạch có sẵn <a href="#dev-customize" style="color: var(--accent); font-weight: 600;"><strong>14 file Python mở (<code>Dev_*.py</code>)</strong></a> để tự do viết kỹ năng giọng nói, tích hợp AI/STT/TTS riêng hay tạo hiệu ứng LED mới mà không cần biên dịch lại lõi.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Làm sao tìm địa chỉ IP của loa VBot, ESP32-S3 hay Phicomm R1 trong mạng LAN?</summary>
+            <p>Bạn chỉ cần tải và chạy phần mềm Windows portable miễn phí <a href="#vbot-scan-tool" style="color: var(--accent); font-weight: 600;"><code>VBotScanDevice.exe</code> (VBot Device Manager)</a>. Công cụ tự động quét LAN/mDNS để tìm toàn bộ VBot Server (cổng <code>5002</code>), VBot Client ESP32/ESP32-S3 (cổng <code>80</code>) và Phicomm R1 (cổng <code>8081</code>), đồng thời hỗ trợ cài Wi-Fi qua Bluetooth và đọc Logs Serial.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Làm thế nào để cập nhật lên phiên bản VBot mới nhất?</summary>
+            <p>Bạn chỉ cần mở giao diện WebUI của loa VBot, vào mục <strong>Cập nhật Chương trình / Giao diện</strong> và nhấn kiểm tra — hệ thống sẽ tự động tải bản mới, sao lưu cấu hình hiện tại và áp dụng an toàn.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Community CTA -->
+    <section id="community">
+      <div class="container">
+        <div class="cta-banner">
+          <h2>Tham gia cộng đồng VBot Assistant Việt Nam</h2>
+          <p>Cùng trao đổi lắp ráp phần cứng, chia sẻ kịch bản Home Assistant, góp ý tính năng và nhận hỗ trợ trực tiếp từ cộng đồng người dùng VBot.</p>
+          <div class="cta-links">
+            <a class="btn btn-primary" href="https://www.facebook.com/groups/1148385343358824" target="_blank" rel="noopener noreferrer">Group Facebook VBot</a>
+            <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">GitHub VBot_Offline</a>
+            <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">GitHub ESP32 Client</a>
+            <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">GitHub HASS Component</a>
+            <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">Kho VBot OS IMG</a>
+            <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/blob/main/resource/vbot_device_search_software/VBotScanDevice.exe" target="_blank" rel="noopener noreferrer">Tải VBotScanDevice.exe</a>
+            <a class="btn btn-secondary" href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Facebook Vũ Tuyển</a>
+            <a class="btn btn-secondary" href="mailto:VBot.Assistant@gmail.com">Email hỗ trợ</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-grid">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <span class="brand-icon" style="width: 40px; height: 40px;">
+          <img src="img/logo.png" alt="Logo VBot Assistant" width="36" height="36">
+        </span>
+        <div>
+          <strong>VBot Assistant</strong> (<a href="./" id="footerSiteLink">VBot Offline</a>) — Phát triển bởi <strong>Vũ Tuyển</strong>.<br>
+          <span>Email: <a href="mailto:VBot.Assistant@gmail.com">VBot.Assistant@gmail.com</a></span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">VBot_Offline</a>
+        <a href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">VBot_Client_Offline</a>
+        <a href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">HASS Component</a>
+        <a href="https://www.youtube.com/@00Vutuyen" target="_blank" rel="noopener noreferrer">YouTube Demo</a>
+        <a href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">VBot IMG</a>
+        <a href="https://www.facebook.com/groups/1148385343358824" target="_blank" rel="noopener noreferrer">Group Facebook</a>
+        <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Tác giả</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <div class="lightbox-inner">
+      <img id="lbImg" src="" alt="">
+      <div class="lightbox-bar">
+        <span id="lbCaption"></span>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lbPrev" aria-label="Ảnh trước">← Trước</button>
+          <span id="lbCounter" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">1 / 4</span>
+          <button type="button" class="lb-btn" id="lbNext" aria-label="Ảnh sau">Sau →</button>
+          <a class="lb-btn" id="lbFullLink" href="#" target="_blank" rel="noopener noreferrer">Mở gốc ↗</a>
+          <button type="button" class="lb-btn" id="lbClose" aria-label="Đóng">✕ Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Back to Top Button -->
+  <button type="button" class="back-to-top" id="backToTop" title="Lên đầu trang" aria-label="Lên đầu trang">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. Theme toggle
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+
+      function updateThemeIcon() {
+        const isDark = htmlEl.getAttribute('data-theme') !== 'light';
+        themeIcon.innerHTML = isDark
+          ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      }
+      updateThemeIcon();
+
+      themeToggle.addEventListener('click', function () {
+        const next = htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        htmlEl.setAttribute('data-theme', next);
+        try { localStorage.setItem('vbot_site_theme', next); } catch (e) {}
+        updateThemeIcon();
+      });
+
+      // 2. Mobile menu
+      const menuToggle = document.getElementById('menuToggle');
+      const navLinks = document.getElementById('navLinks');
+      menuToggle.addEventListener('click', function () {
+        navLinks.classList.toggle('open');
+      });
+      navLinks.querySelectorAll('a').forEach(function (link) {
+        link.addEventListener('click', function () {
+          navLinks.classList.remove('open');
+        });
+      });
+
+      // 3. Interactive Hero Speaker Demo
+      const demos = {
+        hass: {
+          mode: 'Home Assistant Realtime',
+          state: 'HASS WS',
+          color: 'rgba(16, 185, 129, 0.58)',
+          solid: '#10b981',
+          prompt: '“Bật đèn phòng khách và đặt điều hòa 26 độ”',
+          reply: 'VBot: Đã bật Đèn phòng khách và đặt Điều hòa phòng khách sang 26°C qua Home Assistant Realtime.',
+          chips: ['HASS WebSocket', 'Đa lệnh song song', '< 120ms']
+        },
+        lunar: {
+          mode: 'Lịch Âm - Dương & Hoàng Đạo',
+          state: 'LUNAR',
+          color: 'rgba(245, 158, 11, 0.52)',
+          solid: '#f59e0b',
+          prompt: '“Hôm nay âm lịch là ngày mấy, có giờ hoàng đạo nào?”',
+          reply: 'VBot: Hôm nay là ngày 27 tháng 10 năm Bính Ngọ âm lịch. Các khung giờ Hoàng Đạo gồm: Dần, Thìn, Tỵ, Thân, Dậu và Hợi.',
+          chips: ['Lịch Âm O(1)', '24 Tiết khí', 'Nhắc Mùng 1 / Rằm']
+        },
+        music: {
+          mode: 'Multiroom Audio & Media',
+          state: 'PLAYING',
+          color: 'rgba(6, 182, 212, 0.58)',
+          solid: '#06b6d4',
+          prompt: '“Mở nhạc Lofi chill trên nhóm loa phòng khách và bếp”',
+          reply: 'VBot: Đang phát tuyển tập Lofi Chill trên nhóm Multiroom Phòng khách + Bếp, đồng bộ âm lượng và kích hoạt WebRTC AEC3.',
+          chips: ['YouTube / ZingMP3', 'Multiroom đồng bộ', 'WebRTC AEC3']
+        },
+        ai: {
+          mode: 'AI Engine + Kho Tri Thức RAG',
+          state: 'AI THINK',
+          color: 'rgba(99, 102, 241, 0.6)',
+          solid: '#6366f1',
+          prompt: '“Tra cứu giúp tôi mật khẩu Wi-Fi khách trong tài liệu gia đình”',
+          reply: 'VBot: Theo tài liệu Nội quy gia đình trong Kho Tri Thức, mạng Wi-Fi khách là Home_Guest và mật khẩu là 88886666.',
+          chips: ['Gemini / Groq', 'Hybrid FTS5 + Vector', 'Bảo mật cục bộ']
+        }
+      };
+
+      const ledRing = document.getElementById('ledRing');
+      const demoModeLabel = document.getElementById('demoModeLabel');
+      const demoLedState = document.getElementById('demoLedState');
+      const demoPrompt = document.getElementById('demoPrompt');
+      const demoReply = document.getElementById('demoReply');
+      const demoChips = document.getElementById('demoChips');
+
+      function applyDemo(key) {
+        const d = demos[key] || demos.hass;
+        ledRing.style.setProperty('--ring-color', d.color);
+        ledRing.style.setProperty('--ring-solid', d.solid);
+        demoModeLabel.textContent = d.mode;
+        demoLedState.textContent = d.state;
+        demoPrompt.textContent = d.prompt;
+        demoReply.textContent = d.reply;
+        demoChips.innerHTML = d.chips.map(function (c) {
+          return '<span class="chip">' + c + '</span>';
+        }).join('');
+        document.querySelectorAll('.demo-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.demo === key);
+        });
+      }
+
+      document.querySelectorAll('.demo-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyDemo(btn.dataset.demo);
+        });
+      });
+
+      // 4. Product showcase tabs (VBot Server / ESP32-S3 / Phicomm R1 / HASS Component) + Share Link
+      const tabHashMap = { server: '#server', client: '#esp32-s3', 'phicomm-r1': '#phicomm-r1', hass: '#hass' };
+      let currentProductTab = 'server';
+
+      function selectProductTab(key, updateHash) {
+        const target = key || 'server';
+        currentProductTab = target;
+        document.querySelectorAll('.product-tab-btn').forEach(function (btn) {
+          const isCur = btn.dataset.productTab === target;
+          btn.classList.toggle('active', isCur);
+          btn.setAttribute('aria-selected', isCur ? 'true' : 'false');
+        });
+        document.querySelectorAll('.product-panel').forEach(function (panel) {
+          panel.classList.toggle('active', panel.id === 'panel-' + target);
+        });
+        if (updateHash && window.history && window.history.replaceState && tabHashMap[target]) {
+          try { window.history.replaceState(null, '', tabHashMap[target]); } catch (e) {}
+        }
+      }
+
+      document.querySelectorAll('.product-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectProductTab(btn.dataset.productTab, true);
+        });
+      });
+
+      document.querySelectorAll('[data-open-product]').forEach(function (link) {
+        link.addEventListener('click', function () {
+          selectProductTab(link.dataset.openProduct, true);
+        });
+      });
+
+      const shareTabBtn = document.getElementById('shareTabBtn');
+      if (shareTabBtn) {
+        shareTabBtn.addEventListener('click', function () {
+          const shareUrl = window.location.origin + window.location.pathname + (tabHashMap[currentProductTab] || '#product-tabs');
+          const labelEl = shareTabBtn.querySelector('span');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrl).then(function () {
+              if (labelEl) labelEl.textContent = 'Đã sao chép link ✓';
+              setTimeout(function () { if (labelEl) labelEl.textContent = 'Sao chép link tab'; }, 1900);
+            }).catch(function () {});
+          }
+        });
+      }
+
+      if (window.location.hash === '#vbot-client' || window.location.hash === '#client' || window.location.hash === '#esp32-s3') {
+        selectProductTab('client', false);
+      } else if (window.location.hash === '#phicomm-r1' || window.location.hash === '#r1') {
+        selectProductTab('phicomm-r1', false);
+      } else if (window.location.hash === '#hass') {
+        selectProductTab('hass', false);
+      } else if (window.location.hash === '#server') {
+        selectProductTab('server', false);
+      }
+
+      // 4b. Lazy-load YouTube Demo Facade
+      const ytFacade = document.getElementById('ytFacade');
+      if (ytFacade) {
+        function activateYoutube() {
+          if (ytFacade.dataset.loaded === '1') return;
+          ytFacade.dataset.loaded = '1';
+          const vid = ytFacade.dataset.videoId || 'D84jqz-Trss';
+          ytFacade.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&rel=0" title="VBot Assistant Demo YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+        }
+        ytFacade.addEventListener('click', activateYoutube);
+        ytFacade.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activateYoutube();
+          }
+        });
+      }
+
+      // 4c. Screenshot Gallery Lightbox
+      const galleryItems = [
+        { src: 'img/webui-vbot.webp', title: 'Giao diện quản trị WebUI VBot Assistant' },
+        { src: 'img/hass-component.webp', title: 'Tích hợp VBot Custom Component vào Home Assistant' },
+        { src: 'img/wiring-rpi.webp', title: 'Sơ đồ đấu nối phần cứng loa thông minh VBot trên Raspberry Pi' },
+        { src: 'img/wiring-esp32s3.webp', title: 'Sơ đồ đấu nối VBot Client ESP32-S3 N16R8 + Module Bluetooth' },
+        { src: 'img/vbot-device-manager.webp', title: 'Phần mềm VBot Device Manager (VBotScanDevice.exe) quét thiết bị VBot trong mạng LAN & Bluetooth' }
+      ];
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lbImg');
+      const lbCaption = document.getElementById('lbCaption');
+      const lbCounter = document.getElementById('lbCounter');
+      const lbFullLink = document.getElementById('lbFullLink');
+      let lbIdx = 0;
+
+      function openLightbox(idx) {
+        lbIdx = (idx + galleryItems.length) % galleryItems.length;
+        const item = galleryItems[lbIdx];
+        lbImg.src = item.src;
+        lbImg.alt = item.title;
+        lbCaption.textContent = item.title;
+        lbCounter.textContent = (lbIdx + 1) + ' / ' + galleryItems.length;
+        lbFullLink.href = item.src;
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.querySelectorAll('[data-gallery-idx]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          openLightbox(parseInt(card.dataset.galleryIdx, 10) || 0);
+        });
+      });
+      document.getElementById('lbPrev').addEventListener('click', function () { openLightbox(lbIdx - 1); });
+      document.getElementById('lbNext').addEventListener('click', function () { openLightbox(lbIdx + 1); });
+      document.getElementById('lbClose').addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (!lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') openLightbox(lbIdx - 1);
+        else if (e.key === 'ArrowRight') openLightbox(lbIdx + 1);
+      });
+
+      // 4d. Scroll Progress Bar + Back-to-Top + Scroll Reveal
+      const scrollProgress = document.getElementById('scrollProgress');
+      const backToTop = document.getElementById('backToTop');
+      function onScrollUpdate() {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+        if (scrollProgress) scrollProgress.style.width = pct.toFixed(1) + '%';
+        if (backToTop) backToTop.classList.toggle('show', window.scrollY > 420);
+      }
+      window.addEventListener('scroll', onScrollUpdate, { passive: true });
+      onScrollUpdate();
+      if (backToTop) {
+        backToTop.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window && revealEls.length) {
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) {
+              en.target.classList.add('in-view');
+              io.unobserve(en.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        revealEls.forEach(function (el) { io.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add('in-view'); });
+      }
+
+      // 4e. Live GitHub Repo Stars & Last Updated (1h localStorage cache)
+      function formatDateVi(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+      }
+      function renderRepoStats(el, info) {
+        if (!el || !info) return;
+        const parts = [];
+        if (typeof info.stars === 'number') parts.push('<span>★ <span class="star-val">' + info.stars + '</span> stars</span>');
+        if (typeof info.forks === 'number') parts.push('<span>⑂ ' + info.forks + ' forks</span>');
+        if (info.pushed) parts.push('<span>Cập nhật ' + escapeHtml(info.pushed) + '</span>');
+        el.innerHTML = parts.join('');
+      }
+      document.querySelectorAll('[data-gh-repo]').forEach(function (card) {
+        const repo = card.dataset.ghRepo;
+        const box = card.querySelector('.repo-stats');
+        if (!repo || !box || typeof fetch !== 'function') return;
+        const cacheKey = 'vbot_gh_' + repo;
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached && (Date.now() - cached.ts) < 3600000) {
+            renderRepoStats(box, cached);
+            return;
+          }
+        } catch (e) {}
+        fetch('https://api.github.com/repos/' + repo, { headers: { Accept: 'application/vnd.github+json' } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) {
+            if (!j || typeof j.stargazers_count !== 'number') return;
+            const info = { stars: j.stargazers_count, forks: j.forks_count || 0, pushed: formatDateVi(j.pushed_at), ts: Date.now() };
+            renderRepoStats(box, info);
+            try { localStorage.setItem(cacheKey, JSON.stringify(info)); } catch (e) {}
+          })
+          .catch(function () {});
+      });
+
+      // 5. Copy buttons for all git clone commands
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const text = btn.dataset.copy || (btn.previousElementSibling ? btn.previousElementSibling.textContent.trim() : '');
+          if (text && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              btn.textContent = 'Đã sao chép ✓';
+              setTimeout(function () { btn.textContent = 'Sao chép'; }, 1800);
+            }).catch(function () {});
+          }
+        });
+      });
+
+      // 5. Changelog data (baked-in fallback + live sync from GitHub Version.json)
+      const releaseData = {
+        program: {
+          version: '1.4.9',
+          releaseDate: '05/12/2026',
+          description: 'Tối ưu toàn diện tốc độ xử lý trên Raspberry Pi (Wakeup, Mic WebRTC DSP, Hotword event-driven, Fast ALSA ding/dong mọi mức âm lượng, phát TTS nối tiếp không khựng, STT pre-buffer, cache regex/routing, AI Knowledge Base RAM vector + xoay vòng key khi gặp 429/401, giảm ghi thẻ nhớ SD ở Scheduler, cắt IPC Multiroom thừa ở API/MQTT, tra cứu Lịch Âm O(1)) và sửa lỗi HTTP 400 công tắc HASS.',
+          changes: [
+            { type: 'improvement', description: 'Tối ưu độ trễ luồng giọng nói (P0): bỏ chạy WebRTC NS/AGC trên frame discard, chuyển hotword sang event-driven, bật Fast ALSA ding/dong cho mọi mức Volume 1..100, hạ --file-caching TTS xuống 150ms, giữ chung Audio Focus giữa các câu TTS, đệm trước PCM song song bắt tay WSS ở stt_default và phát trực tiếp URL cho TTS Zalo.' },
+            { type: 'improvement', description: 'Tối ưu Routing, AI & dịch vụ nền (P1–P2): sửa 100% cache miss của action_signature(), cache regex Thời tiết/HASS/IR/Broadlink/Voice Routines, thêm circuit-breaker 60s + RAM vector matrix cache ở AI Knowledge Base, xoay vòng key 429/401 trong AI Engine, giảm bão fsync thẻ nhớ ở Scheduler và lập chỉ mục Lịch Âm O(1).' },
+            { type: 'fix', description: 'Sửa lỗi điều khiển công tắc Home Assistant (switch./input_boolean.) trả HTTP 400, thu gọn cảnh báo Youtube Warmup khi YouTube thay đổi base.js và khắc phục BufferError ở WebRTC MIC trên Python 3.9.' }
+          ]
+        },
+        webui: {
+          version: '1.4.9',
+          releaseDate: '05/12/2026',
+          description: 'Tối ưu toàn diện tốc độ tải và phản hồi WebUI trên Raspberry Pi: cache 2 tầng kiểm tra quyền chmod, gộp truy vấn WiFi nmcli còn 1 lệnh duy nhất, đọc trực tiếp /proc và /sys tại Thông tin hệ thống kèm cache dữ liệu tĩnh, mở khóa session PHP khi tải tệp/chạy Python và tự tạm dừng SSE/timer khi ẩn tab trình duyệt.',
+          changes: [
+            { type: 'improvement', description: 'Thêm cache 2 tầng (sessionStorage 5 phút ở Notify.php + /tmp/ 3 phút ở Check_Connection.php), gộp WiFi nmcli từ 2N+1 lệnh xuống 1 lệnh, đọc trực tiếp /proc và /sys tại System_Information.php và cache scandir() thư mục nhạc ở Scheduler.php.' },
+            { type: 'fix', description: 'Bổ sung session_write_close() sau kiểm tra CSRF tại Calendar_Events.php, Upload_file_path.php và LAN_Ringtone_Upload.php; thay usleep() bằng stream_select() và sửa lỗi lặp 4 lần trong AI_Knowledge.php.' },
+            { type: 'improvement', description: 'Tự tạm ngắt SSE all_info sau 8 giây khi ẩn tab trình duyệt ở index.php (tự nối lại khi quay lại tab) và tạm dừng timer 1 giây khi ẩn tab ở Face.php.' }
+          ]
+        },
+        phicomm_r1: {
+          version: '05/12/2026-2',
+          releaseDate: '05/12/2026',
+          description: 'Phiên bản 05/12/2026-2 (versionCode 22) cho PhicommR1_VBotClient.apk: Tối ưu toàn diện độ ổn định 24/7 trên Android 5.1.1 (RK3229), hỗ trợ song song VBot WebSocket & Xiaozhi AI v2.2.6, Multiroom Coordinator/Receiver, AirPlay 1/2 (5.6.3) và Spotify Connect (go-librespot v0.10.7).',
+          changes: [
+            { type: 'improvement', description: 'Bổ sung Watchdog AlarmManager tự khởi chạy lại service mỗi 5 phút nếu bị hệ thống dừng/LMK, WebUI ServerSocket (:8081) tự phục hồi/re-bind khi gặp lỗi mạng tạm thời.' },
+            { type: 'improvement', description: 'Cache Config.load() trong RAM giúp giảm mạnh áp lực GC & đọc SharedPreferences, giữ R8 shrink an toàn (-dontobfuscate -dontoptimize).' },
+            { type: 'fix', description: 'Lọc trùng logcat cũ khi khởi động lại trong FileLogManager (/sdcard/VBotLogs) và bảo đảm lưu log ổn định sau khi mất nguồn đột ngột.' }
+          ]
+        }
+      };
+
+      let activeTab = 'program';
+      const clVersion = document.getElementById('clVersion');
+      const clDate = document.getElementById('clDate');
+      const clSummary = document.getElementById('clSummary');
+      const clItems = document.getElementById('clItems');
+      const heroVersionBadge = document.getElementById('heroVersionBadge');
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderChangelog(tab) {
+        activeTab = tab;
+        const data = releaseData[tab] || releaseData.program;
+        clVersion.textContent = tab === 'phicomm_r1' ? 'Build ' + data.version : 'v' + data.version;
+        clDate.textContent = 'Ngày phát hành: ' + data.releaseDate;
+        clSummary.textContent = data.description;
+        const labels = { feature: 'Tính năng', improvement: 'Tối ưu', fix: 'Sửa lỗi' };
+        clItems.innerHTML = (data.changes || []).map(function (item) {
+          const t = (item.type || 'improvement').toLowerCase();
+          const cls = t === 'fix' ? 'tag-fix' : (t === 'feature' ? 'tag-feature' : 'tag-improvement');
+          return '<div class="change-item"><span class="change-tag ' + cls + '">' + (labels[t] || t) + '</span><p>' + escapeHtml(item.description) + '</p></div>';
+        }).join('');
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          const isCur = b.dataset.tab === tab;
+          b.classList.toggle('active', isCur);
+          b.setAttribute('aria-selected', isCur ? 'true' : 'false');
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderChangelog(btn.dataset.tab);
+        });
+      });
+
+      renderChangelog('program');
+
+      // Tự động cập nhật URL/domain theo địa chỉ trang web đang lưu trữ
+      (function syncCurrentSiteUrl() {
+        try {
+          if (!window.location || !/^https?:$/i.test(window.location.protocol)) return;
+          var baseUrl = new URL('./', window.location.href).href;
+          var hostLabel = window.location.host;
+          var pathLabel = new URL('./', window.location.href).pathname.replace(/\/+$/, '');
+          var displayLabel = hostLabel + pathLabel;
+
+          var brandHost = document.getElementById('brandHost');
+          if (brandHost && hostLabel) brandHost.textContent = hostLabel;
+
+          var footerLink = document.getElementById('footerSiteLink');
+          if (footerLink) {
+            footerLink.href = baseUrl;
+            footerLink.textContent = displayLabel || hostLabel;
+          }
+
+          var canonical = document.getElementById('canonicalLink');
+          if (canonical) canonical.href = baseUrl;
+
+          var ogUrl = document.getElementById('ogUrlMeta');
+          if (ogUrl) ogUrl.content = baseUrl;
+
+          var ogImg = document.getElementById('ogImageMeta');
+          if (ogImg) ogImg.content = new URL('img/og-banner.png', baseUrl).href;
+
+          var twImg = document.getElementById('twitterImageMeta');
+          if (twImg) twImg.content = new URL('img/og-banner.png', baseUrl).href;
+        } catch (e) {}
+      })();
+
+      // Live fetch latest Version.json from GitHub (non-blocking, silent fallback)
+      function syncGitHubVersion(url, key) {
+        if (typeof fetch !== 'function') return;
+        fetch(url, { cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (json) {
+            if (!json || !json.version || !json.releaseDate) return;
+            releaseData[key] = {
+              version: json.version,
+              releaseDate: json.releaseDate,
+              description: json.description || releaseData[key].description,
+              changes: Array.isArray(json.changes) && json.changes.length ? json.changes : releaseData[key].changes
+            };
+            if (key === 'program') {
+              heroVersionBadge.textContent = 'Phiên bản v' + json.version + ' • Cập nhật ' + json.releaseDate;
+            }
+            if (activeTab === key) renderChangelog(activeTab);
+          })
+          .catch(function () {});
+      }
+      syncGitHubVersion('https://raw.githubusercontent.com/marion001/VBot_Offline/main/Version.json', 'program');
+      syncGitHubVersion('https://raw.githubusercontent.com/marion001/VBot_Offline/main/html/Version.json', 'webui');
+      if (typeof fetch === 'function') {
+        fetch('https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/Phicomm_R1/Version.json', { cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (json) {
+            if (!json || !json.build_date) return;
+            releaseData.phicomm_r1.version = json.build_date;
+            releaseData.phicomm_r1.releaseDate = String(json.build_date).split('-')[0];
+            if (json.description) releaseData.phicomm_r1.description = json.description;
+            const r1Inline = document.getElementById('r1VersionInline');
+            if (r1Inline) r1Inline.textContent = json.build_date;
+            if (activeTab === 'phicomm_r1') renderChangelog('phicomm_r1');
+          })
+          .catch(function () {});
+      }
+    })();
+  </script>
+</body>
+</html>

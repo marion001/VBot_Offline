@@ -1,0 +1,29 @@
+{
+  "name": "VBot Assistant — Loa Thông Minh & Trợ Lý Ảo Tiếng Việt",
+  "short_name": "VBot Assistant",
+  "description": "Nền tảng loa thông minh và trợ lý ảo tiếng Việt chạy trên Raspberry Pi & ESP32 tích hợp Home Assistant, Tuya Local, AI Engine và Multiroom Audio.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060d16",
+  "theme_color": "#10b981",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "img/logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "img/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
