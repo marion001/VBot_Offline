@@ -4,6 +4,38 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+---
+
+## Phiên bản 32-bit (`main`) & 64-bit (`main-arm64`) — Liên kết & Thông số OS hệ thống
+
+VBot Assistant duy trì **2 nhánh phát hành chính thức từ cùng một mã nguồn** trên GitHub để tương thích trọn vẹn từ Raspberry Pi Zero 2 W đến Raspberry Pi 5:
+
+- 🔵 **Nhánh 32-bit (ARMhf — Bullseye):** [https://github.com/marion001/VBot_Offline/tree/main](https://github.com/marion001/VBot_Offline/tree/main)
+- 🟢 **Nhánh 64-bit (ARM64 / aarch64 — Bookworm):** [https://github.com/marion001/VBot_Offline/tree/main-arm64](https://github.com/marion001/VBot_Offline/tree/main-arm64)
+
+> **Lưu ý chọn nhánh:** Khi cập nhật OTA qua WebUI hoặc CLI, hệ thống tự nhận diện kiến trúc (`uname -m`) để chọn đúng nhánh (`main` cho 32-bit, `main-arm64` cho 64-bit) và có lớp khóa bảo vệ ELF/SOABI chống cài nhầm bản khác kiến trúc. **Không trộn file `.so` giữa 2 nhánh.**
+
+### Bảng so sánh thông số OS hệ thống (cho người dùng tự cài thủ công)
+
+| Thông số hệ thống | Bản 32-bit (`main`) | Bản 64-bit (`main-arm64`) |
+|---|---|---|
+| **Hệ điều hành chuẩn (OS)** | Raspberry Pi OS Lite (Legacy) **32-bit — Debian 11 Bullseye** | Raspberry Pi OS Lite (Legacy) **64-bit — Debian 12 Bookworm** *(không dùng Debian 13 Trixie)* |
+| **Kiến trúc / ELF / SOABI** | `armv7l` (`armhf`) · `ELF32` · `cpython-39-arm-linux-gnueabihf` | `aarch64` (`arm64`) · `ELF64` · `cpython-311-aarch64-linux-gnu` |
+| **Thiết bị Raspberry Pi hỗ trợ** | Pi Zero 2 W, Pi 3, Pi 4 | **Pi Zero 2 W, Pi 3, Pi 4, Pi 5** (hỗ trợ chip RP1 `pinctrl-rp1` trên Pi 5) |
+| **Python & Môi trường** | Python **3.9** (chạy trực tiếp `/usr/bin/python3`, không dùng `venv`) | Python **3.11.2** (chạy trực tiếp `/usr/bin/python3` với `--break-system-packages`, **không dùng `venv`**) |
+| **Web Server & PHP** | Apache2 + **PHP 7.4** (`php7.4-ssh2`, `php7.4-curl`, `php7.4-zip`, ...) | Apache2 + **PHP 8.2** (`php8.2-ssh2`, `php8.2-curl`, `php8.2-zip`, ...; đặt `chmod 0755 /home/<user>`) |
+| **Thư viện GPIO** | `RPi.GPIO` / `lgpio` | `python3-rpi-lgpio` (tương thích Pi Zero 2 W → Pi 5) |
+| **LED WS2812 (`GPIO10` SPI)** | `dtparam=spi=on`, `core_freq=500`, `core_freq_min=450` | `dtparam=spi=on`, **`core_freq=500`**, **`core_freq_min=500`** (Pi 0–4), `spidev.bufsiz=32768` trong `cmdline.txt` *(chống loạn màu/sáng trắng khi tắt LED)* |
+| **Wakeword Offline** | microWakeWord v2 (Rust + TFLite C), Porcupine v3 (`3.0.5`), Snowboy | **microWakeWord v2** (64-bit native Rust + C frontend + TFLite C), **Porcupine v3 (`3.0.5`)** *(Snowboy 32-bit tự ẩn trên 64-bit)* |
+| **WebRTC 2.1 AEC3 & Gọi LAN PJSIP** | `resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip` | `resource/vbot_aec3/vbot_audio_runtime_arm64_py311.zip` |
+| **Bluetooth Audio & BLE Wi-Fi** | BlueZ `5.86`, BlueALSA (FDK-AAC `bluealsad`), `btwifiset.service`, fix Wi-Fi/BT Coexistence BCM43430 | BlueZ `5.86`, BlueALSA `v5.0.0` (FDK-AAC `bluealsad`), `btwifiset.service`, fix Wi-Fi/BT Coexistence kernel 6.12 |
+| **AirPlay 2 & HomeKit** | `nqptp` + `shairport-sync` AirPlay 2, Node.js LTS (`v22.22.3`) | `nqptp` + `shairport-sync` AirPlay 2 (`resource/airplay/install_airplay_v3.sh`), Node.js `v22.22.3` (`resource/HomeKit/install.sh`) |
+| **Tối ưu RAM & Thẻ nhớ** | `zram-tools` (512 MB LZ4), `log2ram` (`SIZE=32M`) | `zram-tools` (512 MB LZ4), `log2ram` (`SIZE=32M`), `gpu_mem=16` (Pi 0–4) |
+| **Đường dẫn cài đặt** | Hỗ trợ đường dẫn động (mặc định `/home/pi/VBot_Offline`) | Hỗ trợ đường dẫn động bất kỳ user/thư mục (`chmod 0755` cho thư mục home) |
+| **Script cài nhanh / Pip list** | `resource/pip_list_lib.txt` | `sudo bash resource/tools/install_vbot_arm64_bookworm.sh` · `resource/requirements_arm64.txt` · `resource/pip_list_lib_arm64.txt` |
+
+---
+
 ### VBot HomeKit Bridge
 
 VBot có thể liên kết trực tiếp với **Apple HomeKit** để xuất loa, media, Remote iOS,

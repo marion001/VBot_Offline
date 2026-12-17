@@ -7,7 +7,12 @@
 #Email: VBot.Assistant@gmail.com
 
 include 'Configuration.php';
+require_once __DIR__ . '/includes/Combined_Upgrade.php';
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
 $messages = [];
+$bothUpdatesAvailable = vbotIsBothUpdatesSessionAvailable();
 
 function vbotDashboardWriteJson($filePath, array $data, $label)
 {
@@ -55,7 +60,9 @@ function vbotDashboardIsTemporaryPath($path)
 }
 
 if ($Config['contact_info']['user_login']['active']) {
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     if (
         !isset($_SESSION['user_login']) ||
         (isset($_SESSION['user_login']['login_time']) && (time() - $_SESSION['user_login']['login_time'] > 43200))
@@ -757,7 +764,8 @@ include 'html_head.php';
                 $web_interface_cloud_backup_khi_cap_nhat = isset($_POST['web_interface_cloud_backup_khi_cap_nhat']) ? $_POST['web_interface_cloud_backup_khi_cap_nhat'] : null;
                 $make_a_backup_before_updating = isset($_POST['make_a_backup_before_updating']) ? true : false;
                 $Keep_The_File_Folder_POST = isset($_POST['keep_the_file_folder']) ? $_POST['keep_the_file_folder'] : [];
-                $messages[] =  "Đang Tiến Hành Cập Nhật Giao Diện Web UI";
+                $updateBothWithProgram = !empty($_POST['update_both_program_and_webui']);
+                $messages[] = "Đang Tiến Hành Cập Nhật Giao Diện Web UI" . ($updateBothWithProgram ? " (kèm đồng thời Chương Trình VBot — tải 1 lần, Chương Trình trước → WebUI sau)" : "");
                 $download_Git_Repo_As_Named_Zip = downloadGitRepoAsNamedZip($Github_Repo_Vbot, $Download_Path);
                 if (!is_null($download_Git_Repo_As_Named_Zip)) {
                     $messages[] = "<font color=green>- Tải dữ liệu và giải nén thành công vào đường dẫn: <b>" . $download_Git_Repo_As_Named_Zip . "/</b></font><br/>";
@@ -780,6 +788,14 @@ include 'html_head.php';
                             $download_Git_Repo_As_Named_Zip . '/html',
                             $messages,
                             'INTERFACE'
+                        );
+                    }
+                    if ($interfacePackageValid && $updateBothWithProgram) {
+                        $interfacePackageValid = vbotCombinedValidateProgramPackage(
+                            $download_Git_Repo_As_Named_Zip,
+                            $Download_Path,
+                            $connection,
+                            $messages
                         );
                     }
                     if (!$interfacePackageValid) {
@@ -917,7 +933,23 @@ include 'html_head.php';
                     } else {
                         $messages[] = "<font color=red>- Sao lưu dữ liệu trước khi cập nhật bị tắt, sẽ không có bản sao lưu nào được tạo ra</font>";
                     }
-                    $messages[] = "<font color=green><b>- Đang tiến hành cập nhật dữ liệu mới...</b></font>";
+                    $programStepOk = true;
+                    if ($updateBothWithProgram) {
+                        $keepProgramList = $Config['backup_upgrade']['vbot_program']['upgrade']['keep_file_directory'] ?? [];
+                        $programStepOk = vbotCombinedApplyProgramFirst(
+                            $download_Git_Repo_As_Named_Zip,
+                            $VBot_Offline,
+                            $Download_Path,
+                            $keepProgramList,
+                            $messages
+                        );
+                    }
+                    if (!$programStepOk) {
+                        deleteDirectory($Extract_Path);
+                        deleteDirectory($Download_Path);
+                        $messages[] = "<font color=red><b>- Đã dừng cập nhật Giao Diện WebUI vì bước cập nhật Chương Trình trước đó không thành công.</b></font>";
+                    } else {
+                    $messages[] = "<font color=green><b>- " . ($updateBothWithProgram ? "[Bước 2/2] " : "") . "Đang tiến hành cập nhật dữ liệu Giao Diện WebUI mới...</b></font>";
                     #Tiến hành Sao chép ghi đè dữ liệu mới và bỏ qua file được chọn
                     $interfaceRollbackPath = $Download_Path . '/rollback_interface';
                     if (vbotUpgradeTransactionalCopy(
@@ -952,9 +984,25 @@ include 'html_head.php';
                             echo "<script>playAudio_upgrade('$sound_updated_the_interface_successfully');</script>";
                             $messages[] = "<br/><font color=green><b>- Cập nhật hoàn tất, hãy tải lại trang để áp dụng dữ liệu mới</b></font>";
                         }
+                        if ($updateBothWithProgram) {
+                            $combinedResult = [
+                                'target' => 'program',
+                                'status' => 'success',
+                                'message' => 'Cập nhật đồng thời Chương Trình VBot và Giao Diện WebUI thành công',
+                                'started_at' => time(),
+                                'finished_at' => time(),
+                                'restart_required' => true,
+                                'service' => 'VBot_Offline.service',
+                            ];
+                            vbotDashboardWriteJson(rtrim($VBot_Offline, '/\\') . '/.vbot_update_result.json', $combinedResult, 'kết quả cập nhật đồng thời');
+                            $messages[] = "<font color=green><b>- Đã cập nhật xong cả Chương Trình & Giao Diện WebUI; loa sẽ phát âm báo và tự khởi động lại VBot.</b></font>";
+                        }
+                        vbotClearBothUpdatesSessionCache();
+                        $bothUpdatesAvailable = false;
                         }
                     } else {
                         vbotUpgradeReportError($messages, 'INTERFACE', 'cập nhật', 'Sao chép hoặc xác minh giao diện thất bại');
+                    }
                     }
                     }
                 } else {
@@ -1180,7 +1228,16 @@ if (isset($_POST['Check_For_Upgrade'])) {
 								</li>
 							  </ul></font>";
                             $messages[] = "<font color=green><b>- Hãy cập nhật lên phiên bản mới để được hỗ trợ tốt nhất.</b></font>";
+                            $bothCheck = vbotDetectBothUpdates($Github_Repo_Vbot, $VBot_Offline, $directory_path, $updateBranch, null, true);
+                            $bothUpdatesAvailable = !empty($bothCheck['both_available']);
+                            if ($bothUpdatesAvailable) {
+                                $progRemoteVer = htmlspecialchars((string)($bothCheck['program_remote']['version'] ?? ''), ENT_QUOTES, 'UTF-8');
+                                $progRemoteDate = htmlspecialchars((string)($bothCheck['program_remote']['releaseDate'] ?? ''), ENT_QUOTES, 'UTF-8');
+                                $messages[] = "<font color=blue><b>- Phát hiện có cả bản cập nhật Chương Trình VBot mới ({$progRemoteVer} - {$progRemoteDate})! Tùy chọn <u>Đồng thời cập nhật cả WebUI / Giao Diện</u> đã được bật sẵn (chỉ tải 1 lần, luôn cập nhật Chương Trình trước rồi mới tới WebUI).</b></font>";
+                            }
                         } else {
+                            vbotDetectBothUpdates($Github_Repo_Vbot, $VBot_Offline, $directory_path, $updateBranch, null, false);
+                            $bothUpdatesAvailable = false;
                             $messages[] = "<font color=red><b>- Không có bản cập nhật giao diện mới nào</b></font>";
                             $messages[] = "<font color=blue><ul>
 											<li>Phiên Bản Hiện Tại:
@@ -1290,6 +1347,20 @@ if (isset($_POST['Check_For_Upgrade'])) {
     </div>
 </div>
                             </div>
+<?php if (!empty($bothUpdatesAvailable)) : ?>
+                            <div class="row mb-3">
+                                <label class="col-sm-3 col-form-label text-primary fw-bold" for="update_both_program_and_webui">
+                                    Đồng thời cập nhật cả WebUI / Giao Diện
+                                    <i class="bi bi-question-circle-fill" onclick="show_message('Phát hiện có cả 2 bản cập nhật Chương Trình và Giao Diện WebUI mới. Khi bật tùy chọn này, hệ thống chỉ tải dữ liệu từ GitHub 1 lần duy nhất, luôn sao chép cập nhật Chương Trình trước rồi mới cập nhật Giao Diện WebUI.')"></i>:
+                                </label>
+                                <div class="col-sm-9">
+                                    <div class="form-switch">
+                                        <input class="form-check-input border-primary" type="checkbox" name="update_both_program_and_webui" id="update_both_program_and_webui" value="1" checked>
+                                        <label class="form-check-label text-success fw-semibold" for="update_both_program_and_webui">&nbsp;Bật mặc định (chỉ tải 1 lần: Chương Trình trước → WebUI sau)</label>
+                                    </div>
+                                </div>
+                            </div>
+<?php endif; ?>
                             <center>
                                 <button type="submit" name="Check_For_Upgrade" class="btn btn-primary rounded-pill" onclick="loading('show')">Kiểm Tra Bản Cập Nhật</button>
                                 <button type="submit" name="Backup_Upgrade_Interface" value="yes_interface_upgrade" class="btn btn-success rounded-pill" onclick="return confirmRestore('Bạn có chắc chắn muốn cập nhật phiên bản giao diện mới?')">Cập Nhật Giao Diện</button>

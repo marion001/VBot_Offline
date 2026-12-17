@@ -834,9 +834,15 @@ $:> systemctl --user status VBot_Offline.service --no-pager</code></pre>
 				<a href="Cloudflare_Tunnel.php" class="btn btn-primary" onclick="loading('show')"><i class="bi bi-cloud-check"></i> Mở Trang Quản Lý Cloudflare Tunnel</a>
 			</div>
 			<h5 class="border-bottom border-primary pb-2 mt-4">0. Yêu Cầu: Cần Truy Cập Login SSH Để Thực Thi Các Lệnh</h5>
-            <h5 class="border-bottom border-primary pb-2 mt-4">1. Tải và cài đặt Cloudflared Cho RASPBERRY PI ZERO 2W 32 bit (ARM)</h5>
-            <div class="bg-dark rounded p-3 code-block text-light">
+            <h5 class="border-bottom border-primary pb-2 mt-4">1. Tải và cài đặt Cloudflared cho Raspberry Pi (32-bit ARMhf &amp; 64-bit ARM64)</h5>
+            <p class="mb-1"><strong>Bản 32-bit (ARMhf — Bullseye):</strong></p>
+            <div class="bg-dark rounded p-3 code-block text-light mb-3">
                 <span class="cmd">$</span> wget -O /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-armhf.deb<br><br>
+                <span class="cmd">$</span> sudo dpkg -i /tmp/cloudflared.deb
+            </div>
+            <p class="mb-1"><strong>Bản 64-bit (ARM64 / aarch64 — Bookworm, Pi Zero 2 W → Pi 5):</strong></p>
+            <div class="bg-dark rounded p-3 code-block text-light">
+                <span class="cmd">$</span> wget -O /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb<br><br>
                 <span class="cmd">$</span> sudo dpkg -i /tmp/cloudflared.deb
             </div>
             <small class="text-muted">Output mẫu:</small>
@@ -1069,7 +1075,7 @@ $:> systemctl --user status VBot_Offline.service --no-pager</code></pre>
                         <strong>Trước tiên kiểm tra đúng đường dẫn php.ini của bạn:</strong>
                         <pre class="bg-dark text-white p-3 rounded mt-2 mb-0"><code>php -i | grep "Loaded Configuration File"</code></pre>
                         Kết quả sẽ hiện ra đường dẫn chính xác, ví dụ:<br>
-                        <code>/etc/php/8.1/apache2/php.ini</code> hoặc <code>/etc/php/7.4/apache2/php.ini</code>
+                        <code>/etc/php/8.2/apache2/php.ini</code> (64-bit Bookworm) hoặc <code>/etc/php/7.4/apache2/php.ini</code> (32-bit Bullseye). Lưu ý: sửa đúng file của <code>apache2</code> chứ không phải <code>cli</code>.
                     </div>
 
                     <p>Sau khi đã biết đúng đường dẫn, chạy 2 lệnh dưới đây (thay <mark>/đường/dẫn/của/bạn/php.ini</mark> cho phù hợp):</p>
@@ -1734,7 +1740,10 @@ curl  -L https://raw.githubusercontent.com/marion001/Rpi-SetWiFi-viaBluetooth/ma
                     Hướng Dẫn Train Hotword Snowboy, Cài Thư Viện Snowboy:
                   </h5>
                   <div id="collapse_button_train_hotword_snowboy" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#collapse_button_train_hotword_snowboy">
-                    <b>- Cài Thư Viện Snowboy:</b> <br />
+                    <div class="alert alert-warning mt-2">
+                      <strong>Lưu ý kiến trúc 32-bit / 64-bit:</strong> Thư viện <b>Snowboy</b> chỉ hỗ trợ hệ điều hành <b>32-bit (ARMhf / Bullseye, Python 3.9)</b>. Trên hệ điều hành <b>64-bit (ARM64 / Bookworm, Python 3.11)</b>, Snowboy được tự động ẩn — hãy dùng <b>microWakeWord v2</b> (nhận diện 100% offline, lõi Rust 64-bit, không cần API Key) hoặc <b>Porcupine v3</b>.
+                    </div>
+                    <b>- Cài Thư Viện Snowboy (chỉ 32-bit):</b> <br />
                     <b>- Auto Tự Động Cài Đặt:</b> Truy Cập Vào SSH Và Chạy Lệnh Sau Trong Console<br />
                     <b>$:> sudo python3 /home/pi/VBot_Offline/resource/snowboy/Auto_install.py</b><br /><br />
                     <b>- Nếu Cài Đặt Thủ Công:</b>
@@ -2218,10 +2227,13 @@ $:> df -h /var/log</code></pre>
 Cài Đặt NoiseSuppression Giảm Nhiễu Nền Ở Mic Thu Âm (Noise Suppression SpeexDSP):</h5>
 <div id="collapse_button_NoiseSuppression" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#collapse_button_NoiseSuppression">
 
+      <div class="alert alert-info mb-3">
+        <strong>Lưu ý cho bản 64-bit (Bookworm):</strong> Gói <b>WebRTC 2.1</b> (khử vọng AEC3 + giảm nhiễu NS + cân bằng AGC2) đã được tích hợp sẵn và tốt hơn SpeexDSP. Nếu vẫn muốn cài SpeexDSP trên 64-bit, dùng <b>Cách 1 (biên dịch thủ công)</b> bên dưới kèm cờ <code>--break-system-packages</code> (không dùng file <code>.whl</code> <code>cp39-armv7l</code> của 32-bit).
+      </div>
       <div class="d-flex align-items-start mb-4">
         <span class="badge bg-primary rounded-pill fs-5 me-3" style="min-width: 2.5rem; height: 2.5rem; line-height: 2.5rem; padding: 0;">0</span>
         <div class="flex-grow-1">
-          <h5 class="mb-3 text-success">Nếu Cài Tự Động</h5>
+          <h5 class="mb-3 text-success">Nếu Cài Tự Động (chỉ dành cho 32-bit ARMhf / Python 3.9)</h5>
           <pre class="bg-dark text-white p-3 rounded"><code>$:> sudo python3 -m pip install /home/pi/VBot_Offline/resource/whl_build_file/speexdsp_ns-0.1.2-cp39-cp39-linux_armv7l.whl --force-reinstall</code></pre>
         </div>
       </div>
@@ -2248,7 +2260,10 @@ Cài Đặt NoiseSuppression Giảm Nhiễu Nền Ở Mic Thu Âm (Noise Suppres
 $:> sudo apt update
 $:> sudo apt install libspeexdsp-dev -y
 $:> sudo apt install swig -y
-$:> sudo python3 -m pip install .</code></pre>
+# Trên 32-bit Bullseye:
+$:> sudo python3 -m pip install .
+# Trên 64-bit Bookworm (Python 3.11 PEP 668):
+$:> sudo python3 -m pip install --break-system-packages .</code></pre>
         </div>
       </div>
       <div class="d-flex align-items-start mb-3">
@@ -2275,9 +2290,12 @@ EOF</code></pre>
 Cài Đặt Webrtc Noise Gain (webrtc_noise_gain) tự động điều chỉnh âm thanh mic thu được khi ở xa hoặc gần mic (nói to hoặc nói nhỏ):</h5>
 <div id="collapse_button_webrtc_noise_gain" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#collapse_button_webrtc_noise_gain">
           <!-- Cách 1: Cài tự động (khuyên dùng nếu có file .whl sẵn) -->
-          <h5 class="mt-2 mb-3 text-primary">Cách 1: Cài nhanh (tự động) – đã có sẵn file .whl trong VBot</h5>
+          <div class="alert alert-warning mb-3">
+            <strong>Lưu ý cho bản 64-bit (Bookworm):</strong> Gói <b>WebRTC 2.1</b> (AEC3 + NS + AGC2) đã thay thế hoàn toàn <code>webrtc_noise_gain</code>. File <code>.whl</code> ở Cách 1 chỉ dành cho <b>32-bit (cp39-armv7l)</b>; trên <b>64-bit (aarch64, Python 3.11)</b> nếu cần cài thủ công hãy dùng <b>Cách 2</b> kèm cờ <code>--break-system-packages</code>.
+          </div>
+          <h5 class="mt-2 mb-3 text-primary">Cách 1: Cài nhanh (tự động) – chỉ dành cho 32-bit (cp39 armv7l)</h5>
           <div class="alert alert-info mb-4">
-            Dùng khi bạn đã build hoặc tải được file wheel phù hợp (ở đây là phiên bản 1.2.5 cho cp39 armv7l)
+            Dùng khi bạn đang chạy 32-bit Bullseye (Python 3.9, <code>cp39-armv7l</code>)
           </div>
           <pre class="bg-dark text-light p-3 rounded mb-4"><code>$:> sudo python3 -m pip install /home/pi/VBot_Offline/resource/whl_build_file/webrtc_noise_gain-1.2.5-cp39-cp39-linux_armv7l.whl --force-reinstall</code></pre>
           <!-- Cách 2: Cài thủ công (build từ source) -->
@@ -2317,7 +2335,10 @@ $:> cd webrtc-noise-gain</code></pre>
               </h2>
               <div id="step3" class="accordion-collapse collapse" data-bs-parent="#installManual">
                 <div class="accordion-body">
-                  <pre class="bg-dark text-light p-3 rounded mb-0"><code>$:> sudo python3 -m pip install wheel build</code></pre>
+                  <pre class="bg-dark text-light p-3 rounded mb-0"><code># 32-bit Bullseye:
+$:> sudo python3 -m pip install wheel build
+# 64-bit Bookworm (Python 3.11):
+$:> sudo python3 -m pip install --break-system-packages wheel build</code></pre>
                 </div>
               </div>
             </div>
@@ -2341,7 +2362,10 @@ $:> cd webrtc-noise-gain</code></pre>
               </h2>
               <div id="step5" class="accordion-collapse collapse" data-bs-parent="#installManual">
                 <div class="accordion-body">
-                  <pre class="bg-dark text-light p-3 rounded mb-0"><code>$:> sudo python3 -m pip install dist/*.whl</code></pre>
+                  <pre class="bg-dark text-light p-3 rounded mb-0"><code># 32-bit Bullseye:
+$:> sudo python3 -m pip install dist/*.whl
+# 64-bit Bookworm (Python 3.11):
+$:> sudo python3 -m pip install --break-system-packages dist/*.whl</code></pre>
                 </div>
               </div>
             </div>
@@ -2898,29 +2922,42 @@ v22.22.3</code></pre>
                   <i class="bi bi-lightbulb me-2"></i>Hướng dẫn cài đặt ban đầu Tuya Local
                 </h5>
                 <div id="collapse_button_tuya_local_install" class="accordion-collapse collapse" data-bs-parent="#accordion_button_tuya_local_install">
-                  <div class="alert alert-info">Thực hiện trên Raspberry Pi chạy VBot bằng SSH. Quy trình này cài TinyTuya, mã nguồn lấy Local Key và các thư viện cần thiết.</div>
+                  <?php
+                  $tuyaIsArm64 = function_exists('vbotIsArm64') ? vbotIsArm64() : in_array(strtolower((string)php_uname('m')), ['aarch64', 'arm64'], true);
+                  $tuyaIsPep668 = !empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: []);
+                  $tuyaPipCmd = $tuyaIsPep668 ? 'sudo python3 -m pip install --break-system-packages' : 'python3 -m pip install --user';
+                  $tuyaRootEsc = htmlspecialchars(rtrim((string)$VBot_Offline, '/\\'), ENT_QUOTES, 'UTF-8');
+                  $tuyaUserEsc = htmlspecialchars((string)$GET_current_USER, ENT_QUOTES, 'UTF-8');
+                  ?>
+                  <div class="alert alert-info">Thực hiện trên Raspberry Pi chạy VBot bằng SSH (đang nhận diện kiến trúc: <b><?php echo $tuyaIsArm64 ? '64-bit ARM64 (Bookworm)' : '32-bit ARMhf (Bullseye)'; ?></b>). Quy trình này cài TinyTuya, mã nguồn lấy Local Key và các thư viện cần thiết.</div>
                   <p><strong>Bước 1: Cập nhật hệ thống và cài các gói phụ thuộc</strong></p>
                   <pre class="bg-dark text-light p-3 rounded"><code>sudo apt update
-sudo apt install -y git python3-pip libjpeg-dev zlib1g-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev libtiff-dev libwebp-dev libharfbuzz-dev libfribidi-dev build-essential python3-dev</code></pre>
-                  <p><strong>Bước 2: Cài TinyTuya phiên bản 1.20.0</strong></p>
-                  <pre class="bg-dark text-light p-3 rounded"><code>python3 -m pip install --user tinytuya==1.20.0</code></pre>
+sudo apt install -y git python3-pip <?php echo $tuyaIsArm64 ? 'python3-pil ' : ''; ?>libjpeg-dev zlib1g-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev libtiff-dev libwebp-dev libharfbuzz-dev libfribidi-dev build-essential python3-dev</code></pre>
+                  <p><strong>Bước 2: Cài TinyTuya</strong></p>
+                  <pre class="bg-dark text-light p-3 rounded"><code><?php echo $tuyaPipCmd; ?> tinytuya==1.20.0</code></pre>
                   <p><strong>Bước 3: Tải mã nguồn Tuya Local</strong></p>
                   <div class="alert alert-warning">Lệnh xóa bên dưới sẽ xóa thư mục mã nguồn <code>tuya-local-key</code> hiện có trước khi tải bản mới. Các file JSON cấu hình thiết bị nằm ngoài thư mục này.</div>
                   <pre class="bg-dark text-light p-3 rounded"><code># Xóa mã nguồn cũ (chỉ chạy khi muốn thay mã nguồn)
-sudo rm -rf /home/pi/VBot_Offline/resource/tuya_local/tuya-local-key
+sudo rm -rf <?php echo $tuyaRootEsc; ?>/resource/tuya_local/tuya-local-key
 
 # Tải mã nguồn mới
-git clone https://github.com/vineetchoudhary/tuya-local-key.git /home/pi/VBot_Offline/resource/tuya_local/tuya-local-key
+git clone https://github.com/vineetchoudhary/tuya-local-key.git <?php echo $tuyaRootEsc; ?>/resource/tuya_local/tuya-local-key
 
-# Cấp quyền sở hữu cho user pi
-sudo chown -R pi:pi /home/pi/VBot_Offline/resource/tuya_local/tuya-local-key</code></pre>
-                  <p><strong>Bước 4: Cài Pillow từ file wheel có sẵn</strong></p>
-                  <pre class="bg-dark text-light p-3 rounded"><code>python3 -m pip install --user /home/pi/VBot_Offline/resource/whl_build_file/pillow-11.3.0-cp39-cp39-linux_armv7l.whl</code></pre>
+# Cấp quyền sở hữu cho user hiện tại
+sudo chown -R <?php echo $tuyaUserEsc; ?>:<?php echo $tuyaUserEsc; ?> <?php echo $tuyaRootEsc; ?>/resource/tuya_local/tuya-local-key</code></pre>
+                  <?php if ($tuyaIsArm64) : ?>
+                  <p><strong>Bước 4: Cài Pillow (64-bit ARM64 / Python 3.11)</strong></p>
+                  <pre class="bg-dark text-light p-3 rounded"><code># Đã có sẵn qua apt (python3-pil) ở Bước 1, hoặc cài wheel arm64 mới nhất từ PyPI:
+<?php echo $tuyaPipCmd; ?> --prefer-binary Pillow</code></pre>
+                  <?php else : ?>
+                  <p><strong>Bước 4: Cài Pillow từ file wheel có sẵn (32-bit ARMhf / Python 3.9)</strong></p>
+                  <pre class="bg-dark text-light p-3 rounded"><code>python3 -m pip install --user <?php echo $tuyaRootEsc; ?>/resource/whl_build_file/pillow-11.3.0-cp39-cp39-linux_armv7l.whl</code></pre>
+                  <?php endif; ?>
                   <p><strong>Bước 5: Cài các thư viện của dự án</strong></p>
-                   <pre class="bg-dark text-light p-3 rounded"><code>python3 -m pip install --user -r /home/pi/VBot_Offline/resource/tuya_local/tuya-local-key/requirements.txt
+                  <pre class="bg-dark text-light p-3 rounded"><code><?php echo $tuyaPipCmd; ?> -r <?php echo $tuyaRootEsc; ?>/resource/tuya_local/tuya-local-key/requirements.txt
 
-# requirements.txt có thể nâng TinyTuya; ghim lại đúng phiên bản VBot dùng
-python3 -m pip install --user --force-reinstall tinytuya==1.20.0</code></pre>
+# requirements.txt có thể nâng TinyTuya; ghim lại đúng phiên bản VBot dùng (nếu cần)
+<?php echo $tuyaPipCmd; ?> --force-reinstall tinytuya==1.20.0</code></pre>
                   <p class="mb-0"><strong>Bước 6:</strong> Mở trang <code>Tuya Local</code> trên WebUI, nhập Smart Life User Code và quét mã QR để lấy thông tin thiết bị.</p>
                 </div>
               </div>

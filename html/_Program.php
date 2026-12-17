@@ -7,9 +7,12 @@
 #Email: VBot.Assistant@gmail.com
 
 include 'Configuration.php';
+require_once __DIR__ . '/includes/Combined_Upgrade.php';
 
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
 if ($Config['contact_info']['user_login']['active']) {
-    session_start();
     if (
         !isset($_SESSION['user_login']) ||
         (isset($_SESSION['user_login']['login_time']) && (time() - $_SESSION['user_login']['login_time'] > 43200))
@@ -22,6 +25,7 @@ if ($Config['contact_info']['user_login']['active']) {
 }
 
 $messages = [];
+$bothUpdatesAvailable = vbotIsBothUpdatesSessionAvailable();
 $Version_VBot_Program = null;
 $Version_VBot_Program_filePath = $VBot_Offline . 'Version.json';
 $backupFolderName = $Config['backup_upgrade']['google_cloud_drive']['backup_folder_vbot_name'];
@@ -1212,7 +1216,8 @@ include 'html_head.php';
                 );
                 $vbot_program_cloud_backup_khi_cap_nhat = isset($_POST['vbot_program_cloud_backup_khi_cap_nhat']) ? $_POST['vbot_program_cloud_backup_khi_cap_nhat'] : null;
                 $Keep_The_File_Folder_POST = isset($_POST['keep_the_file_folder']) ? $_POST['keep_the_file_folder'] : [];
-                $messages[] = "<font color=green><b>- Đang tiến hành cập nhật phiên bản chương trình VBot mới</b></font><br/>";
+                $updateBothWithWebui = !empty($_POST['update_both_program_and_webui']);
+                $messages[] = "<font color=green><b>- Đang tiến hành cập nhật phiên bản chương trình VBot mới" . ($updateBothWithWebui ? " (kèm đồng thời Giao Diện WebUI — tải 1 lần, Chương Trình trước → WebUI sau)" : "") . "</b></font><br/>";
                 $make_a_backup_before_updating = isset($_POST['make_a_backup_before_updating']) ? true : false;
                 $download_Git_Repo_As_Named_Zip = downloadGitRepoAsNamedZip($Github_Repo_Vbot, $Download_Path);
 
@@ -1266,6 +1271,12 @@ include 'html_head.php';
                             $download_Git_Repo_As_Named_Zip = null;
                         } else {
                             $messages[] = "<font color=green>- Cú pháp Python trong gói cập nhật hợp lệ.</font><br/>";
+                        }
+                    }
+                    if (!is_null($download_Git_Repo_As_Named_Zip) && $updateBothWithWebui) {
+                        if (!vbotCombinedValidateWebuiPackage($download_Git_Repo_As_Named_Zip, $messages)) {
+                            deleteDirectory($Download_Path);
+                            $download_Git_Repo_As_Named_Zip = null;
                         }
                     }
                     if (is_null($download_Git_Repo_As_Named_Zip)) {
@@ -1462,6 +1473,23 @@ include 'html_head.php';
                                     @unlink($config_upgrade_temp);
                                     vbotSetFullPermissions($VBot_Offline . 'Config.json', 'Config.json sau nâng cấp');
                                     $messages[] = "<font color=green><b>- Đã merge Config backup vào mẫu Config mới và cài đặt thành công.</b></font><br/>";
+
+                                    // Nếu bật cập nhật đồng thời: LUÔN sao chép Chương Trình trước (đã xong ở trên), sau đó mới tới WebUI
+                                    if ($updateBothWithWebui) {
+                                        $keepWebuiList = $Config['backup_upgrade']['web_interface']['upgrade']['keep_file_directory'] ?? [];
+                                        vbotCombinedApplyWebui(
+                                            $download_Git_Repo_As_Named_Zip,
+                                            $directory_path,
+                                            $Download_Path,
+                                            $keepWebuiList,
+                                            $messages
+                                        );
+                                        if ($connection) {
+                                            @ssh2_exec($connection, "sudo chmod -R 0777 -- " . escapeshellarg($directory_path));
+                                        }
+                                    }
+                                    vbotClearBothUpdatesSessionCache();
+                                    $bothUpdatesAvailable = false;
 
                                     // Bàn giao kết quả cho Update_Manager của VBot. Trình quản lý sẽ
                                     // phát hết âm báo thành công rồi mới restart service. Phải nhả
@@ -1746,7 +1774,16 @@ if (isset($_POST['Check_For_Upgrade'])) {
 											</li>
 										  </ul></font>";
                             $messages[] = "<font color=green><b>- Hãy cập nhật lên phiên bản mới để được hỗ trợ tốt nhất.</b></font>";
+                            $bothCheck = vbotDetectBothUpdates($Github_Repo_Vbot, $VBot_Offline, $directory_path, $updateBranch, true, null);
+                            $bothUpdatesAvailable = !empty($bothCheck['both_available']);
+                            if ($bothUpdatesAvailable) {
+                                $webRemoteVer = htmlspecialchars((string)($bothCheck['interface_remote']['version'] ?? ''), ENT_QUOTES, 'UTF-8');
+                                $webRemoteDate = htmlspecialchars((string)($bothCheck['interface_remote']['releaseDate'] ?? ''), ENT_QUOTES, 'UTF-8');
+                                $messages[] = "<font color=blue><b>- Phát hiện có cả bản cập nhật Giao Diện WebUI mới ({$webRemoteVer} - {$webRemoteDate})! Tùy chọn <u>Đồng thời cập nhật cả WebUI / Giao Diện</u> đã được bật sẵn (chỉ tải 1 lần, cập nhật Chương Trình trước rồi mới tới WebUI).</b></font>";
+                            }
                         } else {
+                            vbotDetectBothUpdates($Github_Repo_Vbot, $VBot_Offline, $directory_path, $updateBranch, false, null);
+                            $bothUpdatesAvailable = false;
                             $messages[] = "<font color=red><b>- Không có bản cập nhật chương trình mới nào</b></font>";
                             $messages[] = "<font color=blue><ul>
 											<li>Phiên Bản Hiện Tại:
@@ -1871,6 +1908,20 @@ if (isset($_POST['Check_For_Upgrade'])) {
         </div>
     </div>
 </div>
+<?php if (!empty($bothUpdatesAvailable)) : ?>
+                                <div class="row mb-3">
+                                    <label class="col-sm-3 col-form-label text-primary fw-bold" for="update_both_program_and_webui">
+                                        Đồng thời cập nhật cả WebUI / Giao Diện
+                                        <i class="bi bi-question-circle-fill" onclick="show_message('Phát hiện có cả 2 bản cập nhật Chương Trình và Giao Diện WebUI mới. Khi bật tùy chọn này, hệ thống chỉ tải dữ liệu từ GitHub 1 lần duy nhất, luôn sao chép cập nhật Chương Trình trước rồi mới cập nhật Giao Diện WebUI.')"></i>:
+                                    </label>
+                                    <div class="col-sm-9">
+                                        <div class="form-switch">
+                                            <input class="form-check-input border-primary" type="checkbox" name="update_both_program_and_webui" id="update_both_program_and_webui" value="1" checked>
+                                            <label class="form-check-label text-success fw-semibold" for="update_both_program_and_webui">&nbsp;Bật mặc định (chỉ tải 1 lần: Chương Trình trước → WebUI sau)</label>
+                                        </div>
+                                    </div>
+                                </div>
+<?php endif; ?>
                                 <center>
                                     <button type="submit" name="Check_For_Upgrade" class="btn btn-primary rounded-pill" onclick="loading('show')">Kiểm Tra Bản Cập Nhật</button>
                                     <button type="submit" name="Backup_Upgrade_Program" value="yes_vbot_upgrade" class="btn btn-success rounded-pill" onclick="return confirmRestore('Bạn có chắc chắn muốn cập nhật phiên bản chương trình VBot mới?')">Cập Nhật Chương Trình</button>

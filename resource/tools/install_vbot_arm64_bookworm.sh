@@ -81,16 +81,36 @@ PRIORITY=100
 EOF
 systemctl enable --now zramswap.service || true
 
-echo "[3/7] Cấu hình ${BOOT_CONFIG} (SPI GPIO10 cho LED WS2812, gpu_mem cho Pi 0-4)..."
+echo "[3/7] Cấu hình ${BOOT_CONFIG} (SPI GPIO10 + khóa core_freq chống loạn LED WS2812, I2C, gpu_mem cho Pi 0-4)..."
 if [ -f "$BOOT_CONFIG" ]; then
     if ! grep -qE '^\s*dtparam=spi=on' "$BOOT_CONFIG"; then
         echo "dtparam=spi=on" >> "$BOOT_CONFIG"
         echo "  + Đã bật dtparam=spi=on"
     fi
-    if [ "$IS_PI5" -eq 0 ] && ! grep -qE '^\s*gpu_mem=' "$BOOT_CONFIG"; then
-        echo "gpu_mem=16" >> "$BOOT_CONFIG"
-        echo "  + Đã thêm gpu_mem=16 (giải phóng RAM cho Pi 0-4)"
+    if ! grep -qE '^\s*dtparam=i2c_arm=on' "$BOOT_CONFIG"; then
+        echo "dtparam=i2c_arm=on" >> "$BOOT_CONFIG"
+        echo "  + Đã bật dtparam=i2c_arm=on"
     fi
+    if [ "$IS_PI5" -eq 0 ]; then
+        if ! grep -qE '^\s*gpu_mem=' "$BOOT_CONFIG"; then
+            echo "gpu_mem=16" >> "$BOOT_CONFIG"
+            echo "  + Đã thêm gpu_mem=16 (giải phóng RAM cho Pi 0-4)"
+        fi
+        # Khóa GPU core_freq=500 cố định để xung SPI0 (GPIO10) không bị hạ xung khi idle -> chống lỗi WS2812 sáng trắng/xanh khi tắt LED
+        if ! grep -qE '^\s*core_freq=' "$BOOT_CONFIG"; then
+            echo "core_freq=500" >> "$BOOT_CONFIG"
+        fi
+        if ! grep -qE '^\s*core_freq_min=' "$BOOT_CONFIG"; then
+            echo "core_freq_min=500" >> "$BOOT_CONFIG"
+        fi
+        echo "  + Đã khóa core_freq=500 / core_freq_min=500 ổn định xung SPI LED WS2812"
+    fi
+fi
+BOOT_CMDLINE="/boot/firmware/cmdline.txt"
+[ -f "$BOOT_CMDLINE" ] || BOOT_CMDLINE="/boot/cmdline.txt"
+if [ -f "$BOOT_CMDLINE" ] && ! grep -q 'spidev.bufsiz=' "$BOOT_CMDLINE"; then
+    sed -i 's|$| spidev.bufsiz=32768|' "$BOOT_CMDLINE"
+    echo "  + Đã thêm spidev.bufsiz=32768 vào ${BOOT_CMDLINE}"
 fi
 
 # Nạp snd-aloop (Loopback cho WebRTC AEC3 / Multiroom)
@@ -128,6 +148,9 @@ cat > /etc/apache2/sites-available/000-default.conf <<EOF
         AllowOverride All
         Require all granted
     </Directory>
+    ProxyPreserveHost On
+    ProxyPass /vbot_api_external/ http://127.0.0.1:5002/ flushpackets=on
+    ProxyPassReverse /vbot_api_external/ http://127.0.0.1:5002/
     ErrorLog \${APACHE_LOG_DIR}/error.log
     CustomLog \${APACHE_LOG_DIR}/access.log combined
 </VirtualHost>
