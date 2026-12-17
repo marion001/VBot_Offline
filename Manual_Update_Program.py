@@ -350,14 +350,14 @@ def apply_project_permissions(root):
         kept_directories = []
         for name in directories:
             path = current_path / name
-            if path in excluded_roots or path.is_symlink():
+            if name == "__pycache__" or path in excluded_roots or path.is_symlink():
                 continue
             chmod_path(path)
             kept_directories.append(name)
         directories[:] = kept_directories
         for name in files:
             path = current_path / name
-            if path.is_symlink() or name.endswith(".lock"):
+            if path.is_symlink() or name.endswith((".lock", ".pyc", ".pyo")):
                 if name.endswith(".lock"):
                     skipped_locks += 1
                 continue
@@ -365,7 +365,7 @@ def apply_project_permissions(root):
     log(
         f"Đã cập nhật quyền 0777 cho {changed} file/thư mục trong {root} "
         f"({already_correct} mục đã đúng quyền); "
-        f"đã loại trừ TTS_Audio, Media, toàn bộ html, liên kết mềm và {skipped_locks} file *.lock"
+        f"đã loại trừ TTS_Audio, Media, toàn bộ html, __pycache__, liên kết mềm và {skipped_locks} file *.lock"
     )
     if permission_errors:
         log(f"Có {len(permission_errors)} file/thư mục không thể chmod, bản cập nhật vẫn tiếp tục vì đây chỉ là lỗi metadata quyền", error=True)
