@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt Cho Nhà Thông Minh</title>
-  <meta name="description" content="VBot Assistant (VBot Offline) — Nền tảng loa thông minh và trợ lý ảo tiếng Việt chạy trên Raspberry Pi (Raspbian 11 Bullseye, Python 3.9, Cython ARM), hỗ trợ VBot Client ESP32-S3 & loa Phicomm R1, AI đa nền tảng, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay 2, Spotify Connect, Lịch Âm - Dương & Điểm Giờ Việt Nam.">
-  <meta name="keywords" content="VBot, VBot Assistant, VBot Offline, VBot Client, ESP32-S3 VBot, Phicomm R1 VBot, loa Phicomm R1 tiếng Việt, loa thông minh tiếng Việt, tự làm loa thông minh Raspberry Pi, trợ lý ảo tiếng Việt, Home Assistant tiếng Việt, Tuya Local, Multiroom Audio, Vũ Tuyển">
+  <meta name="description" content="VBot Assistant (VBot Offline) — Nền tảng loa thông minh và trợ lý ảo tiếng Việt chạy song song 32-bit (Bullseye) & 64-bit ARM64 (Bookworm) từ Pi Zero 2W đến Pi 5, hỗ trợ VBot Client ESP32-S3 & loa Phicomm R1, microWakeWord v2 Offline, AI Streaming TTS cuốn chiếu, 2 Micro Stereo Dual-AEC3, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay 2, Spotify Connect & Lịch Âm - Dương Việt Nam.">
+  <meta name="keywords" content="VBot, VBot Assistant, VBot Offline, VBot 64-bit, VBot ARM64, Raspberry Pi 5, Raspberry Pi Zero 2W, VBot Client, ESP32-S3 VBot, Phicomm R1 VBot, loa thông minh tiếng Việt, microWakeWord, WebRTC AEC3, trợ lý ảo tiếng Việt, Home Assistant tiếng Việt, Tuya Local, Multiroom Audio, Vũ Tuyển">
   <meta name="author" content="Vũ Tuyển">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" id="canonicalLink" href="./">
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="VBot Assistant">
   <meta property="og:url" id="ogUrlMeta" content="./">
   <meta property="og:title" content="VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt">
-  <meta property="og:description" content="Biến Raspberry Pi, ESP32-S3 &amp; loa Phicomm R1 thành hệ sinh thái loa thông minh tiếng Việt siêu nhạy: AI đa mô hình, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay 2, Spotify Connect, Lịch Âm - Dương &amp; Điểm Giờ Việt Nam.">
+  <meta property="og:description" content="Biến Raspberry Pi (32-bit &amp; 64-bit từ Pi Zero 2W tới Pi 5), ESP32-S3 &amp; Phicomm R1 thành hệ sinh thái loa thông minh tiếng Việt: microWakeWord v2 Offline, Streaming AI TTS, 2 Mic Stereo Dual-AEC3, Home Assistant Realtime, Tuya Local, Multiroom, AirPlay 2 &amp; Spotify Connect.">
   <meta property="og:image" id="ogImageMeta" content="img/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -49,11 +49,11 @@
         "@type": "SoftwareApplication",
         "name": "VBot Assistant (VBot Offline)",
         "applicationCategory": "HomeAutomationApplication",
-        "operatingSystem": "Raspberry Pi OS (Raspbian 11 Bullseye armhf), Linux ARM, ESP32-S3, Android 5.1.1 (Phicomm R1)",
+        "operatingSystem": "Raspberry Pi OS 64-bit (Bookworm aarch64), Raspberry Pi OS 32-bit (Bullseye armhf), Linux ARM, ESP32-S3, Android 5.1.1 (Phicomm R1)",
         "softwareVersion": "1.5.7",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-17",
         "url": "./",
-        "downloadUrl": "https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ",
+        "downloadUrl": "https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link",
         "image": "img/logo-512.png",
         "inLanguage": "vi",
         "offers": {
@@ -116,10 +116,10 @@
           },
           {
             "@type": "Question",
-            "name": "Cần chuẩn bị phần cứng gì để tự làm loa thông minh VBot?",
+            "name": "Cần chuẩn bị phần cứng gì để tự làm loa thông minh VBot? Nên chọn bản 32-bit hay 64-bit?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Bạn chỉ cần một bo mạch Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh I2S (WM8960, ReSpeaker, INMP441 + MAX98357A) hoặc USB Soundcard."
+              "text": "Bạn cần Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh WM8960, ReSpeaker hoặc I2S (INMP441 + MAX98357A). Dùng nhánh 64-bit (main-arm64, Bookworm) để chạy trọn vẹn từ Pi Zero 2W tới Pi 5, hoặc nhánh 32-bit (main, Bullseye) cho cấu hình 32-bit truyền thống."
             }
           },
           {
@@ -1370,7 +1370,8 @@
       border-radius: 12px;
       gap: 4px;
     }
-    .tab-btn {
+    .tab-btn,
+    .arch-tab-btn {
       border: none;
       background: transparent;
       color: var(--text-muted);
@@ -1382,7 +1383,8 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .tab-btn.active {
+    .tab-btn.active,
+    .arch-tab-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
     }
@@ -1900,7 +1902,7 @@
             <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
         </button>
-        <a class="btn btn-primary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-primary" href="#install">
           Tải VBot IMG
         </a>
         <button class="btn btn-icon menu-toggle" id="menuToggle" type="button" aria-label="Mở menu">
@@ -1917,22 +1919,26 @@
         <div>
           <div class="badge-pill">
             <span class="pulse-dot"></span>
-            <span id="heroVersionBadge">Phiên bản v1.4.9 • Cập nhật 05/12/2026</span>
+            <span id="heroVersionBadge">Phiên bản v1.5.7 • 32-bit &amp; 64-bit ARM64</span>
           </div>
           <h1>
             Loa Thông Minh &amp; Trợ Lý Ảo <span class="text-gradient">Tiếng Việt</span> Cho Ngôi Nhà Của Bạn
           </h1>
           <p class="hero-desc">
-            <strong>VBot Assistant</strong> biến Raspberry Pi thành trung tâm điều khiển nhà thông minh và phát nhạc đa phòng cực nhạy — hỗ trợ AI đa mô hình, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay, Spotify Connect cùng Lịch Âm - Dương &amp; Điểm Giờ Việt Nam.
+            <strong>VBot Assistant</strong> chạy song song <strong>32-bit (Bullseye)</strong> &amp; <strong>64-bit ARM64 (Bookworm — Pi Zero 2W → Pi 5)</strong>, tích hợp <strong>microWakeWord v2 Offline</strong>, 2 Micro Stereo + Dual-AEC3, AI Streaming TTS cuốn chiếu, Home Assistant Realtime, Tuya Local, Multiroom Audio, AirPlay 2 &amp; Spotify Connect.
           </p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn-primary" href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Tải VBot OS IMG
+              Tải IMG 64-bit (Pi 0 2W → Pi 5)
+            </a>
+            <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Tải IMG 32-bit (Bullseye)
             </a>
             <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-              Mã nguồn GitHub
+              GitHub
             </a>
             <a class="btn btn-secondary" href="https://www.facebook.com/groups/1148385343358824" target="_blank" rel="noopener noreferrer">
               Cộng đồng Facebook
@@ -1941,15 +1947,15 @@
           <div class="hero-tags">
             <span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
-              Chạy mượt trên Raspberry Pi Zero 2W / 3B / 4 / 5
+              Hỗ trợ cả 32-bit &amp; 64-bit (Pi Zero 2W → Pi 5)
             </span>
             <span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
-              WebUI trực quan, không cần gõ dòng lệnh
+              microWakeWord v2 Offline • 0 cần AccessKey
             </span>
             <span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
-              Phát triển bởi Vũ Tuyển
+              WebUI trực quan • Phát triển bởi Vũ Tuyển
             </span>
           </div>
         </div>
@@ -2001,20 +2007,20 @@
     <section class="stats-strip" aria-label="Điểm nổi bật">
       <div class="container stats-grid">
         <div class="stat-box">
-          <div class="stat-num">&lt; 50ms</div>
-          <div class="stat-label">Âm báo đánh thức Fast ALSA &amp; phản hồi HASS WS</div>
+          <div class="stat-num">32 &amp; 64-bit</div>
+          <div class="stat-label">Hỗ trợ trọn vẹn Pi Zero 2W → Pi 5 (Bullseye &amp; Bookworm)</div>
         </div>
         <div class="stat-box">
-          <div class="stat-num">6+ Nguồn nhạc</div>
-          <div class="stat-label">YouTube, ZingMP3, AirPlay, Spotify, DLNA, Bluetooth</div>
+          <div class="stat-num">6 Từ Khóa Việt</div>
+          <div class="stat-label">microWakeWord v2 Offline 100%, không cần Picovoice Key</div>
         </div>
         <div class="stat-box">
-          <div class="stat-num">Đa nền tảng AI</div>
-          <div class="stat-label">Gemini, Groq, OpenAI-Compat, XiaoZhi, RAG cục bộ</div>
+          <div class="stat-num">AI Streaming SSE</div>
+          <div class="stat-label">Gemini, Groq, Ollama LAN, Vision &amp; Kho Tri Thức 27 định dạng</div>
         </div>
         <div class="stat-box">
-          <div class="stat-num">100% Việt hóa</div>
-          <div class="stat-label">Lịch Âm - Dương, 24 Tiết khí, Giờ Hoàng Đạo, Điểm Giờ</div>
+          <div class="stat-num">Dual-Mic AEC3</div>
+          <div class="stat-label">2 Micro Beamforming, TTS Barge-in &amp; Multiroom đồng bộ</div>
         </div>
       </div>
     </section>
@@ -2033,13 +2039,13 @@
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h2a4 4 0 0 1 0 8h-2v2a4 4 0 0 1-8 0v-2H6a4 4 0 0 1 0-8h2V6a4 4 0 0 1 4-4z"/></svg>
             </div>
-            <h3>AI Engine &amp; Kho Tri Thức (RAG)</h3>
-            <p>Hiểu ngữ cảnh tự nhiên, tách và thực thi nhiều lệnh trong cùng một câu nói, tự động xoay vòng API Key khi chạm giới hạn và tra cứu tài liệu cá nhân bằng Hybrid FTS5 + Vector Semantic Search.</p>
+            <h3>AI Streaming, Vision &amp; Kho Tri Thức v2</h3>
+            <p>Phát câu trả lời TTS cuốn chiếu ngay khi AI vừa sinh xong (~1s qua SSE), phân tích ảnh camera Zero-disk (<code>AI_Vision</code>), đệm lệnh 0 token (&lt;50ms) và tra cứu tài liệu 27 định dạng (cả OCR ảnh/PDF Scan) bằng Hybrid FTS5 + Vector 256 chiều.</p>
             <ul class="feature-list">
-              <li>Gemini / Groq / OpenAI</li>
-              <li>XiaoZhi AI</li>
-              <li>Kho Tri Thức RAG</li>
-              <li>Bộ nhớ dài hạn</li>
+              <li>Streaming AI → TTS</li>
+              <li>VBot Vision Camera</li>
+              <li>Local Intent Cache</li>
+              <li>RAG 27 định dạng + OCR</li>
             </ul>
           </article>
 
@@ -2047,13 +2053,13 @@
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
             </div>
-            <h3>Nhà Thông Minh Siêu Tốc</h3>
-            <p>Kết nối Home Assistant qua WebSocket Realtime đồng bộ trạng thái &amp; Area tức thì; hỗ trợ Tuya Local chạy nội bộ không cần cloud, điều khiển hồng ngoại Broadlink / IR nội bộ, HomeKit và MQTT.</p>
+            <h3>Nhà Thông Minh &amp; HomeKit LED</h3>
+            <p>Kết nối Home Assistant WebSocket Realtime đồng bộ Area tức thì; hỗ trợ Tuya Local không cần cloud, Broadlink / IR nội bộ, Wake-on-LAN, MQTT và Apple HomeKit (điều khiển cả đèn LED RGB VBot).</p>
             <ul class="feature-list">
               <li>HASS WebSocket Realtime</li>
-              <li>Tuya Local</li>
+              <li>Tuya Local &amp; WOL</li>
               <li>Broadlink &amp; Internal IR</li>
-              <li>MQTT &amp; HomeKit</li>
+              <li>HomeKit (cả LED RGB)</li>
             </ul>
           </article>
 
@@ -2061,13 +2067,13 @@
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </div>
-            <h3>Âm Thanh Đa Nguồn &amp; Multiroom</h3>
-            <p>Phát nhạc trực tiếp từ YouTube, ZingMP3, NhacCuaTui, Radio, Podcast, nhạc nội bộ; hỗ trợ AirPlay, Spotify Connect, DLNA, Bluetooth Sink/Source, EQ 5 băng tần và đồng bộ Multiroom nhiều phòng.</p>
+            <h3>2 Micro Stereo, Equalizer 6 Dải &amp; Multiroom</h3>
+            <p>Hỗ trợ 2 Micro Stereo (2× INMP441 / WM8960) với lõi Rust GCC-PHAT DOA, Beamforming, Dual-AEC3 &amp; LED chỉ hướng người nói; Equalizer C 6 dải tần, AirPlay 2, Spotify Connect, DLNA, BlueALSA v5.0.0 FDK-AAC &amp; Multiroom.</p>
             <ul class="feature-list">
-              <li>Multiroom Audio</li>
-              <li>AirPlay &amp; Spotify</li>
-              <li>DLNA &amp; Bluetooth</li>
-              <li>WebRTC AEC3</li>
+              <li>2 Mic + GCC-PHAT DOA</li>
+              <li>Equalizer 6 dải Native</li>
+              <li>AirPlay 2 &amp; Spotify</li>
+              <li>BlueZ 5.86 FDK-AAC</li>
             </ul>
           </article>
 
@@ -2075,13 +2081,13 @@
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </div>
-            <h3>Giọng Nói Tiếng Việt Tự Nhiên</h3>
-            <p>Nhạy ngay cả khi đang phát nhạc nhờ WebRTC AEC3 &amp; NS/AGC; thu âm đệm trước tránh nuốt chữ đầu câu; lựa chọn linh hoạt nhiều engine TTS (Google Cloud, Edge SSML, Zalo, Google Translate gTTS) kèm bộ nhớ đệm thông minh.</p>
+            <h3>microWakeWord v2 &amp; Ngắt Lời TTS</h3>
+            <p>Đánh thức 100% offline không cần AccessKey (tích hợp sẵn 6 từ khóa Việt + Colab tự train); chốt câu thông minh Smart EOS VAD (~650ms), phát TTS nối câu không khoảng nghỉ (Gapless) và cắt ngang TTS khi gọi lại từ khóa (Barge-in).</p>
             <ul class="feature-list">
-              <li>Porcupine / Snowboy</li>
-              <li>STT Pre-buffer</li>
-              <li>TTS đa engine &amp; gTTS</li>
-              <li>Cache TTS siêu tốc</li>
+              <li>microWakeWord v2</li>
+              <li>Smart EOS VAD ~650ms</li>
+              <li>Gapless TTS &amp; Barge-in</li>
+              <li>Smart Follow-up</li>
             </ul>
           </article>
 
@@ -2090,7 +2096,7 @@
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </div>
             <h3>Tiện Ích Gia Đình Việt Nam</h3>
-            <p>Tích hợp sẵn Lịch Âm - Dương Việt Nam chuẩn thiên văn (Can Chi, 24 Tiết khí, 6 khung Giờ Hoàng Đạo), tự động nhắc Mùng 1 &amp; Ngày Rằm, Điểm Giờ chẵn 00h–23h với chuông riêng, Bản tin sáng, Báo thức &amp; Kịch bản giọng nói.</p>
+            <p>Tích hợp sẵn Lịch Âm - Dương Việt Nam chuẩn thiên văn O(1) (Can Chi, 24 Tiết khí, 6 khung Giờ Hoàng Đạo), tự động nhắc Mùng 1 &amp; Ngày Rằm, Điểm Giờ 00h–23h, Bản tin sáng, Nhật ký giọng nói &amp; Voice Routines nhiều bước.</p>
             <ul class="feature-list">
               <li>Lịch Âm - Hoàng Đạo</li>
               <li>Nhắc Rằm / Mùng 1</li>
@@ -2103,13 +2109,13 @@
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             </div>
-            <h3>WebUI Hiện Đại &amp; Mở Rộng LAN</h3>
-            <p>Quản trị mọi cấu hình ngay trên trình duyệt với giao diện Light/Dark Mode, 100% AJAX mượt mà, màn hình cảm xúc AI Face Display, gọi thoại nội bộ LAN, hỗ trợ loa vệ tinh ESP32 và cập nhật 1 chạm.</p>
+            <h3>WebUI, Lõi Rust Native &amp; Cập Nhật 1 Tải</h3>
+            <p>Chạy cùng một mã nguồn trên 32-bit &amp; 64-bit với bộ daemon/FFI Rust bản địa siêu nhẹ; màn hình AI Face 21 cảm xúc (<code>VBot_Face_Client.html</code> cho tablet/điện thoại cũ), gọi LAN/trình duyệt PJSIP, Runtime Diagnostics &amp; gộp tải Program + WebUI 1 lần.</p>
             <ul class="feature-list">
-              <li>WebUI Light / Dark</li>
-              <li>AI Face Display</li>
-              <li>Gọi nội bộ LAN</li>
-              <li>ESP32 Satellite</li>
+              <li>Rust Native 32/64-bit</li>
+              <li>AI Face + Face Client</li>
+              <li>Gọi LAN &amp; Trình duyệt</li>
+              <li>Cập nhật gộp 1 lần</li>
             </ul>
           </article>
         </div>
@@ -2151,45 +2157,51 @@
           <div class="product-panel active" id="panel-server" role="tabpanel">
             <div class="product-split">
               <div>
-                <h3>VBot_Offline — Bộ Não Trung Tâm Trên Raspberry Pi</h3>
-                <p class="lead">Chạy trực tiếp trên Raspberry Pi Zero 2W / 3B / 4 / 5 (Raspbian 11 Bullseye 32-bit <code>armhf</code>), đóng vai trò loa thông minh chính đồng thời là máy chủ tiếp nhận giọng nói từ toàn bộ loa vệ tinh ESP32-S3 và Phicomm R1 trong nhà.</p>
+                <h3>VBot_Offline — Bộ Não Trung Tâm 32-bit &amp; 64-bit</h3>
+                <p class="lead">Chạy từ một mã nguồn thống nhất trên <strong>Raspberry Pi Zero 2W / 3B / 4 / 5</strong> cho cả bản <strong>64-bit ARM64 (Bookworm, nhánh <code>main-arm64</code>)</strong> và <strong>32-bit (Bullseye, nhánh <code>main</code>)</strong>, vừa là loa chủ vừa điều phối toàn bộ loa vệ tinh ESP32-S3 và Phicomm R1.</p>
                 <ul class="check-points">
-                  <li>Xử lý giọng nói tiếng Việt siêu nhạy với WebRTC AEC3, Fast ALSA (<code>aplay 1.2.4</code>), chống bụp loa <code>i2s_dac_keepalive</code> &amp; STT pre-buffer chống nuốt chữ đầu.</li>
-                  <li>AI Engine đa mô hình (Gemini, Groq, OpenAI-Compat, XiaoZhi) kèm Kho Tri Thức RAG cục bộ trên <code>SQLite 3.34.1</code> (FTS5 + Vector Semantic).</li>
-                  <li>Điều khiển Home Assistant WebSocket Realtime, Tuya Local (<code>tinytuya</code>), Broadlink/IR nội bộ, Mosquitto MQTT &amp; Apple HomeKit Bridge.</li>
-                  <li>Phát nhạc đa nguồn: YouTube (<code>yt-dlp</code>), ZingMP3, AirPlay 2 (<code>shairport-sync 5.6.3</code> + NQPTP), Spotify Connect (<code>go-librespot</code>), DLNA (<code>gmediarender</code>), Bluetooth A2DP (<code>BlueZ 5.86</code>) và Multiroom Audio.</li>
-                  <li>Tích hợp Lịch Âm - Dương Việt Nam, Giờ Hoàng Đạo, Nhắc Rằm/Mùng 1, Điểm Giờ 00h–23h và WebUI Apache/PHP hiện đại hỗ trợ Cloudflare Tunnel.</li>
+                  <li>Đánh thức <strong>microWakeWord v2</strong> 100% offline (6 từ khóa tiếng Việt không cần Key), hỗ trợ <strong>2 Micro Stereo</strong> (2× INMP441 / WM8960) với GCC-PHAT DOA + Dual-AEC3 &amp; <strong>TTS Barge-in</strong> ngắt lời ngay khi đang đọc.</li>
+                  <li>Streaming AI → TTS cuốn chiếu (Gemini, Groq, OpenAI-Compat, XiaoZhi), <strong>AI_Vision</strong> đọc camera không ghi thẻ nhớ và Kho Tri Thức RAG 27 định dạng + OCR trên SQLite FTS5/Vector.</li>
+                  <li>Điều khiển Home Assistant WebSocket Realtime, Tuya Local, Broadlink/IR nội bộ, Wake-on-LAN, MQTT &amp; Apple HomeKit (hỗ trợ cả LED RGB VBot).</li>
+                  <li>Phát nhạc đa nguồn: YouTube, ZingMP3, Equalizer 6 dải Native, AirPlay 2 (<code>shairport-sync 5.8.2</code>), Spotify Connect (<code>go-librespot</code>), DLNA, Bluetooth A2DP (<code>BlueZ 5.86 + BlueALSA v5.0.0 FDK-AAC</code>) và Multiroom Rust Native.</li>
+                  <li>Hệ thống OTA tự chọn nhánh <code>main</code> / <code>main-arm64</code>, có khóa bảo vệ ELF/SOABI chống cài nhầm kiến trúc và tùy chọn gộp tải Program + WebUI trong 1 lần.</li>
                 </ul>
                 <div class="hero-cta" style="margin-bottom: 0;">
-                  <a class="btn btn-primary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">Tải VBot OS IMG</a>
-                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">GitHub VBot_Offline</a>
+                  <a class="btn btn-primary" href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer">Tải IMG 64-bit</a>
+                  <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer">Tải IMG 32-bit</a>
+                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/tree/main-arm64" target="_blank" rel="noopener noreferrer">GitHub 64-bit</a>
+                  <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/tree/main" target="_blank" rel="noopener noreferrer">GitHub 32-bit</a>
                 </div>
               </div>
               <div class="api-box">
-                <h4>Thông số môi trường thực tế (VBot OS IMG)</h4>
+                <h4>2 Nhánh Hỗ Trợ Song Song (Pi Zero 2W → Pi 5)</h4>
                 <div class="api-row">
-                  <span><span class="api-method">OS</span><span class="api-path">Raspbian 11 Bullseye (armhf)</span></span>
-                  <span class="api-desc">Kernel Linux 6.1.21-v7+ (Pi Zero 2W)</span>
+                  <span><span class="api-method">64-BIT</span><span class="api-path">Bookworm aarch64 (main-arm64)</span></span>
+                  <span class="api-desc">Python 3.11 • PHP 8.2 • Pi 0 2W → Pi 5</span>
                 </div>
                 <div class="api-row">
-                  <span><span class="api-method">CORE</span><span class="api-path">Python 3.9.2 + Cython ARM</span></span>
-                  <span class="api-desc">Biên dịch module .so ARM hiệu năng cao</span>
+                  <span><span class="api-method">32-BIT</span><span class="api-path">Bullseye armhf (main)</span></span>
+                  <span class="api-desc">Python 3.9 • PHP 7.4 • Pi 0 2W → Pi 4</span>
                 </div>
                 <div class="api-row">
-                  <span><span class="api-method">WEB</span><span class="api-path">Apache 2.4.56 + PHP 7.4.33</span></span>
-                  <span class="api-desc">Flask + SQLite 3.34.1 + SSE</span>
+                  <span><span class="api-method">NATIVE</span><span class="api-path">60 Cython .so + Lõi Rust FFI</span></span>
+                  <span class="api-desc">libvbot_aec3/mww/hw/kb/dbus_rs.so</span>
                 </div>
                 <div class="api-row">
-                  <span><span class="api-method">AUDIO</span><span class="api-path">WebRTC AEC3 + VLC 3.0.18</span></span>
-                  <span class="api-desc">ALSA 1.2.4 + FFmpeg 4.3.9</span>
+                  <span><span class="api-method">AUDIO</span><span class="api-path">WebRTC 2.1 AEC3 + PJSIP 2.17</span></span>
+                  <span class="api-desc">Dual-Mic DSP • I2S &amp; WM8960 (kernel 6.12)</span>
                 </div>
                 <div class="api-row">
-                  <span><span class="api-method">STREAM</span><span class="api-path">AirPlay 2 + Spotify + DLNA</span></span>
-                  <span class="api-desc">Shairport Sync • BlueZ 5.86 • MQTT</span>
+                  <span><span class="api-method">STREAM</span><span class="api-path">AirPlay 2 • Spotify • DLNA • BT</span></span>
+                  <span class="api-desc">BlueZ 5.86 • BlueALSA v5.0.0 • HomeKit</span>
                 </div>
                 <div class="code-snippet" style="margin-top: 14px;">
-                  <code>git clone https://github.com/marion001/VBot_Offline.git</code>
-                  <button type="button" class="copy-btn" data-copy="git clone https://github.com/marion001/VBot_Offline.git">Sao chép</button>
+                  <code>git clone -b main-arm64 https://github.com/marion001/VBot_Offline.git</code>
+                  <button type="button" class="copy-btn" data-copy="git clone -b main-arm64 https://github.com/marion001/VBot_Offline.git">Sao chép 64-bit</button>
+                </div>
+                <div class="code-snippet" style="margin-top: 8px;">
+                  <code>git clone -b main https://github.com/marion001/VBot_Offline.git</code>
+                  <button type="button" class="copy-btn" data-copy="git clone -b main https://github.com/marion001/VBot_Offline.git">Sao chép 32-bit</button>
                 </div>
               </div>
             </div>
@@ -2458,7 +2470,7 @@
                 <img src="img/logo.png" alt="VBot Offline Core" width="66" height="66">
               </div>
               <h3>VBot Offline Core</h3>
-              <p>Raspberry Pi + Cython ARM<br>WebRTC AEC3 • Fast ALSA<br>WebUI + REST API + SSE</p>
+              <p>Raspberry Pi 32-bit &amp; 64-bit<br>Cython + Rust Native • WebRTC 2.1<br>WebUI + REST API + SSE</p>
             </div>
 
             <div class="eco-col">
@@ -2497,7 +2509,7 @@
               </div>
               <div class="repo-name">marion001/VBot_Offline</div>
               <div class="repo-stats" aria-live="polite"></div>
-              <p>Mã nguồn trung tâm của loa thông minh VBot Assistant chạy trên Raspberry Pi: xử lý giọng nói tiếng Việt, AI Engine, WebUI, Multiroom Audio, Lịch Âm &amp; Điểm Giờ.</p>
+              <p>Mã nguồn trung tâm của loa thông minh VBot Assistant chạy song song 32-bit (<code>main</code>) &amp; 64-bit (<code>main-arm64</code>) từ Pi Zero 2W tới Pi 5: microWakeWord v2, AI Streaming, Multiroom Rust Native &amp; WebUI.</p>
               <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">Mở GitHub VBot_Offline</a>
             </article>
 
@@ -2532,32 +2544,32 @@
       <div class="container">
         <div class="section-head">
           <span class="section-kicker">Bắt đầu nhanh</span>
-          <h2>Cài đặt đơn giản trong 3 bước</h2>
-          <p>Đã có sẵn bản ảnh hệ điều hành VBot OS IMG đóng gói hoàn chỉnh — ghi thẻ nhớ và chạy ngay.</p>
+          <h2>Cài đặt đơn giản trong 3 bước (32-bit &amp; 64-bit)</h2>
+          <p>Chọn ảnh hệ điều hành VBot OS IMG dựng sẵn cho <strong>64-bit (Pi Zero 2W → Pi 5)</strong> hoặc <strong>32-bit (Bullseye)</strong> — ghi thẻ nhớ và chạy ngay, hoặc tự cài trên OS trắng chỉ với 1 lệnh.</p>
         </div>
 
         <div class="install-grid">
           <div class="panel">
             <h3>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
-              Phần cứng khuyến nghị
+              Phần cứng &amp; Hệ điều hành khuyến nghị
             </h3>
             <ul class="hw-list">
               <li>
-                <div class="hw-badge">Bo mạch</div>
-                <span>Raspberry Pi Zero 2W, Raspberry Pi 3B/3B+, Pi 4 hoặc Pi 5 (khuyên dùng Pi Zero 2W trở lên để tối ưu tốc độ).</span>
+                <div class="hw-badge">64-bit IMG</div>
+                <span><strong>Raspberry Pi OS Lite Bookworm (aarch64):</strong> Chạy từ Pi Zero 2W, Pi 3, Pi 4 tới Pi 5 (hỗ trợ RP1 GPIO, kernel 6.12 tích hợp sẵn WM8960 &amp; I2S).</span>
+              </li>
+              <li>
+                <div class="hw-badge">32-bit IMG</div>
+                <span><strong>Raspberry Pi OS Lite Bullseye (armhf):</strong> Phiên bản 32-bit truyền thống cho Pi Zero 2W / Pi 3 / Pi 4, hỗ trợ cả microWakeWord, Porcupine &amp; Snowboy.</span>
               </li>
               <li>
                 <div class="hw-badge">Âm thanh</div>
-                <span>Mạch HAT I2S / Mic Array (WM8960, ReSpeaker 2-Mic/4-Mic, INMP441 + MAX98357A) hoặc USB Soundcard / USB Mic.</span>
-              </li>
-              <li>
-                <div class="hw-badge">Lưu trữ</div>
-                <span>Thẻ nhớ MicroSD từ 16GB trở lên (Class 10 / A1), nguồn 5V ổn định ≥ 2.5A.</span>
+                <span>Mạch VBot AIO WM8960 / ReSpeaker 2-Mic, hoặc mạch I2S (INMP441 / 2× INMP441 Stereo + MAX98357A / PCM5102), hoặc USB Soundcard.</span>
               </li>
               <li>
                 <div class="hw-badge">Mở rộng</div>
-                <span>Tùy chọn vòng LED WS2812B / APA102, nút nhấn vật lý GPIO, mạch phát IR, màn hình cảm ứng AI Face hoặc ESP32 Satellite.</span>
+                <span>Thẻ MicroSD ≥ 16GB (Class 10 / A1), nguồn 5V ≥ 2.5A, tùy chọn LED WS2812B/APA102, nút nhấn / Rotary Encoder, phát IR GPIO &amp; ESP32/Phicomm R1 Satellite.</span>
               </li>
             </ul>
           </div>
@@ -2571,29 +2583,35 @@
               <li>
                 <span class="step-num">1</span>
                 <div>
-                  <h4>Tải VBot OS IMG &amp; ghi thẻ nhớ</h4>
-                  <p>Tải bản ảnh mới nhất từ thư mục Google Drive chính chủ và nạp vào thẻ nhớ bằng Raspberry Pi Imager.</p>
+                  <h4>Tải VBot OS IMG (64-bit hoặc 32-bit) &amp; ghi thẻ nhớ</h4>
+                  <p>Tải sẵn bản <strong>I2S</strong> hoặc <strong>WM8960</strong> từ thư mục <a href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 700;">Google Drive 64-bit</a> hoặc <a href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer" style="color: var(--accent-2); font-weight: 700;">Google Drive 32-bit</a>, nạp vào thẻ bằng Raspberry Pi Imager.</p>
                 </div>
               </li>
               <li>
                 <span class="step-num">2</span>
                 <div>
-                  <h4>Cấp nguồn &amp; kết nối Wi-Fi</h4>
-                  <p>Cắm nguồn cho Raspberry Pi, kết nối Wi-Fi nhanh qua BLE / Wi-Fi Hotspot hoặc thiết lập sẵn trong Imager.</p>
+                  <h4>Cấp nguồn &amp; kết nối Wi-Fi (Hotspot / BLE)</h4>
+                  <p>Cắm nguồn cho Raspberry Pi, cấu hình Wi-Fi qua Hotspot (<code>192.168.4.1</code>), ứng dụng BLE <code>BTwifiSet</code> / <code>VBotScanDevice.exe</code> hoặc thiết lập sẵn trong Imager.</p>
                 </div>
               </li>
               <li>
                 <span class="step-num">3</span>
                 <div>
                   <h4>Tìm IP &amp; mở WebUI hoàn tất cấu hình</h4>
-                  <p>Chạy công cụ <a href="#vbot-scan-tool" style="color: var(--accent); font-weight: 600;">VBotScanDevice.exe</a> để tự quét IP loa trong mạng LAN, mở WebUI trên trình duyệt để nhập khóa AI / Home Assistant, chọn giọng đọc TTS và bắt đầu gọi VBot.</p>
+                  <p>Chạy <a href="#vbot-scan-tool" style="color: var(--accent); font-weight: 600;">VBotScanDevice.exe</a> để tự quét IP trong mạng LAN, mở WebUI nhập khóa AI / Home Assistant — hoặc <a href="https://github.com/marion001/VBot_Offline/blob/main-arm64/README_CAI_DAT_OS_MOI.md" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 600;">xem hướng dẫn tự cài trên OS trắng</a>.</p>
                 </div>
               </li>
             </ol>
 
+            <div class="hero-cta" style="margin-bottom: 14px;">
+              <a class="btn btn-primary" href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer">Tải IMG 64-bit (Drive)</a>
+              <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer">Tải IMG 32-bit (Drive)</a>
+              <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/blob/main-arm64/README_CAI_DAT_OS_MOI.md" target="_blank" rel="noopener noreferrer">Tự cài trên OS mới</a>
+            </div>
+
             <div class="code-snippet">
-              <code id="gitCloneCmd">git clone https://github.com/marion001/VBot_Offline.git</code>
-              <button type="button" class="copy-btn" data-copy="git clone https://github.com/marion001/VBot_Offline.git">Sao chép</button>
+              <code id="gitCloneCmd">git clone -b main-arm64 https://github.com/marion001/VBot_Offline.git &amp;&amp; sudo bash VBot_Offline/resource/tools/install_vbot_arm64_bookworm.sh</code>
+              <button type="button" class="copy-btn" data-copy="git clone -b main-arm64 https://github.com/marion001/VBot_Offline.git && sudo bash VBot_Offline/resource/tools/install_vbot_arm64_bookworm.sh">Sao chép 64-bit</button>
             </div>
           </div>
         </div>
@@ -2638,47 +2656,85 @@
           </div>
         </div>
 
-        <!-- Real Verified System Environment Specs (VBot OS IMG) -->
+        <!-- Real Verified System Environment Specs (VBot OS IMG 64-bit & 32-bit) -->
         <div class="sysinfo-panel" id="system-specs">
           <div class="sysinfo-head">
             <h3>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
               Thông Số Hệ Thống &amp; Môi Trường Thực Tế (VBot OS IMG)
             </h3>
-            <span class="ver-pill">Đo thực tế trên Raspberry Pi Zero 2 W</span>
+            <div class="tabs" id="archSpecTabs" role="tablist" aria-label="Chọn kiến trúc 64-bit hoặc 32-bit">
+              <button type="button" class="arch-tab-btn active" data-arch-tab="arm64" role="tab" aria-selected="true">64-bit Bookworm (main-arm64)</button>
+              <button type="button" class="arch-tab-btn" data-arch-tab="armhf" role="tab" aria-selected="false">32-bit Bullseye (main)</button>
+            </div>
           </div>
 
-          <div class="sysinfo-grid">
+          <div class="sysinfo-grid" id="sysinfoGridArm64">
             <div class="sysinfo-card">
-              <h4>Phần cứng &amp; Hệ điều hành</h4>
+              <h4>Phần cứng &amp; Hệ điều hành (64-bit)</h4>
               <ul class="sysinfo-kv">
-                <li><span>Bo mạch chuẩn</span><strong>Pi Zero 2 W Rev 1.0</strong></li>
-                <li><span>CPU / Kiến trúc</span><strong>4x Cortex-A53 • armhf 32-bit</strong></li>
-                <li><span>Hệ điều hành</span><strong>Raspbian 11 (Bullseye)</strong></li>
-                <li><span>Linux Kernel</span><strong>6.1.21-v7+ (armv7l)</strong></li>
-                <li><span>RAM / Swap</span><strong>512 MB + 1.3 GB Swap</strong></li>
+                <li><span>Bo mạch hỗ trợ</span><strong>Pi Zero 2W → Pi 3 / Pi 4 / Pi 5</strong></li>
+                <li><span>CPU / Kiến trúc</span><strong>ARM64 • aarch64 (ELF64)</strong></li>
+                <li><span>Hệ điều hành</span><strong>Debian 12 Bookworm Lite (Legacy)</strong></li>
+                <li><span>Linux Kernel</span><strong>6.12 aarch64 (WM8960 &amp; I2S sẵn)</strong></li>
+                <li><span>Tối ưu thẻ &amp; RAM</span><strong>ZRAM 512MB LZ4 + log2ram + Auto-Resize</strong></li>
               </ul>
             </div>
 
             <div class="sysinfo-card">
-              <h4>Lõi Runtime &amp; Dịch Vụ Nền</h4>
+              <h4>Lõi Runtime, Wakeword &amp; Native (64-bit)</h4>
               <ul class="sysinfo-kv">
-                <li><span>Python Runtime</span><strong>Python 3.9.2 (armhf)</strong></li>
-                <li><span>Biên dịch lõi</span><strong>Cython ARM (.so)</strong></li>
-                <li><span>Quản lý dịch vụ</span><strong>Systemd Auto-Restart 24/7</strong></li>
-                <li><span>Kiến trúc âm thanh</span><strong>ALSA Loopback + WebRTC AEC3</strong></li>
-                <li><span>Khám phá mạng LAN</span><strong>Avahi mDNS (.local) + MQTT</strong></li>
+                <li><span>Python Runtime</span><strong>Python 3.11.2 (No-Venv)</strong></li>
+                <li><span>Biên dịch &amp; Rust</span><strong>60 .so Cython + Rust Native FFI</strong></li>
+                <li><span>Wakeword Offline</span><strong>microWakeWord v2 (6 từ khóa Việt) + Porcupine</strong></li>
+                <li><span>GPIO &amp; LED SPI</span><strong>python3-rpi-lgpio • WS2812 core_freq=500</strong></li>
+                <li><span>Tiện ích Wi-Fi / BLE</span><strong>WiFi Connect Offline UI + BTwifiSet</strong></li>
+              </ul>
+            </div>
+
+            <div class="sysinfo-card">
+              <h4>WebUI, Audio AEC3 &amp; Dịch Vụ Mở Rộng</h4>
+              <ul class="sysinfo-kv">
+                <li><span>Máy chủ Web</span><strong>Apache2 + PHP 8.2 + Proxy SSE (:5002)</strong></li>
+                <li><span>Audio &amp; Call</span><strong>WebRTC 2.1 Dual-AEC3 + PJSIP 2.17</strong></li>
+                <li><span>AirPlay / Spotify / DLNA</span><strong>Shairport Sync 5.8.2 • go-librespot • DLNA</strong></li>
+                <li><span>Bluetooth &amp; Coex</span><strong>BlueZ 5.86 + BlueALSA v5.0.0 FDK-AAC</strong></li>
+                <li><span>Smart Home &amp; Từ xa</span><strong>HomeKit (Node v22) • Local Tuya • Cloudflared</strong></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="sysinfo-grid" id="sysinfoGridArmhf" style="display: none;">
+            <div class="sysinfo-card">
+              <h4>Phần cứng &amp; Hệ điều hành (32-bit)</h4>
+              <ul class="sysinfo-kv">
+                <li><span>Bo mạch hỗ trợ</span><strong>Pi Zero 2W, Pi 3, Pi 4</strong></li>
+                <li><span>CPU / Kiến trúc</span><strong>ARMv7 • armhf 32-bit (ELF32)</strong></li>
+                <li><span>Hệ điều hành</span><strong>Debian 11 Bullseye Lite (Legacy)</strong></li>
+                <li><span>Linux Kernel</span><strong>6.1.21-v7+ (armv7l)</strong></li>
+                <li><span>RAM / Swap</span><strong>ZRAM 512MB LZ4 + Swap + log2ram</strong></li>
+              </ul>
+            </div>
+
+            <div class="sysinfo-card">
+              <h4>Lõi Runtime &amp; Dịch Vụ Nền (32-bit)</h4>
+              <ul class="sysinfo-kv">
+                <li><span>Python Runtime</span><strong>Python 3.9.2 (No-Venv)</strong></li>
+                <li><span>Biên dịch &amp; Rust</span><strong>Cython ARM (.so) + Rust Native FFI</strong></li>
+                <li><span>Wakeword Offline</span><strong>microWakeWord v2 + Porcupine + Snowboy</strong></li>
+                <li><span>Kiến trúc âm thanh</span><strong>ALSA Loopback + WebRTC 2.1 AEC3 + PJSIP</strong></li>
+                <li><span>Tiện ích Wi-Fi / BLE</span><strong>WiFi Connect + BTwifiSet + Coexistence Fix</strong></li>
               </ul>
             </div>
 
             <div class="sysinfo-card">
               <h4>WebUI, CSDL &amp; Dịch vụ âm thanh</h4>
               <ul class="sysinfo-kv">
-                <li><span>Máy chủ Web</span><strong>Apache 2.4.56 + PHP 7.4.33</strong></li>
-                <li><span>API &amp; CSDL RAG</span><strong>Flask • SQLite 3.34.1 (FTS5)</strong></li>
-                <li><span>Âm thanh / Media</span><strong>ALSA 1.2.4 • VLC 3.0.18 • FFmpeg 4.3</strong></li>
+                <li><span>Máy chủ Web</span><strong>Apache 2.4 + PHP 7.4.33 + Proxy SSE</strong></li>
+                <li><span>API &amp; CSDL RAG</span><strong>Flask • SQLite 3.34.1 (FTS5 + Vector)</strong></li>
+                <li><span>Âm thanh / Media</span><strong>ALSA • VLC • FFmpeg • EQ 6 dải Native</strong></li>
                 <li><span>AirPlay / Spotify / DLNA</span><strong>Shairport Sync AP2 • go-librespot • DLNA</strong></li>
-                <li><span>Bluetooth &amp; Từ xa</span><strong>BlueZ 5.86 + BlueALSA • Cloudflare Tunnel</strong></li>
+                <li><span>Bluetooth &amp; Từ xa</span><strong>BlueZ 5.86 + BlueALSA • HomeKit • Cloudflared</strong></li>
               </ul>
             </div>
           </div>
@@ -2862,16 +2918,16 @@
               <button type="button" class="tab-btn" data-tab="phicomm_r1" role="tab" aria-selected="false">Phicomm R1 Client</button>
             </div>
             <div class="ver-meta">
-              <span class="ver-pill" id="clVersion">v1.4.9</span>
-              <span id="clDate">Ngày phát hành: 05/12/2026</span>
+              <span class="ver-pill" id="clVersion">v1.5.7</span>
+              <span id="clDate">Ngày phát hành: 14/12/2026</span>
             </div>
           </div>
 
-          <p class="changelog-summary" id="clSummary">Tối ưu toàn diện tốc độ xử lý trên Raspberry Pi (Wakeup, Mic WebRTC DSP, Hotword event-driven, Fast ALSA ding/dong mọi mức âm lượng, phát TTS nối tiếp không khựng, STT pre-buffer, cache regex/routing, AI Knowledge Base RAM vector + xoay vòng key khi gặp 429/401, giảm ghi thẻ nhớ SD ở Scheduler, cắt IPC Multiroom thừa ở API/MQTT, tra cứu Lịch Âm O(1)) và sửa lỗi HTTP 400 công tắc HASS.</p>
+          <p class="changelog-summary" id="clSummary">Hỗ trợ song song 32-bit (Bullseye, nhánh main) &amp; 64-bit ARM64 (Bookworm, nhánh main-arm64 — chạy từ Pi Zero 2W đến Pi 5), bổ sung 2 Micro Stereo Beamforming + Dual-AEC3 + LED DOA, microWakeWord v2 Offline, Streaming AI → TTS cuốn chiếu, vá ổn định Wi-Fi/AP &amp; Rotary Encoder SPI EBUSY.</p>
           <div class="change-items" id="clItems">
-            <div class="change-item"><span class="change-tag tag-improvement">Tối ưu</span><p>Tối ưu độ trễ luồng giọng nói (P0): bỏ chạy WebRTC NS/AGC trên frame discard, chuyển hotword sang event-driven, bật Fast ALSA ding/dong cho mọi mức Volume 1..100, hạ --file-caching TTS xuống 150ms, giữ chung Audio Focus giữa các câu TTS, đệm trước PCM song song bắt tay WSS ở stt_default và phát trực tiếp URL cho TTS Zalo.</p></div>
-            <div class="change-item"><span class="change-tag tag-improvement">Tối ưu</span><p>Tối ưu Routing, AI &amp; dịch vụ nền (P1–P2): sửa 100% cache miss của action_signature(), cache regex Thời tiết/HASS/IR/Broadlink/Voice Routines, thêm circuit-breaker 60s + RAM vector matrix cache ở AI Knowledge Base, xoay vòng key 429/401 trong AI Engine, giảm bão fsync thẻ nhớ ở Scheduler và lập chỉ mục Lịch Âm O(1).</p></div>
-            <div class="change-item"><span class="change-tag tag-fix">Sửa lỗi</span><p>Sửa lỗi điều khiển công tắc Home Assistant (switch./input_boolean.) trả HTTP 400, thu gọn cảnh báo Youtube Warmup khi YouTube thay đổi base.js và khắc phục BufferError ở WebRTC MIC trên Python 3.9.</p></div>
+            <div class="change-item"><span class="change-tag tag-feature">Tính năng</span><p>Phát hành nhánh 64-bit (main-arm64) cho Bookworm aarch64 (Pi Zero 2W → Pi 5) với 60 module Cython 64-bit, lõi Rust FFI đa kiến trúc, gộp tải cập nhật Chương trình + WebUI 1 lần qua Combined_Upgrade.php và khóa bảo vệ kiến trúc ELF/SOABI khi cập nhật OTA.</p></div>
+            <div class="change-item"><span class="change-tag tag-improvement">Tối ưu</span><p>Khắc phục rớt Wi-Fi qua đêm / kẹt AP trên Zero 2W (vbot-wifi-watchdog tắt power_save, làm mới radio trước khi bật wifi-connect, sửa màn trắng WebUI Wi-Fi Manager), ổn định LED WS2812 SPI trên Bookworm (core_freq=500, spidev.bufsiz=32768) và tự fallback RPi.GPIO khi chân Rotary Encoder gặp errno=16 EBUSY.</p></div>
+            <div class="change-item"><span class="change-tag tag-fix">Sửa lỗi</span><p>Hoàn thiện cấu hình 2 Micro Stereo + Thu thử A/B 5 giây + Thử LED DOA trên Config.php, sửa lưu select_field Input Boost WM8960, sửa cảnh báo sai dung lượng thẻ nhớ System_Information.php trên Bookworm và loại bỏ lỗi chmod __pycache__ khi cập nhật.</p></div>
           </div>
         </div>
       </div>
@@ -2899,8 +2955,12 @@
             <p><strong>VBot Client</strong> (<code>VBot_Client_Offline</code>) hỗ trợ song song hai dòng thiết bị: (1) <strong>ESP32 / ESP32-S3</strong> chạy firmware gọn nhẹ tích hợp WakeNet9 On-Device (~0ms), AirPlay 1, DLNA, module thu Bluetooth A2DP và cấu hình GPIO động trên WebUI; (2) <strong>Loa Phicomm R1</strong> cài ứng dụng <code>PhicommR1_VBotClient.apk</code> hỗ trợ cả VBot WebSocket và Xiaozhi AI, Multiroom Audio 2 chiều, AirPlay 1/2, Spotify Connect, EQ 6 dải tần và WebUI tiếng Việt tại cổng <code>:8081</code>.</p>
           </details>
           <details class="faq-item">
+            <summary>Nên chọn bản 32-bit hay 64-bit? Có cập nhật OTA tự động theo đúng kiến trúc không?</summary>
+            <p>VBot hiện có sẵn cả hai bản OS IMG từ cùng một mã nguồn: <strong>64-bit ARM64 (Bookworm, nhánh <code>main-arm64</code>)</strong> chạy mượt từ Pi Zero 2W, Pi 3, Pi 4 đến Pi 5 (tích hợp sẵn driver WM8960 &amp; I2S trên kernel 6.12); và <strong>32-bit (Bullseye, nhánh <code>main</code>)</strong> cho cấu hình 32-bit truyền thống. Khi bạn cập nhật từ WebUI (hỗ trợ gộp tải cả Chương trình + WebUI trong 1 lần), hệ thống tự nhận diện CPU 32-bit hay 64-bit để chọn đúng nhánh và có khóa bảo vệ ELF/SOABI chống cài nhầm kiến trúc.</p>
+          </details>
+          <details class="faq-item">
             <summary>Cần chuẩn bị phần cứng gì để tự làm loa thông minh VBot?</summary>
-            <p>Bạn chỉ cần một bo mạch Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh I2S (WM8960, ReSpeaker, INMP441 + MAX98357A) hoặc USB Soundcard. Sau đó ghi ảnh VBot OS IMG vào thẻ nhớ là sử dụng được ngay.</p>
+            <p>Bạn chỉ cần một bo mạch Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh WM8960, ReSpeaker 2-Mic hoặc I2S (INMP441 / 2× INMP441 Stereo + MAX98357A) hoặc USB Soundcard. Sau đó ghi ảnh VBot OS IMG vào thẻ nhớ (hoặc cài lên OS mới theo <code>README_CAI_DAT_OS_MOI.md</code>) là sử dụng được ngay.</p>
           </details>
           <details class="faq-item">
             <summary>Tôi có cần biết lập trình để dùng VBot không? Có thể tự viết thêm tính năng không?</summary>
@@ -2929,7 +2989,8 @@
             <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener noreferrer">GitHub VBot_Offline</a>
             <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">GitHub ESP32 Client</a>
             <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">GitHub HASS Component</a>
-            <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">Kho VBot OS IMG</a>
+            <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer">Kho IMG 64-bit</a>
+            <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer">Kho IMG 32-bit</a>
             <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/blob/main/resource/vbot_device_search_software/VBotScanDevice.exe" target="_blank" rel="noopener noreferrer">Tải VBotScanDevice.exe</a>
             <a class="btn btn-secondary" href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Facebook Vũ Tuyển</a>
             <a class="btn btn-secondary" href="mailto:VBot.Assistant@gmail.com">Email hỗ trợ</a>
@@ -2956,7 +3017,8 @@
         <a href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener noreferrer">VBot_Client_Offline</a>
         <a href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank" rel="noopener noreferrer">HASS Component</a>
         <a href="https://www.youtube.com/@00Vutuyen" target="_blank" rel="noopener noreferrer">YouTube Demo</a>
-        <a href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">VBot IMG</a>
+        <a href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer">IMG 64-bit</a>
+        <a href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer">IMG 32-bit</a>
         <a href="https://www.facebook.com/groups/1148385343358824" target="_blank" rel="noopener noreferrer">Group Facebook</a>
         <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Tác giả</a>
       </div>
@@ -3295,26 +3357,45 @@
         });
       });
 
+      // 4f. Switch 64-bit / 32-bit system specs
+      const archSpecTabs = document.getElementById('archSpecTabs');
+      const sysinfoGridArm64 = document.getElementById('sysinfoGridArm64');
+      const sysinfoGridArmhf = document.getElementById('sysinfoGridArmhf');
+      if (archSpecTabs && sysinfoGridArm64 && sysinfoGridArmhf) {
+        archSpecTabs.querySelectorAll('.arch-tab-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const isArm64 = btn.dataset.archTab !== 'armhf';
+            sysinfoGridArm64.style.display = isArm64 ? '' : 'none';
+            sysinfoGridArmhf.style.display = isArm64 ? 'none' : '';
+            archSpecTabs.querySelectorAll('.arch-tab-btn').forEach(function (b) {
+              const cur = b === btn;
+              b.classList.toggle('active', cur);
+              b.setAttribute('aria-selected', cur ? 'true' : 'false');
+            });
+          });
+        });
+      }
+
       // 5. Changelog data (baked-in fallback + live sync from GitHub Version.json)
       const releaseData = {
         program: {
-          version: '1.4.9',
-          releaseDate: '05/12/2026',
-          description: 'Tối ưu toàn diện tốc độ xử lý trên Raspberry Pi (Wakeup, Mic WebRTC DSP, Hotword event-driven, Fast ALSA ding/dong mọi mức âm lượng, phát TTS nối tiếp không khựng, STT pre-buffer, cache regex/routing, AI Knowledge Base RAM vector + xoay vòng key khi gặp 429/401, giảm ghi thẻ nhớ SD ở Scheduler, cắt IPC Multiroom thừa ở API/MQTT, tra cứu Lịch Âm O(1)) và sửa lỗi HTTP 400 công tắc HASS.',
+          version: '1.5.7',
+          releaseDate: '14/12/2026',
+          description: 'Hỗ trợ song song 32-bit (Bullseye, nhánh main) & 64-bit ARM64 (Bookworm, nhánh main-arm64 — chạy từ Pi Zero 2W đến Pi 5), bổ sung 2 Micro Stereo Beamforming + Dual-AEC3 + LED DOA, microWakeWord v2 Offline, Streaming AI → TTS cuốn chiếu, vá ổn định Wi-Fi/AP & Rotary Encoder SPI EBUSY.',
           changes: [
-            { type: 'improvement', description: 'Tối ưu độ trễ luồng giọng nói (P0): bỏ chạy WebRTC NS/AGC trên frame discard, chuyển hotword sang event-driven, bật Fast ALSA ding/dong cho mọi mức Volume 1..100, hạ --file-caching TTS xuống 150ms, giữ chung Audio Focus giữa các câu TTS, đệm trước PCM song song bắt tay WSS ở stt_default và phát trực tiếp URL cho TTS Zalo.' },
-            { type: 'improvement', description: 'Tối ưu Routing, AI & dịch vụ nền (P1–P2): sửa 100% cache miss của action_signature(), cache regex Thời tiết/HASS/IR/Broadlink/Voice Routines, thêm circuit-breaker 60s + RAM vector matrix cache ở AI Knowledge Base, xoay vòng key 429/401 trong AI Engine, giảm bão fsync thẻ nhớ ở Scheduler và lập chỉ mục Lịch Âm O(1).' },
-            { type: 'fix', description: 'Sửa lỗi điều khiển công tắc Home Assistant (switch./input_boolean.) trả HTTP 400, thu gọn cảnh báo Youtube Warmup khi YouTube thay đổi base.js và khắc phục BufferError ở WebRTC MIC trên Python 3.9.' }
+            { type: 'feature', description: 'Phát hành nhánh 64-bit (main-arm64) cho Bookworm aarch64 (Pi Zero 2W → Pi 5) với 60 module Cython 64-bit, lõi Rust FFI đa kiến trúc, gộp tải cập nhật Chương trình + WebUI 1 lần qua Combined_Upgrade.php và khóa bảo vệ kiến trúc ELF/SOABI khi cập nhật OTA.' },
+            { type: 'improvement', description: 'Khắc phục rớt Wi-Fi qua đêm / kẹt AP trên Zero 2W (vbot-wifi-watchdog tắt power_save, làm mới radio trước khi bật wifi-connect, sửa màn trắng WebUI Wi-Fi Manager), ổn định LED WS2812 SPI trên Bookworm (core_freq=500, spidev.bufsiz=32768) và tự fallback RPi.GPIO khi chân Rotary Encoder gặp errno=16 EBUSY.' },
+            { type: 'fix', description: 'Hoàn thiện cấu hình 2 Micro Stereo + Thu thử A/B 5 giây + Thử LED DOA trên Config.php, sửa lưu select_field Input Boost WM8960, sửa cảnh báo sai dung lượng thẻ nhớ System_Information.php trên Bookworm và loại bỏ lỗi chmod __pycache__ khi cập nhật.' }
           ]
         },
         webui: {
-          version: '1.4.9',
-          releaseDate: '05/12/2026',
-          description: 'Tối ưu toàn diện tốc độ tải và phản hồi WebUI trên Raspberry Pi: cache 2 tầng kiểm tra quyền chmod, gộp truy vấn WiFi nmcli còn 1 lệnh duy nhất, đọc trực tiếp /proc và /sys tại Thông tin hệ thống kèm cache dữ liệu tĩnh, mở khóa session PHP khi tải tệp/chạy Python và tự tạm dừng SSE/timer khi ẩn tab trình duyệt.',
+          version: '1.5.6',
+          releaseDate: '13/12/2026',
+          description: 'Bổ sung cấu hình & kiểm tra trực tiếp 2 Micro Stereo (VU Meter L/R, hướng DOA, thu thử 5 giây so sánh A/B), cấu hình Smart EOS VAD, Smart Follow-up, LED chỉ hướng DOA kèm nút thử trực tiếp, gộp cập nhật Chương trình + WebUI 1 lần tải, đồng bộ FAQ 32-bit & 64-bit và sửa kiểm tra dung lượng thẻ nhớ Bookworm.',
           changes: [
-            { type: 'improvement', description: 'Thêm cache 2 tầng (sessionStorage 5 phút ở Notify.php + /tmp/ 3 phút ở Check_Connection.php), gộp WiFi nmcli từ 2N+1 lệnh xuống 1 lệnh, đọc trực tiếp /proc và /sys tại System_Information.php và cache scandir() thư mục nhạc ở Scheduler.php.' },
-            { type: 'fix', description: 'Bổ sung session_write_close() sau kiểm tra CSRF tại Calendar_Events.php, Upload_file_path.php và LAN_Ringtone_Upload.php; thay usleep() bằng stream_select() và sửa lỗi lặp 4 lần trong AI_Knowledge.php.' },
-            { type: 'improvement', description: 'Tự tạm ngắt SSE all_info sau 8 giây khi ẩn tab trình duyệt ở index.php (tự nối lại khi quay lại tab) và tạm dừng timer 1 giây khi ẩn tab ở Face.php.' }
+            { type: 'feature', description: 'Bổ sung tùy chọn gộp tải Program + WebUI trong Combined_Upgrade.php (_Program.php & _Dashboard.php), trang kiểm thử 2 Micro Stereo + Thu thử A/B + Thử LED DOA trực tiếp trên Config.php.' },
+            { type: 'improvement', description: 'Nâng cấp Runtime_Diagnostics.php (sức khỏe nguồn/nhiệt, độ trễ theo Ngày Giờ), sửa textarea câu lệnh Bluetooth kèm ngưỡng khớp 0.95 và cập nhật FAQ.php cho cả 32-bit & 64-bit.' },
+            { type: 'fix', description: 'Khắc phục select_field Input Boost WM8960, sửa System_Information.php cộng đủ phân vùng Bookworm tránh báo nhầm thẻ nhớ chưa mở rộng và sửa proxy API Auth / CSRF.' }
           ]
         },
         phicomm_r1: {
@@ -3417,7 +3498,7 @@
               changes: Array.isArray(json.changes) && json.changes.length ? json.changes : releaseData[key].changes
             };
             if (key === 'program') {
-              heroVersionBadge.textContent = 'Phiên bản v' + json.version + ' • Cập nhật ' + json.releaseDate;
+              heroVersionBadge.textContent = 'Phiên bản v' + json.version + ' • 32-bit & 64-bit • Cập nhật ' + json.releaseDate;
             }
             if (activeTab === key) renderChangelog(activeTab);
           })
