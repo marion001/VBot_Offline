@@ -66,7 +66,7 @@ $allowedActions = [
     'config_auto', 'auto_wifi_manager_only', 'auto_wifi_manager_and_speaker_ip',
     'enabled_vbot_api_external', 'disable_vbot_api_external',
     'install_picovoice', 'install_porcupine', 'set_time_zones',
-    'submit_rename_airplay', 'reset_homekit_pairing',
+    'submit_rename_airplay', 'reset_homekit_pairing', 'enable_firstboot_resize', 'expand_rootfs_reboot',
 ];
 if (!in_array($action, $allowedActions, true)) {
     error_log('Command AJAX rejected unsupported action: '.$action);
@@ -84,7 +84,7 @@ $confirmationActions = [
     'install_bluetooth_agent_service', 'install_bluetooth_config_main', 'fix_bluetooth_default', 'fix_time_zones',
     'config_auto', 'auto_wifi_manager_only', 'auto_wifi_manager_and_speaker_ip',
     'enabled_vbot_api_external', 'disable_vbot_api_external', 'install_picovoice', 'install_porcupine',
-    'reset_homekit_pairing',
+    'reset_homekit_pairing', 'expand_rootfs_reboot',
 ];
 if (in_array($action, $confirmationActions, true)
     && (!isset($_POST['confirmed']) || $_POST['confirmed'] !== '1')) {
@@ -147,6 +147,7 @@ $outputActions = [
     'status_bluealsa', 'logs_bluealsa', 'fix_bluetooth_default', 'logs_airplay', 'status_airplay', 'version_airplay',
     'cloudflared_tunnel_status', 'cloudflared_tunnel_list',
     'check_version_picovoice_porcupine', 'list_time_zones', 'check_time_zones',
+    'enable_firstboot_resize', 'expand_rootfs_reboot',
 ];
 $successMessages = [
     'chmod_vbot' => 'Đã cấp quyền 0777 cho VBot và WebUI.',
@@ -225,6 +226,8 @@ $successMessages = [
     'set_time_zones' => 'Đã thiết lập múi giờ hệ thống.',
     'submit_rename_airplay' => 'Đã đổi tên AirPlay.',
     'reset_homekit_pairing' => 'Đã đặt lại dữ liệu ghép đôi HomeKit.',
+    'enable_firstboot_resize' => 'Đã bật tự động mở rộng thẻ nhớ ở lần khởi động đầu tiên.',
+    'expand_rootfs_reboot' => 'Đã chạy mở rộng phân vùng thẻ nhớ (raspi-config --expand-rootfs) và lên lịch khởi động lại hệ thống.',
 ];
 
 if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
@@ -395,6 +398,36 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
             .' | base64 --decode | sudo sed -i -f - -- /etc/shairport-sync.conf'
             .' && sudo systemctl restart shairport-sync.service',
         'label' => 'AirPlay: '.$airplayName,
+    ];
+} elseif ($action === 'enable_firstboot_resize') {
+    $isBookwormFirstboot = (function_exists('vbotIsArm64') && vbotIsArm64())
+        || (is_file('/boot/firmware/cmdline.txt') && is_file('/usr/lib/raspberrypi-sys-mods/firstboot'));
+    if ($isBookwormFirstboot) {
+        $cmdlinePath = '/boot/firmware/cmdline.txt';
+        $resizeParam = 'init=/usr/lib/raspberrypi-sys-mods/firstboot';
+        $grepPattern = 'firstboot';
+    } else {
+        $cmdlinePath = is_file('/boot/firmware/cmdline.txt') ? '/boot/firmware/cmdline.txt' : '/boot/cmdline.txt';
+        $resizeParam = 'init=/usr/lib/raspi-config/init_resize.sh';
+        $grepPattern = 'init_resize\\.sh';
+    }
+    $commands[] = [
+        'command' => "grep -q '{$grepPattern}' {$cmdlinePath} || sudo sed -i 's|\$| {$resizeParam}|' {$cmdlinePath}",
+        'label' => "Bật firstboot resize trong {$cmdlinePath}",
+    ];
+    $commands[] = [
+        'command' => "cat {$cmdlinePath}",
+        'label' => "Xem nội dung {$cmdlinePath}",
+    ];
+} elseif ($action === 'expand_rootfs_reboot') {
+    $expandJobSuffix = str_replace('.', '-', uniqid('', true));
+    $commands[] = [
+        'command' => 'sudo raspi-config --expand-rootfs',
+        'label' => 'Mở rộng phân vùng thẻ nhớ (raspi-config --expand-rootfs)',
+    ];
+    $commands[] = [
+        'command' => 'sudo systemd-run --quiet --on-active=3s --unit=vbot-expand-reboot-'.$expandJobSuffix.' /bin/systemctl reboot',
+        'label' => 'Khởi động lại Raspberry Pi để áp dụng dung lượng mới',
     ];
 } elseif ($action === 'fix_bluetooth_default') {
     $bluetoothRoot = rtrim($VBot_Offline, '/').'/resource/bluetooth';

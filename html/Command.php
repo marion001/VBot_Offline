@@ -238,6 +238,8 @@ include 'html_head.php';
                           <li><button onclick="command_php('list_systemctl_enabled')" class="dropdown-item text-danger" type="button" title="Các dịch vụ đang khởi động cùng hệ thống">Systemctl List Enable</button></li>
                           <li><button onclick="command_php('sudo_alsactl_store')" class="dropdown-item text-danger" type="button" title="Lưu cấu hình âm thanh alsamixer">sudo alsactl store</button></li>
                           <li><button onclick="command_php('Stop_Service_Unnecessary_Processes')" class="dropdown-item text-danger" type="button" title="Tắt các tiến trình service không cần thiết trên hệ thống">Tắt các tiến trình Service không cần thiết</button></li>
+                          <li><button onclick="command_php('enable_firstboot_resize')" class="dropdown-item text-danger" type="button" title="Thêm tham số tự động mở rộng dung lượng thẻ nhớ ở lần boot đầu (tự phân biệt 32-bit và 64-bit) trước khi xuất file IMG">Bật Tự Mở Rộng Thẻ Nhớ /boot/cmdline.txt (Firstboot Resize)</button></li>
+                          <li><button onclick="command_php('expand_rootfs_reboot')" class="dropdown-item text-danger" type="button" title="Chạy tự động sudo raspi-config --expand-rootfs (6 Advanced Options -> A1 Expand Filesystem) và khởi động lại ngay">Mở Rộng Thẻ Nhớ (Expand Filesystem + Reboot)</button></li>
                           <li><button onclick="command_php('os_image_created')" class="dropdown-item text-danger" type="button" title="Kiểm tra phiên bản OS IMG">Phiên bản OS IMG</button></li>
                         </ul>
                       </div>

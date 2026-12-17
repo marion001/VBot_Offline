@@ -118,14 +118,20 @@ include 'html_head.php';
 
     <?php
     if ($card_size > 0 && $unallocated_size > 500 * 1024 * 1024) {
+      $unallocGb = round($unallocated_size / 1073741824, 2);
       echo '<div class="alert alert-danger" role="alert">
-  ⚠️  Hệ thống **chưa mở rộng hết dung lượng thẻ nhớ<br/>
-- Đăng nhập vào ssh rồi gõ lệnh sau:<br/>
-$: <b>sudo raspi-config</b><br/>
-- Chọn: <b>(6)Advance Options</b> -> <b>(A1)Expand File System</b> đợi vài giây -> <b>OK</b> -> <b>Fish</b> -> <b>Yes</b> để rebot
-  
+  <div class="fw-bold mb-1">⚠️ Hệ thống chưa mở rộng hết dung lượng thẻ nhớ (còn khoảng ' . htmlspecialchars((string)$unallocGb, ENT_QUOTES, 'UTF-8') . ' GB chưa sử dụng)</div>
+  - Nhấn nút bên dưới để hệ thống tự động chạy mở rộng phân vùng (<code>sudo raspi-config --expand-rootfs</code>) và khởi động lại ngay.<br/>
+  - Hoặc chạy thủ công qua SSH: <b>sudo raspi-config</b> → <b>(6) Advanced Options</b> → <b>(A1) Expand Filesystem</b> → <b>OK</b> → <b>Finish</b> → <b>Yes</b> để reboot.
+  <div class="mt-3 d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-danger" onclick="command_php(\'expand_rootfs_reboot\')">
+      <i class="bi bi-arrows-fullscreen"></i> Tự Động Mở Rộng Thẻ Nhớ &amp; Reboot Ngay
+    </button>
+    <a href="Command.php" class="btn btn-outline-danger">
+      <i class="bi bi-terminal"></i> Mở trang Command
+    </a>
+  </div>
 </div>';
-      echo "➡  Hãy chạy: sudo raspi-config → Advanced Options → Expand Filesystem\n";
     }
     ?>
 

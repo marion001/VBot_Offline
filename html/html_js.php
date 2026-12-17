@@ -2070,13 +2070,17 @@ function command_php(command_line, reload_page = null) {
         'config_auto', 'auto_wifi_manager_only', 'auto_wifi_manager_and_speaker_ip',
         'enabled_vbot_api_external', 'disable_vbot_api_external',
         'install_picovoice', 'install_porcupine', 'set_time_zones', 'submit_rename_airplay',
-        'reset_homekit_pairing'
+        'reset_homekit_pairing', 'enable_firstboot_resize', 'expand_rootfs_reboot'
     ];
     if (allowedCommands.indexOf(command_line) === -1) {
         show_message('Thao tác không được hỗ trợ.');
         return;
     }
     if (command_line === 'reboot_os' && !confirm('Bạn có chắc chắn muốn khởi động lại hệ thống VBot?')) {
+        return;
+    }
+    if (command_line === 'expand_rootfs_reboot'
+        && !confirm('Tác vụ này sẽ chạy mở rộng dung lượng thẻ nhớ (raspi-config --expand-rootfs) và tự động khởi động lại Raspberry Pi sau 3 giây. Bạn có chắc chắn muốn tiếp tục?')) {
         return;
     }
     if (command_line === 'fix_asound_airplay'
@@ -2173,6 +2177,7 @@ function command_php(command_line, reload_page = null) {
         requestData += '&airplay_name=' + encodeURIComponent(airplayNameInput ? airplayNameInput.value : '');
     }
     if (command_line === 'reboot_os'
+        || command_line === 'expand_rootfs_reboot'
         || command_line === 'fix_asound_airplay'
         || command_line === 'Stop_Service_Unnecessary_Processes'
         || fileChangeActions.indexOf(command_line) !== -1) {
