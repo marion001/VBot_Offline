@@ -30,3 +30,7 @@ backup_so
 
 # Nhưng vẫn cho phép composer.lock
 !/html/includes/other_data/Google_Driver_PHP/composer.lock
+
+# Local dual-arch release tool & arm64 .so staging (never push to GitHub)
+/push_release/
+/so_arm64/
