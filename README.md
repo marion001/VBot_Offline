@@ -10,8 +10,8 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 VBot Assistant duy trì **2 nhánh phát hành chính thức từ cùng một mã nguồn** trên GitHub để tương thích trọn vẹn từ Raspberry Pi Zero 2 W đến Raspberry Pi 5:
 
-- 🔵 **Nhánh 32-bit (ARMhf — Bullseye):** [https://github.com/marion001/VBot_Offline/tree/main](https://github.com/marion001/VBot_Offline/tree/main)
-- 🟢 **Nhánh 64-bit (ARM64 / aarch64 — Bookworm):** [https://github.com/marion001/VBot_Offline/tree/main-arm64](https://github.com/marion001/VBot_Offline/tree/main-arm64)
+- 🔵 **Nhánh 32-bit (ARMhf — Bullseye):** [Mã nguồn GitHub (`main`)](https://github.com/marion001/VBot_Offline/tree/main) · [**Tải OS IMG 32-bit (Google Drive)**](https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link)
+- 🟢 **Nhánh 64-bit (ARM64 / aarch64 — Bookworm):** [Mã nguồn GitHub (`main-arm64`)](https://github.com/marion001/VBot_Offline/tree/main-arm64) · [**Tải OS IMG 64-bit (Google Drive)**](https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link)
 - 📖 **Tự cài đặt trên OS trắng (32-bit & 64-bit):** [Hướng Dẫn Cài Đặt VBot Trên Hệ Điều Hành Mới (README_CAI_DAT_OS_MOI.md)](README_CAI_DAT_OS_MOI.md)
 
 > **Lưu ý chọn nhánh:** Khi cập nhật OTA qua WebUI hoặc CLI, hệ thống tự nhận diện kiến trúc (`uname -m`) để chọn đúng nhánh (`main` cho 32-bit, `main-arm64` cho 64-bit) và có lớp khóa bảo vệ ELF/SOABI chống cài nhầm bản khác kiến trúc. **Không trộn file `.so` giữa 2 nhánh.**
@@ -55,7 +55,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 
 ## Mục lục
 - 🌐 Trang Chủ Chính Thức VBot Assistant: [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline)
-- Tài Liệu OS IMG Liên Quan Tới VBot: [Google Drive - VBot Images](https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ)
+- Tài Liệu OS IMG Liên Quan Tới VBot: [IMG 32-bit (Google Drive)](https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link) · [IMG 64-bit (Google Drive)](https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link)
 - [Cài VBot Client Cho ESP, PhicommR1](https://github.com/marion001/VBot_Client_Offline)
 - [Liên Kết Dữ Liệu VBot Vào Home Assistant (HASS), Assist Qua Custom Component](https://github.com/marion001/VBot_Offline_Custom_Component)
 - [Tính năng chính](#tính-năng-chính)
@@ -792,9 +792,10 @@ Nếu giao diện chưa nhận JavaScript/CSS mới, tải lại bằng `Ctrl + 
 
 ### Cách khuyến nghị: sử dụng image VBot
 
-Image dựng sẵn cho Raspberry Pi Zero 2W được cung cấp tại:
+Image dựng sẵn cho Raspberry Pi (Pi Zero 2W → Pi 5) được cung cấp tại Google Drive chính thức:
 
-[Google Drive - VBot Images](https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ)
+- 🔵 **Thư mục OS IMG 32-bit (Bullseye):** [Tải VBot OS IMG 32-bit](https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link)
+- 🟢 **Thư mục OS IMG 64-bit (Bookworm — Pi Zero 2 W → Pi 5):** [Tải VBot OS IMG 64-bit](https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link)
 
 Chọn image theo phần cứng audio:
 
