@@ -74,9 +74,24 @@ if ($rootDev !== '' && strpos($rootDev, '/dev/') === 0) {
   }
 }
 
-// Đọc dung lượng
+// Đọc dung lượng (cộng tổng tất cả các phân vùng trên ổ gốc gồm cả /boot 256MB Bullseye hoặc /boot/firmware 512MB Bookworm)
 $root_size = read_partition_size($root_partition_path);
 $card_size = read_partition_size($sd_card_path);
+$allocated_size = $root_size;
+$cardDevName = basename(dirname($sd_card_path));
+if ($cardDevName !== '' && is_dir('/sys/block/' . $cardDevName)) {
+  $partSizeFiles = glob('/sys/block/' . $cardDevName . '/' . $cardDevName . '*/size') ?: [];
+  if (!empty($partSizeFiles)) {
+    $sumParts = 0;
+    foreach ($partSizeFiles as $pf) {
+      $sumParts += read_partition_size($pf);
+    }
+    if ($sumParts > $allocated_size) {
+      $allocated_size = $sumParts;
+    }
+  }
+}
+$unallocated_size = max(0, $card_size - $allocated_size);
 
 ?>
 <!DOCTYPE html>
@@ -102,7 +117,7 @@ include 'html_head.php';
     </div>
 
     <?php
-    if ($card_size > 0 && ($card_size - $root_size) > 500 * 1024 * 1024) {
+    if ($card_size > 0 && $unallocated_size > 500 * 1024 * 1024) {
       echo '<div class="alert alert-danger" role="alert">
   ⚠️  Hệ thống **chưa mở rộng hết dung lượng thẻ nhớ<br/>
 - Đăng nhập vào ssh rồi gõ lệnh sau:<br/>
