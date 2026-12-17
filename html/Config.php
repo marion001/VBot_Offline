@@ -2086,7 +2086,7 @@ function select_field($id, $label, $options, $selected, $disabled_options = [], 
   $help = vbotConfigFieldHelp($id, $help);
   if ($tableCell) {
     $html='<select class="form-select border-success" name="'.htmlspecialchars($id,ENT_QUOTES,'UTF-8').'" id="'.htmlspecialchars($id,ENT_QUOTES,'UTF-8').'" aria-label="'.htmlspecialchars($label,ENT_QUOTES,'UTF-8').'">';
-    foreach ($options as $value=>$text) $html.='<option value="'.$value.'" '.($value===$selected?'selected':'').' '.(in_array($value,$disabled_options)?'disabled':'').'>'.$text.'</option>';
+    foreach ($options as $value=>$text) $html.='<option value="'.$value.'" '.((string)$value===(string)$selected?'selected':'').' '.(in_array($value,$disabled_options)?'disabled':'').'>'.$text.'</option>';
     return $html.'</select>'.vbotConfigHelpIcon($help);
   }
   $label .= vbotConfigHelpIcon($help);
@@ -2096,7 +2096,7 @@ function select_field($id, $label, $options, $selected, $disabled_options = [], 
     <div class='col-sm-9'>
       <select class='form-select border-success' name='$id' id='$id'>";
   foreach ($options as $value => $text) {
-    $sel = ($value === $selected) ? 'selected' : '';
+    $sel = ((string)$value === (string)$selected) ? 'selected' : '';
     $dis = (in_array($value, $disabled_options)) ? 'disabled' : '';
     $html .= "<option value='$value' $sel $dis>$text</option>";
   }
