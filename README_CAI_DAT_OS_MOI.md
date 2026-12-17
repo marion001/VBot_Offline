@@ -2,8 +2,8 @@
 
 Tài liệu này dành cho người dùng muốn **tự cài đặt VBot Assistant từ đầu trên Raspberry Pi OS trắng** (hoặc các thiết bị Linux tương thích với đường dẫn thư mục tùy ý), thay vì dùng file `.img` dựng sẵn.
 
-- 🔵 **Bản 32-bit (`main`):** [https://github.com/marion001/VBot_Offline/tree/main](https://github.com/marion001/VBot_Offline/tree/main)
-- 🟢 **Bản 64-bit (`main-arm64`):** [https://github.com/marion001/VBot_Offline/tree/main-arm64](https://github.com/marion001/VBot_Offline/tree/main-arm64)
+- 🔵 **Bản 32-bit (`main`):** [Mã nguồn GitHub](https://github.com/marion001/VBot_Offline/tree/main) · [Tải OS IMG 32-bit (Google Drive)](https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link)
+- 🟢 **Bản 64-bit (`main-arm64`):** [Mã nguồn GitHub](https://github.com/marion001/VBot_Offline/tree/main-arm64) · [Tải OS IMG 64-bit (Google Drive)](https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link)
 - ↩️ **Quay lại tài liệu tổng quan:** [README.md](README.md)
 
 ---
