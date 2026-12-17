@@ -12,6 +12,7 @@ VBot Assistant duy trì **2 nhánh phát hành chính thức từ cùng một m�
 
 - 🔵 **Nhánh 32-bit (ARMhf — Bullseye):** [https://github.com/marion001/VBot_Offline/tree/main](https://github.com/marion001/VBot_Offline/tree/main)
 - 🟢 **Nhánh 64-bit (ARM64 / aarch64 — Bookworm):** [https://github.com/marion001/VBot_Offline/tree/main-arm64](https://github.com/marion001/VBot_Offline/tree/main-arm64)
+- 📖 **Tự cài đặt trên OS trắng (32-bit & 64-bit):** [Hướng Dẫn Cài Đặt VBot Trên Hệ Điều Hành Mới (README_CAI_DAT_OS_MOI.md)](README_CAI_DAT_OS_MOI.md)
 
 > **Lưu ý chọn nhánh:** Khi cập nhật OTA qua WebUI hoặc CLI, hệ thống tự nhận diện kiến trúc (`uname -m`) để chọn đúng nhánh (`main` cho 32-bit, `main-arm64` cho 64-bit) và có lớp khóa bảo vệ ELF/SOABI chống cài nhầm bản khác kiến trúc. **Không trộn file `.so` giữa 2 nhánh.**
 
@@ -73,7 +74,7 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 - [Cập nhật chương trình và WebUI](#cập-nhật-chương-trình-và-webui)
 - [Runtime Diagnostics và Watchdog](#runtime-diagnostics-và-watchdog)
 - [WebUI](#webui)
-- [Cài đặt và khởi chạy](#cài-đặt-và-khởi-chạy)
+- [Cài đặt và khởi chạy](#cài-đặt-và-khởi-chạy) · [Hướng dẫn tự cài trên OS mới](README_CAI_DAT_OS_MOI.md)
 - [Cấu hình](#cấu-hình)
 - [Kiểm thử](#kiểm-thử)
 - [Xử lý sự cố](#xử-lý-sự-cố)
@@ -809,6 +810,26 @@ Quy trình chung:
 4. Kiểm tra microphone, loa, LED và nút nhấn.
 5. Cập nhật thông tin cá nhân, API key và token dịch vụ trong WebUI.
 6. Khởi động lại VBot (Restart vbot) sau khi mỗi lần thay đổi cấu hình để áp dụng dữ liệu
+
+### Tự cài đặt từ đầu trên hệ điều hành mới (32-bit & 64-bit)
+
+Nếu bạn tự flash **Raspberry Pi OS Lite (Legacy)** trắng (hỗ trợ cả **Pi Zero 2 W → Pi 5**, dùng được ngoài `/home/pi/VBot_Offline`), hãy xem hướng dẫn chi tiết từng bước tại:
+
+👉 **[README_CAI_DAT_OS_MOI.md — Hướng Dẫn Tự Cài Đặt VBot Assistant Trên Hệ Điều Hành Mới](README_CAI_DAT_OS_MOI.md)**
+
+Tóm tắt quy trình cài nhanh trên **64-bit Bookworm (`main-arm64`)**:
+1. Cấu hình `dtoverlay` soundcard (`googlevoicehat-soundcard` cho I2S hoặc `wm8960-soundcard` cho WM8960) trong `/boot/firmware/config.txt` và tạo file `/os_image_created.txt`.
+2. Tải mã nguồn nhánh `main-arm64` và chạy script cài nền tảng 1 lệnh:
+   ```bash
+   git clone --depth 1 --branch main-arm64 https://github.com/marion001/VBot_Offline.git ~/VBot_Offline
+   cd ~/VBot_Offline
+   sudo bash resource/tools/install_vbot_arm64_bookworm.sh
+   ```
+3. Cài **WebRTC 2.1 AEC3 + PJSIP + ALSA Mixer** và kiểm tra 24 hạng mục:
+   ```bash
+   sudo bash resource/tools/fix_and_verify_audio_webrtc.sh
+   ```
+4. Cài thêm các dịch vụ tùy chọn theo hướng dẫn trong [README_CAI_DAT_OS_MOI.md](README_CAI_DAT_OS_MOI.md) (AirPlay 2 `install_airplay_v3.sh`, HomeKit `HomeKit/install.sh`, Spotify `spotify/install.sh`, DLNA `dlna_renderer/install.sh`, Internal IR `internal_ir/install_internal_ir.sh`) rồi `sudo reboot`.
 
 ### Chạy bằng service
 
