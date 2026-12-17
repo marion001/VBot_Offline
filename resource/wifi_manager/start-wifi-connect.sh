@@ -2,8 +2,26 @@
 # VBOT_PAN_WIFI_RECOVERY_V5
 export LC_ALL=C.UTF-8
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
-if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && [ -x /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog ]; then
-    exec /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog
+_vbot_elf_ok() {
+    local f="$1"
+    [ -x "$f" ] || return 1
+    local cls; cls=$(od -An -j4 -N1 -tu1 "$f" 2>/dev/null | tr -d ' \n')
+    case "$(uname -m)" in
+        aarch64|arm64) [ "$cls" = "2" ] ;;
+        arm*)          [ "$cls" = "1" ] ;;
+        *)             return 0 ;;
+    esac
+}
+_vbot_pick_bin() {
+    local base="$1" name="$2"
+    case "$(uname -m)" in
+        aarch64|arm64) [ -x "$base/arm64/$name" ] && { echo "$base/arm64/$name"; return 0; } ;;
+    esac
+    echo "$base/$name"
+}
+WIFI_WD_BIN="$(_vbot_pick_bin /home/pi/VBot_Offline/resource/wifi_manager/bin vbot-wifi-watchdog)"
+if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && _vbot_elf_ok "$WIFI_WD_BIN"; then
+    exec "$WIFI_WD_BIN"
 fi
 sleep 5
 # Chu kỳ tạm hạ AP (khi không có client) để về Station quét & nối lại Wi-Fi nhà (chip Broadcom không quét được ở AP mode).
@@ -305,7 +323,7 @@ raise SystemExit(0 if pending else 1)' ; then
     if wifi_station_connected; then
         OFFLINE_SINCE=0
         CURRENT_IP=$(ip -4 -o addr show dev wlan0 scope global | awk '{split($4,a,"/"); print a[1]; exit}')
-        CURRENT_SSID=$(iwgetid -r)
+        CURRENT_SSID=$(iwgetid -r 2>/dev/null || iw dev wlan0 link 2>/dev/null | awk -F'SSID: ' '/SSID:/{print $2; exit}' || nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
         OLD_IP=$(cat /home/pi/ip.txt 2>/dev/null)
         OLD_WIFI=$(cat /home/pi/wifi.txt 2>/dev/null)
         if [ -n "$CURRENT_SSID" ] && [ -n "$CURRENT_IP" ] && { [ "$OLD_IP" != "$CURRENT_IP" ] || [ "$OLD_WIFI" != "$CURRENT_SSID" ]; }; then

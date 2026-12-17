@@ -2,8 +2,26 @@
 # VBOT_PAN_WIFI_RECOVERY_V5
 export LC_ALL=C.UTF-8
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
-if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && [ -x /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog ]; then
-    exec /home/pi/VBot_Offline/resource/wifi_manager/bin/vbot-wifi-watchdog --wifi-only
+_vbot_elf_ok() {
+    local f="$1"
+    [ -x "$f" ] || return 1
+    local cls; cls=$(od -An -j4 -N1 -tu1 "$f" 2>/dev/null | tr -d ' \n')
+    case "$(uname -m)" in
+        aarch64|arm64) [ "$cls" = "2" ] ;;
+        arm*)          [ "$cls" = "1" ] ;;
+        *)             return 0 ;;
+    esac
+}
+_vbot_pick_bin() {
+    local base="$1" name="$2"
+    case "$(uname -m)" in
+        aarch64|arm64) [ -x "$base/arm64/$name" ] && { echo "$base/arm64/$name"; return 0; } ;;
+    esac
+    echo "$base/$name"
+}
+WIFI_WD_BIN="$(_vbot_pick_bin /home/pi/VBot_Offline/resource/wifi_manager/bin vbot-wifi-watchdog)"
+if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && _vbot_elf_ok "$WIFI_WD_BIN"; then
+    exec "$WIFI_WD_BIN" --wifi-only
 fi
 sleep 5
 # Chu kỳ tạm hạ AP (khi không có client) để về Station quét & nối lại Wi-Fi nhà (chip Broadcom không quét được ở AP mode).

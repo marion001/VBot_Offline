@@ -52,7 +52,7 @@ include 'html_head.php';
             <center>
               <?php
               $logDirectory = $VBot_Offline . 'resource/log';
-              $logFiles = glob($logDirectory . '/*.log');
+              $logFiles = (glob($logDirectory . '/*.log') ?: []);
               if (!empty($logFiles)) {
                 echo '<div class="input-group">';
                 echo '<select class="form-select border-success" name="logFileSelect" id="logFileSelect">';

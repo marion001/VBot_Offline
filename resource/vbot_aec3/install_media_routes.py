@@ -181,7 +181,7 @@ def main():
     aec = smart.get('audio_processing', {}).get('aec3', smart.get('aec3', {}))
     if aec.get('external_sources'):
         raise RuntimeError('Cấu hình đã bật đường âm thanh chung nhưng thiết lập hệ thống chưa đầy đủ. Cần kiểm tra hoặc khôi phục từ bản sao lưu trước khi cài lại.')
-    prefix = Path('/home/pi/VBot_AEC3')
+    prefix = root.parent / 'VBot_AEC3'
     backup = prefix / 'routing_backups' / datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     bus = (Path(__file__).with_name('media_bus.conf')).read_text(encoding='utf-8')
     asound = Path('/etc/asound.conf')

@@ -1349,7 +1349,8 @@
                     "cpu_info",
                     "cpu_serial",
                     "__pycache__"
-                ]
+                ],
+                "rollback_program_on_start_failure": true
             }
         },
         "web_interface": {

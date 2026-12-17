@@ -165,7 +165,7 @@ include 'html_head.php';
         $configNewData = json_decode($configNewContent, true);
         $configOldData = json_decode($configOldContent, true);
         if ($configNewData === null || $configOldData === null) {
-            $messages[] = "<font color=red>- Lỗi khi giải mã nội dung JSON từ một trong các tệp <b>$configNewData</b> hoặc <b>$configOldData</b> để chuyển dữ liệu</font>";
+            $messages[] = "<font color=red>- Lỗi khi giải mã nội dung JSON từ một trong các tệp <b>$configNewPath</b> hoặc <b>$configOldPath</b> để chuyển dữ liệu</font>";
             return false;
         }
         $missingKeys = [];
@@ -234,7 +234,7 @@ include 'html_head.php';
         if (is_file($dir) || is_link($dir)) {
             return @unlink($dir);
         }
-        $files = scandir($dir);
+        $files = (scandir($dir) ?: []);
         foreach ($files as $file) {
             if ($file == '.' || $file == '..') {
                 continue;
@@ -327,7 +327,7 @@ include 'html_head.php';
     function deleteDir($dirPath){
         if (!vbotProgramIsTemporaryPath($dirPath)) return false;
         if (!is_dir($dirPath)) return;
-        $files = scandir($dirPath);
+        $files = (scandir($dirPath) ?: []);
         foreach ($files as $file) {
             if ($file == '.' || $file == '..') continue;
             $filePath = $dirPath . "/" . $file;
@@ -344,7 +344,7 @@ include 'html_head.php';
     function delete_in_Dir($dirPath){
         if (!vbotProgramIsTemporaryPath($dirPath)) return false;
         if (!is_dir($dirPath)) return;
-        $files = scandir($dirPath);
+        $files = (scandir($dirPath) ?: []);
         foreach ($files as $file) {
             if ($file == '.' || $file == '..') continue;
             $filePath = $dirPath . "/" . $file;
@@ -420,12 +420,13 @@ include 'html_head.php';
 
     #Tải xuống repo git, không dùng lệnh git clone
     function downloadGitRepoAsNamedZip($repoUrl, $destinationDir){
-        global $messages;
-        $messages[] = "<font color=green>- Đang tiến hành tải xuống bản cập nhật...</font>";
+        global $messages, $Config;
+        $updateBranch = vbotDefaultUpdateBranch($Config ?? null);
+        $messages[] = "<font color=green>- Đang tiến hành tải xuống bản cập nhật (nhánh: <b>" . htmlspecialchars($updateBranch, ENT_QUOTES, 'UTF-8') . "</b>)...</font>";
         $repoName = basename(parse_url($repoUrl, PHP_URL_PATH));
         $zipFile = $destinationDir . "/" . $repoName . ".zip";
         $partialFile = $zipFile . '.part';
-        $zipUrl = rtrim($repoUrl, '/') . "/archive/refs/heads/main.zip";
+        $zipUrl = rtrim($repoUrl, '/') . "/archive/refs/heads/" . rawurlencode($updateBranch) . ".zip";
         if (!is_dir($destinationDir)) {
             if (!mkdir($destinationDir, 0777, true) && !is_dir($destinationDir)) {
                 $messages[] = "<font color=red>- Không thể tạo thư mục tải bản cập nhật</font>";
@@ -545,7 +546,6 @@ include 'html_head.php';
                     }
                 }
             }
-            $extractedFolder = $destinationDir . "/" . $repoName . "-main";
             if (!$zip->extractTo($destinationDir)) {
                 $zip->close();
                 @unlink($zipFile);
@@ -554,6 +554,7 @@ include 'html_head.php';
                 return null;
             }
             $zip->close();
+            $extractedFolder = vbotFindExtractedZipRoot($destinationDir, [$repoName . '-' . $updateBranch, $repoName . '-main']);
             if (!unlink($zipFile)) {
                 error_log('[PHP Program ERROR] Không thể xóa tệp ZIP tạm: ' . $zipFile);
             }
@@ -622,7 +623,7 @@ include 'html_head.php';
               $messages[] = "<font color=red>- Tệp có phần mở rộng: <b>'$ext'</b> không được sao lưu</font>";
           }
 			*/
-            $Backup_File_Names = glob($Backup_Dir_Save_VBot . '/*.tar.gz');
+            $Backup_File_Names = (glob($Backup_Dir_Save_VBot . '/*.tar.gz') ?: []);
             $numBackupFiles = count($Backup_File_Names);
             $Limit_Backup_Files = max(1, intval($Limit_Backup_Files));
             if ($numBackupFiles > $Limit_Backup_Files) {
@@ -850,7 +851,7 @@ include 'html_head.php';
             return false;
         }
         $unit = 'vbot-webui-update-program-' . time() . '-' . bin2hex(random_bytes(3));
-        $arguments = ['python3', $script];
+        $arguments = ['python3', $script, '--branch', vbotDefaultUpdateBranch($GLOBALS['Config'] ?? null)];
         if ($soundNotification) {
             $arguments[] = '--start-sound';
         } else {
@@ -1241,6 +1242,11 @@ include 'html_head.php';
                     if (!is_null($download_Git_Repo_As_Named_Zip) &&
                         (!vbotUpgradeValidateJson($download_Git_Repo_As_Named_Zip . '/Config.json', $messages, 'PROGRAM', 'Config.json') ||
                          !vbotUpgradeValidateJson($download_Git_Repo_As_Named_Zip . '/Version.json', $messages, 'PROGRAM', 'Version.json'))) {
+                        deleteDirectory($Download_Path);
+                        $download_Git_Repo_As_Named_Zip = null;
+                    }
+                    if (!is_null($download_Git_Repo_As_Named_Zip) &&
+                        !vbotValidatePackageElfAbi($download_Git_Repo_As_Named_Zip, $messages, 'PROGRAM')) {
                         deleteDirectory($Download_Path);
                         $download_Git_Repo_As_Named_Zip = null;
                     }
@@ -1678,7 +1684,8 @@ if (isset($_POST['Check_For_Upgrade'])) {
         $git_username   = $pathParts[0];
         $git_repository = $pathParts[1];
         $localFile = $VBot_Offline . 'Version.json';
-        $apiUrl = "https://api.github.com/repos/$git_username/$git_repository/contents/Version.json?ref=main";
+        $updateBranch = vbotDefaultUpdateBranch($Config ?? null);
+        $apiUrl = "https://api.github.com/repos/$git_username/$git_repository/contents/Version.json?ref=" . rawurlencode($updateBranch);
         if (file_exists($localFile)) {
             $localContent = file_get_contents($localFile);
             $localData    = json_decode($localContent, true);
@@ -1721,8 +1728,8 @@ if (isset($_POST['Check_For_Upgrade'])) {
 											  <li>Nội Dung Thay Đổi:
 											  <ul>
 											   <li>Tính Năng: {$check_lib_noti} <marquee>{$check_lib_noti}</marquee></li>
-											   <li>Sửa Lỗi: <font color=red><b>{$remoteData['changes'][1]['description']}</b></font></li>
-											   <li>Cải Tiến: <font color=red><b>{$remoteData['changes'][2]['description']}</b></font></li>
+											   <li>Sửa Lỗi: <font color=red><b>" . htmlspecialchars((string)($remoteData['changes'][1]['description'] ?? 'Không có thông tin'), ENT_QUOTES, 'UTF-8') . "</b></font></li>
+											   <li>Cải Tiến: <font color=red><b>" . htmlspecialchars((string)($remoteData['changes'][2]['description'] ?? 'Không có thông tin'), ENT_QUOTES, 'UTF-8') . "</b></font></li>
 											  </ul>
 											  </li>
 											  </ul>

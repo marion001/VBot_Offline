@@ -12,20 +12,23 @@ import tempfile
 import time
 
 FIRMWARE = Path('/lib/firmware/brcm')
-BACKUPS = Path('/home/pi/VBot_AEC3/bluetooth_coexistence_backups')
+BACKUPS = Path(__file__).resolve().parents[3] / 'VBot_AEC3' / 'bluetooth_coexistence_backups'
 MODEL = Path('/proc/device-tree/model')
 VALUES = {'btc_mode': '1', 'btc_params8': '0x4e20', 'btc_params1': '0x7530'}
 NAMES = {'1': 'brcmfmac43436s-sdio', '2': 'brcmfmac43436-sdio'}
+ALLOWED_LOG_NAMES = {'1': {'brcmfmac43436s-sdio', 'brcmfmac43430-sdio'}, '2': {'brcmfmac43436-sdio', 'brcmfmac43430-sdio'}}
 
 
 def classify(model, logs):
     if 'Raspberry Pi Zero 2 W' not in model:
         return None
-    matches = re.findall(r'using brcm/(brcmfmac43436s?-sdio) for chip BCM43430/([12])', logs)
+    matches = re.findall(r'using brcm/(brcmfmac4343(?:6s?|0)-sdio) for chip BCM43430/([12])', logs)
     if not matches:
         return None
     name, revision = matches[-1]
-    return name if NAMES[revision] == name else None
+    if name in ALLOWED_LOG_NAMES.get(revision, set()):
+        return name
+    return None
 
 
 def detect():

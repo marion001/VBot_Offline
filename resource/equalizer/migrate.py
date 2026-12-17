@@ -44,12 +44,13 @@ def main():
                 value=bands[key]
                 minimum,maximum=(0,100) if key=='wet_percent' else (-12,0 if key=='preamp_db' else 12)
                 if type(value) not in (int,float) or not math.isfinite(value) or not minimum<=value<=maximum:raise ValueError('Invalid saved EQ '+key)
+        aec3_base=config.resolve().parent.parent/'VBot_AEC3'
         if state!=previous:
-            backup=Path('/home/pi/VBot_AEC3/eq_config_backups')/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+            backup=aec3_base/'eq_config_backups'/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
             backup.mkdir(parents=True,exist_ok=True);shutil.copy2(data,backup/'settings.json');write(data,state)
         minimal={'active':legacy.get('active',False)}
         if legacy!=minimal:
-            backup=Path('/home/pi/VBot_AEC3/eq_config_backups')/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+            backup=aec3_base/'eq_config_backups'/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
             backup.mkdir(parents=True,exist_ok=True);shutil.copy2(config,backup/'Config.json')
             c.setdefault('media_player',{})['equalizer']=minimal;write(config,c)
     print('EQ presets ready; Config.json contains only the EQ switch')

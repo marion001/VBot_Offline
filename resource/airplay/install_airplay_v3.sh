@@ -38,7 +38,8 @@ VBOT_BOARD_TYPE=""
 
 VBot_FULL_NAME=false
 
-CONFIG_FILE="/home/pi/VBot_Offline/Config.json"
+VBOT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CONFIG_FILE="${VBOT_ROOT}/Config.json"
 
 #Lấy Tên Trong Config VBot Làm Tên AirPlay
 load_vbot_full_name() {
@@ -83,8 +84,8 @@ apply_asound_conf_vbot() {
     OS_FILE="/os_image_created.txt"
     DEST_CONF="/etc/asound.conf"
 
-    WM8960_CONF="/home/pi/VBot_Offline/resource/asound_conf/wm8960_asound.conf"
-    I2S_CONF="/home/pi/VBot_Offline/resource/asound_conf/i2s_asound.conf"
+    WM8960_CONF="${VBOT_ROOT}/resource/asound_conf/wm8960_asound.conf"
+    I2S_CONF="${VBOT_ROOT}/resource/asound_conf/i2s_asound.conf"
 
     # Kiểm tra file OS tồn tại
     if [ ! -f "$OS_FILE" ]; then
@@ -678,7 +679,7 @@ main() {
         avahi-daemon libavahi-client-dev libssl-dev
         libsoxr-dev libplist-dev libsodium-dev libgcrypt-dev
         libavutil-dev libavcodec-dev libavformat-dev libplist-utils
-        uuid-dev libgcrypt20-dev xxd alsa-utils libmosquitto-dev mosquitto mosquitto-clients zram-tools
+        uuid-dev libgcrypt20-dev libglib2.0-dev xxd alsa-utils libmosquitto-dev mosquitto mosquitto-clients zram-tools
     )
 
     if ! sudo apt-get install -y "${dependencies[@]}" 2>&1 | tee -a "$LOG_FILE"; then
@@ -698,12 +699,16 @@ main() {
     cecho "green" "✓ Các phần phụ thuộc đã được cài đặt"
     echo
 
-	#Cài pydbus qua pip (cho Python 3)
-    cecho "blue" "Đang cài đặt pydbus qua pip: $:> pip install pydbus"
-    if python3 -m pip show pydbus > /dev/null 2>&1; then
+	#Cài pydbus (ưu tiên apt python3-pydbus trên Bookworm/PEP 668, fallback pip)
+    cecho "blue" "Đang kiểm tra / cài đặt pydbus cho Python 3..."
+    if python3 -c "import pydbus" > /dev/null 2>&1; then
         cecho "yellow" "pydbus đã được cài đặt, bỏ qua..."
     else
-        if pip install pydbus; then
+        local pip_extra_args=()
+        if python3 -c "import sysconfig, pathlib; p = pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-MANAGED'; raise SystemExit(0 if p.exists() else 1)" 2>/dev/null; then
+            pip_extra_args=(--break-system-packages)
+        fi
+        if sudo apt-get install -y python3-pydbus > /dev/null 2>&1 || python3 -m pip install "${pip_extra_args[@]}" pydbus; then
             cecho "green" "✓ pydbus đã cài đặt thành công"
         else
             cecho "red" "❌ Không thể cài pydbus. Kiểm tra log hoặc mạng."

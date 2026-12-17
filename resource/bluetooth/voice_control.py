@@ -27,7 +27,9 @@ ROOT_DIR = THIS_DIR.parent.parent
 CONFIG_PATH = THIS_DIR / "voice_commands.json"
 BACKUP_DIR = ROOT_DIR / "html" / "Backup_Upgrade" / "Backup_Bluetooth_Voice"
 SOURCE_MANAGER_PATH = THIS_DIR / "source_manager.py"
-RUST_BT_SOURCE_BIN = THIS_DIR / "bin" / "vbot-bt-source-watch"
+import platform as _plat
+_ARM64_BT_SOURCE_BIN = THIS_DIR / "bin" / "arm64" / "vbot-bt-source-watch"
+RUST_BT_SOURCE_BIN = _ARM64_BT_SOURCE_BIN if _plat.machine().lower() in ("aarch64", "arm64") and _ARM64_BT_SOURCE_BIN.is_file() else (THIS_DIR / "bin" / "vbot-bt-source-watch")
 RUNTIME_STATUS_PATH = Path("/run/vbot-bt-source-status.json")
 
 _MAC_RE = re.compile(r"^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")

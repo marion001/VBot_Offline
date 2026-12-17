@@ -422,7 +422,9 @@ if ($action === 'delete_remote') {
     $confirmedName = isset($_POST['confirm_name']) ? (string) $_POST['confirm_name'] : '';
     if (!hash_equals((string) $profile['name'], $confirmedName)) cfResponse(['success' => false, 'message' => 'Tên xác nhận không khớp.'], 400);
     $output = [];
-    $runtimeCheck = cfExec($connection, '(systemctl is-active cloudflared.service 2>/dev/null || true); printf "\n--- EXEC ---\n"; (systemctl show cloudflared.service --property=ExecStart --value 2>/dev/null || true); printf "\n--- CONFIG ---\n"; (sudo cat /home/pi/Cloud_Flare/config.yml 2>/dev/null || true)', 10);
+    $cfConfigDir = (function_exists('vbotBaseDir') ? vbotBaseDir() : '/home/pi') . '/Cloud_Flare';
+    $cfConfigFile = $cfConfigDir . '/config.yml';
+    $runtimeCheck = cfExec($connection, '(systemctl is-active cloudflared.service 2>/dev/null || true); printf "\n--- EXEC ---\n"; (systemctl show cloudflared.service --property=ExecStart --value 2>/dev/null || true); printf "\n--- CONFIG ---\n"; (sudo cat '.escapeshellarg($cfConfigFile).' 2>/dev/null || true)', 10);
     $runtimeActive = preg_match('/(?:^|\R)active(?:\R|$)/', $runtimeCheck['output']) === 1;
     $runtimeProfileId = cfRuntimeProfileId($data['profiles'], $runtimeCheck['output']);
     $runtimeMatchesProfile = $runtimeProfileId !== '' && hash_equals($id, $runtimeProfileId);
@@ -465,7 +467,7 @@ if ($action === 'delete_remote') {
         $output[] = 'Đã xóa credentials JSON của tunnel.';
     }
     if ($isActive) {
-        $cleanup = cfExec($connection, 'sudo rm -f -- /etc/systemd/system/cloudflared.service /home/pi/Cloud_Flare/config.yml; sudo systemctl daemon-reload');
+        $cleanup = cfExec($connection, 'sudo rm -f -- /etc/systemd/system/cloudflared.service '.escapeshellarg($cfConfigFile).'; sudo systemctl daemon-reload');
         if (!$cleanup['ok']) cfResponse(['success' => false, 'message' => 'Đã xóa tài nguyên Cloudflare nhưng không thể dọn cấu hình service cục bộ: '.$cleanup['output'], 'output' => implode("\n", $output)], 500);
         $data['active_profile'] = '';
         $output[] = 'Đã dọn cấu hình service cục bộ.';
@@ -478,7 +480,8 @@ if ($action === 'delete_remote') {
 
 if ($action === 'status') {
     $findBinary = 'CF_BIN=$(command -v cloudflared 2>/dev/null || true); for CF_PATH in /usr/local/bin/cloudflared /usr/bin/cloudflared /bin/cloudflared; do if [ -z "$CF_BIN" ] && [ -x "$CF_PATH" ]; then CF_BIN="$CF_PATH"; fi; done';
-    $result = cfExec($connection, $findBinary.'; if [ -n "$CF_BIN" ] && [ -x "$CF_BIN" ]; then printf "%s\\n" "$CF_BIN"; "$CF_BIN" --version; else printf "CLOUDFLARED_NOT_INSTALLED"; fi; printf "\\n--- SERVICE ---\\n"; (systemctl is-enabled cloudflared.service 2>/dev/null || true); (systemctl is-active cloudflared.service 2>/dev/null || true); printf "\\n--- EXEC ---\\n"; (systemctl show cloudflared.service --property=ExecStart --value 2>/dev/null || true); printf "\\n--- CONFIG ---\\n"; (sudo cat /home/pi/Cloud_Flare/config.yml 2>/dev/null || true); printf "\\n--- TUNNELS ---\\n"; (if [ -n "$CF_BIN" ] && [ -x "$CF_BIN" ]; then "$CF_BIN" tunnel list --output json 2>/dev/null || true; fi); printf "\\n--- URL ---\\n"; (journalctl -u cloudflared.service -n 80 --no-pager 2>/dev/null | grep -Eo "https://[-a-z0-9]+\\.trycloudflare\\.com" | tail -1 || true)');
+    $cfConfigFile = (function_exists('vbotBaseDir') ? vbotBaseDir() : '/home/pi') . '/Cloud_Flare/config.yml';
+    $result = cfExec($connection, $findBinary.'; if [ -n "$CF_BIN" ] && [ -x "$CF_BIN" ]; then printf "%s\\n" "$CF_BIN"; "$CF_BIN" --version; else printf "CLOUDFLARED_NOT_INSTALLED"; fi; printf "\\n--- SERVICE ---\\n"; (systemctl is-enabled cloudflared.service 2>/dev/null || true); (systemctl is-active cloudflared.service 2>/dev/null || true); printf "\\n--- EXEC ---\\n"; (systemctl show cloudflared.service --property=ExecStart --value 2>/dev/null || true); printf "\\n--- CONFIG ---\\n"; (sudo cat '.escapeshellarg($cfConfigFile).' 2>/dev/null || true); printf "\\n--- TUNNELS ---\\n"; (if [ -n "$CF_BIN" ] && [ -x "$CF_BIN" ]; then "$CF_BIN" tunnel list --output json 2>/dev/null || true; fi); printf "\\n--- URL ---\\n"; (journalctl -u cloudflared.service -n 80 --no-pager 2>/dev/null | grep -Eo "https://[-a-z0-9]+\\.trycloudflare\\.com" | tail -1 || true)');
     $cloudflaredInstalled = strpos($result['output'], 'CLOUDFLARED_NOT_INSTALLED') === false;
     $serviceIsActive = preg_match('/(?:^|\\R)active(?:\\R|$)/', $result['output']) === 1;
     $publicUrl = '';
@@ -564,11 +567,13 @@ if ($action === 'activate') {
     } else {
         $yamlQuote = function ($value) { return "'".str_replace("'", "''", $value)."'"; };
         $yaml = 'tunnel: '.$yamlQuote($profile['tunnel'])."\ncredentials-file: ".$yamlQuote($profile['credentials_file'])."\ningress:\n  - hostname: ".$yamlQuote($profile['hostname'])."\n    service: ".$yamlQuote($profile['local_url'])."\n  - service: http_status:404\n";
-        $writeConfig = cfExec($connection, 'sudo mkdir -p /home/pi/Cloud_Flare');
+        $cfConfigDir = (function_exists('vbotBaseDir') ? vbotBaseDir() : '/home/pi') . '/Cloud_Flare';
+        $cfConfigFile = $cfConfigDir . '/config.yml';
+        $writeConfig = cfExec($connection, 'sudo mkdir -p '.escapeshellarg($cfConfigDir));
         if (!$writeConfig['ok']) cfResponse(['success' => false, 'message' => $writeConfig['output']], 500);
-        $writeConfig = cfWriteRemoteFile($connection, '/home/pi/Cloud_Flare/config.yml', $yaml);
+        $writeConfig = cfWriteRemoteFile($connection, $cfConfigFile, $yaml);
         if (!$writeConfig['ok']) cfResponse(['success' => false, 'message' => $writeConfig['output']], 500);
-        $service .= "ExecStart=/usr/bin/env cloudflared tunnel --no-autoupdate --config /home/pi/Cloud_Flare/config.yml run\n";
+        $service .= "ExecStart=/usr/bin/env cloudflared tunnel --no-autoupdate --config ".cfSystemdArgument($cfConfigFile)." run\n";
     }
     $service .= "Restart=on-failure\nRestartSec=5\nTimeoutStartSec=20\nTimeoutStopSec=10\nKillMode=mixed\nFinalKillSignal=SIGKILL\n\n[Install]\nWantedBy=multi-user.target\n";
     $writeService = cfWriteRemoteFile($connection, '/etc/systemd/system/cloudflared.service', $service);

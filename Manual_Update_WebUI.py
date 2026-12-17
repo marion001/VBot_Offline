@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import os
 from pathlib import Path, PurePosixPath
+import platform
 import re
 import shutil
 import stat
@@ -596,10 +597,29 @@ def update(args):
     with upgrade_guard():
         return _update(args)
 
+def default_update_branch():
+    """Chọn nhánh OTA theo kiến trúc CPU: aarch64 -> main-arm64, 32-bit armhf -> main."""
+    try:
+        cfg = read_json_object(ROOT / "Config.json")
+        override = (
+            cfg.get("backup_upgrade", {})
+            .get("advanced_settings", {})
+            .get("update_branch")
+        )
+        if isinstance(override, str):
+            override = override.strip()
+            if override and re.fullmatch(r"[A-Za-z0-9._/-]+", override):
+                return override
+    except Exception:
+        pass
+    machine = str(platform.machine() or "").strip().lower()
+    return "main-arm64" if machine in ("aarch64", "arm64") else "main"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="https://github.com/marion001/VBot_Offline")
-    parser.add_argument("--branch", default="main")
+    parser.add_argument("--branch", default=default_update_branch())
     parser.add_argument("--zip", help="Dùng gói ZIP local thay vì tải GitHub")
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument(

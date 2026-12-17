@@ -10,8 +10,8 @@ Requires=bluetooth.service
 [Service]
 Type=simple
 
-# ưu tiên Rust daemon vbot-bt-agent (tự động fallback Python nếu đặt VBOT_USE_PYTHON_BT_AGENT=1 hoặc thiếu binary)
-ExecStart=/bin/sh -c 'if [ "${VBOT_USE_PYTHON_BT_AGENT:-0}" != "1" ] && [ -x /home/pi/VBot_Offline/resource/bluetooth/bin/vbot-bt-agent ]; then exec /home/pi/VBot_Offline/resource/bluetooth/bin/vbot-bt-agent; fi; exec /usr/bin/python3 /usr/local/bin/bluetooth_agent.py'
+# ưu tiên Rust daemon vbot-bt-agent (tự động kiểm tra ELF arch & fallback Python nếu đặt VBOT_USE_PYTHON_BT_AGENT=1 hoặc sai kiến trúc)
+ExecStart=/bin/sh -c 'ARCH=$(uname -m); BIN=/home/pi/VBot_Offline/resource/bluetooth/bin/vbot-bt-agent; case "$ARCH" in aarch64|arm64) [ -x /home/pi/VBot_Offline/resource/bluetooth/bin/arm64/vbot-bt-agent ] && BIN=/home/pi/VBot_Offline/resource/bluetooth/bin/arm64/vbot-bt-agent ;; esac; if [ "${VBOT_USE_PYTHON_BT_AGENT:-0}" != "1" ] && [ -x "$BIN" ]; then CLS=$(od -An -j4 -N1 -tu1 "$BIN" 2>/dev/null | tr -d " \n"); if { { [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; } && [ "$CLS" = "2" ]; } || { case "$ARCH" in arm*) [ "$CLS" = "1" ] ;; *) true ;; esac; }; then exec "$BIN"; fi; fi; exec /usr/bin/python3 /usr/local/bin/bluetooth_agent.py'
 
 # restart nếu crash
 Restart=always

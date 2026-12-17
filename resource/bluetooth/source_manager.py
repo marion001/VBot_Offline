@@ -9,8 +9,10 @@ _RUST_FAST_ACTIONS = frozenset({
 })
 if __name__ == '__main__' and len(sys.argv) >= 2 and sys.argv[1] in _RUST_FAST_ACTIONS:
     if os.environ.get('VBOT_USE_PYTHON_BT_WATCH', '').strip().lower() not in ('1', 'true', 'yes'):
+        import platform as _plat
         _this_dir = os.path.dirname(os.path.realpath(__file__))
-        _rust_bin = os.path.join(_this_dir, 'bin', 'vbot-bt-source-watch')
+        _arm64_bin = os.path.join(_this_dir, 'bin', 'arm64', 'vbot-bt-source-watch')
+        _rust_bin = _arm64_bin if _plat.machine().lower() in ('aarch64', 'arm64') and os.path.isfile(_arm64_bin) else os.path.join(_this_dir, 'bin', 'vbot-bt-source-watch')
         if os.path.isfile(_rust_bin) and os.access(_rust_bin, os.X_OK):
             _vbot_root = os.path.abspath(os.path.join(_this_dir, '..', '..'))
             try:
@@ -22,6 +24,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -219,7 +222,8 @@ def status():
 
 
 def install(fix_coexistence=True):
-    help_result = subprocess.run(['bluealsad', '--help'], capture_output=True, text=True, timeout=5, check=True)
+    bluealsa_bin = shutil.which('bluealsad') or shutil.which('bluealsa') or 'bluealsad'
+    help_result = subprocess.run([bluealsa_bin, '--help'], capture_output=True, text=True, timeout=5, check=True)
     if 'a2dp-source' not in help_result.stdout:
         raise RuntimeError('BlueALSA hiện tại chưa hỗ trợ A2DP Source')
     # A separate drop-in keeps the original service file recoverable.

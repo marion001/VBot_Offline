@@ -564,7 +564,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
     $destinationFile_Backup_Config = $directoryPath_Backup_Config . '/' . $newFileName;
     if (is_dir($directoryPath_Backup_Config) && copy($Config_filePath, $destinationFile_Backup_Config)) {
       vbotConfigSetFullPermissions($destinationFile_Backup_Config, 'bản backup Config');
-      $files_ConfigJso_BUP = glob($directoryPath_Backup_Config . '/*.json');
+      $files_ConfigJso_BUP = (glob($directoryPath_Backup_Config . '/*.json') ?: []);
       $backupLimit = max(1, intval($Config['backup_upgrade']['config_json']['limit_backup_files']));
       
       // Sắp xếp file theo thời gian chỉnh sửa (cũ nhất đầu tiên)
@@ -1042,7 +1042,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   #CẬP NHẬT cẤU hình BUTTON NÚT NHẤN
   $Config['smart_config']['button_active']['active'] = isset($_POST['button_active']) ? true : false;
   $validButtonTypes = ['aio', 'touch_low', 'touch_high', 'encoder_rotary', 'respeaker_2_mic_pi_hat_v1_0'];
-  $buttonType = isset($_POST['button_type']) ? trim($_POST['button_type']) : 'touch_low';
+  $buttonType = isset($_POST['button_type']) ? trim((string)($_POST['button_type'] ?? '')) : 'touch_low';
   if (!in_array($buttonType, $validButtonTypes, true)) {
     $buttonType = 'touch_low';
   }
@@ -1321,7 +1321,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['virtual_assistant']['olli']['password'] = $_POST['olli_assistant_password'];
   $Config['virtual_assistant']['olli']['convert_audio_to_text']['used_for_chatbox'] = isset($_POST['olli_convert_audio_to_text_used_for_chatbox']) ? true : false;
   $Config['virtual_assistant']['olli']['convert_audio_to_text']['used_for_display_and_logs'] = isset($_POST['olli_convert_audio_to_text_used_for_display_and_logs']) ? true : false;
-  $input_olli_assistant_username = trim($_POST['olli_assistant_username']);
+  $input_olli_assistant_username = trim((string)($_POST['olli_assistant_username'] ?? ''));
   if (filter_var($input_olli_assistant_username, FILTER_VALIDATE_EMAIL)) {
     $Config['virtual_assistant']['olli']['username'] = $input_olli_assistant_username;
   } elseif (preg_match('/^\d{9,10}$/', $input_olli_assistant_username)) {
@@ -1330,7 +1330,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
     }
     $Config['virtual_assistant']['olli']['username'] = '+84' . $input_olli_assistant_username;
   } else {
-    $Config['virtual_assistant']['olli']['username'] = trim($_POST['olli_assistant_username']);
+    $Config['virtual_assistant']['olli']['username'] = trim((string)($_POST['olli_assistant_username'] ?? ''));
   }
 
   #Cập nhật giá trị trợ lý ảo chatgpt
@@ -1616,7 +1616,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['xiaozhi']['time_out_output_stream'] = floatval($_POST['xiaozhi_time_out_output_stream']);
   $Config['xiaozhi']['pcm_output_gain'] = max(0.0, min(4.0, floatval($_POST['xiaozhi_pcm_output_gain'] ?? 1.0)));
   $oldXiaozhiOtaUrl = rtrim((string)($Config['xiaozhi']['system_options']['network']['ota_version_url'] ?? ''), '/') . '/';
-  $newXiaozhiOtaUrl = rtrim(trim($_POST['xiaozhi_ota_version_url']), '/') . '/';
+  $newXiaozhiOtaUrl = rtrim(trim((string)($_POST['xiaozhi_ota_version_url'] ?? '')), '/') . '/';
   $Config['xiaozhi']['system_options']['network']['ota_version_url'] = $newXiaozhiOtaUrl;
   if ($oldXiaozhiOtaUrl !== $newXiaozhiOtaUrl) {
     // Bắt buộc lần khởi động sau lấy lại endpoint/token từ OTA mới.
@@ -3115,7 +3115,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                     </div>
                   </div>
                   <?php
-                  echo input_field('api_port', 'Port API ', htmlspecialchars($Config['api']['port']), 'required', 'number', '1', '', '9999', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "$Protocol$serverIp:$Port_API", 'btn btn-success border-success', 'link', '_blank');
+                  echo input_field('api_port', 'Port API ', htmlspecialchars((string)($Config['api']['port'] ?? '')), 'required', 'number', '1', '', '9999', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "$Protocol$serverIp:$Port_API", 'btn btn-success border-success', 'link', '_blank');
                   ?>
                   <div class="row mb-3">
                     <label class="col-sm-3 col-form-label">Hiển Thị Log API <i class="bi bi-question-circle-fill" onclick="show_message('Bật hoặc Tắt hiển thị log của API, Chỉ hiển thị khi Debug trực tiếp trên Console, Terminal')"></i> :</label>
@@ -3222,8 +3222,17 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                         echo input_field('socket_maximum_recording_time', 'Thời Gian Thu Âm Tối Đa (s)', $Config['api']['streaming_server']['protocol']['socket']['maximum_recording_time'] ?? 5, 'required', 'number', '1', '3', '10', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
                         echo input_field('socket_maximum_client_connected', 'Tối Đa Client Kết Nối', $Config['api']['streaming_server']['protocol']['socket']['maximum_client_connected'] ?? 3, 'required', 'number', '1', '1', '10', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
                         echo select_field('socket_source_stt', 'Nguồn xử lý âm thanh STT Cho Client', ['stt_default' => 'STT Mặc Định VBot (Free)', 'stt_ggcloud' => 'STT Google Cloud V1 (Nên Dùng)', 'stt_ggcloud_v2' => 'STT Google Cloud V2', 'stt_dev' => 'DEV STT Customize (Dev_STT.py)'], $Config['api']['streaming_server']['protocol']['socket']['source_stt'], []);
+                        $snowboySupported = vbotIsSnowboySupported($VBot_Offline);
+                        $socketWakeupOpts = ['porcupine' => 'Picovoice/Porcupine WakeUp Client (Nên Dùng)', 'microwakeword' => 'microWakeWord Client (Offline)'];
+                        if ($snowboySupported) {
+                          $socketWakeupOpts['snowboy'] = 'Snowboy WakeUP Client';
+                        }
+                        $socketWakeupSelected = $Config['api']['streaming_server']['protocol']['socket']['select_wakeup'] ?? 'porcupine';
+                        if (!$snowboySupported && $socketWakeupSelected === 'snowboy') {
+                          $socketWakeupSelected = 'microwakeword';
+                        }
                         echo select_field('socket_select_wakeup', 'Nguồn Đánh Thức Hotword Client <font color="red" size="6" title="Bắt Buộc Nhập">*</font>',
-                          ['porcupine' => 'Picovoice/Porcupine WakeUp Client (Nên Dùng)', 'snowboy' => 'Snowboy WakeUP Client', 'microwakeword' => 'microWakeWord Client (Offline)'], $Config['api']['streaming_server']['protocol']['socket']['select_wakeup'] ?? 'porcupine', []);
+                          $socketWakeupOpts, $socketWakeupSelected, []);
                         echo input_field('socket_server_data_client_name', 'Tệp Dữ Liệu Client', $Config['api']['streaming_server']['protocol']['socket']['data_client_name'], 'required', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
                         echo input_field('socket_server_streaming_audio', 'Server Streaming Audio', 'ws://'.$serverIp . ':' . $Port_Server_Streaming_Audio_Socket, 'disabled', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
                         echo input_field('socket_server_streaming_audio_local', 'URL Audio Local', htmlspecialchars('http://' . $serverIp . '/assets/sound/'), 'disabled', 'text', '', '', '', '', 'border-danger', 'Truy Cập', htmlspecialchars('http://' . $serverIp . '/assets/sound/'), 'btn btn-success border-danger', 'link', '_blank');
@@ -3266,7 +3275,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                           echo input_field(
                             'bluetooth_adapter',
                             'Bluetooth Device',
-                            htmlspecialchars($Config['bluetooth']['adapter'] ?? 'hci0'),
+                            htmlspecialchars((string)($Config['bluetooth']['adapter'] ?? 'hci0')),
                             'required',
                             'text',
                             '', '', '',
@@ -3615,7 +3624,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       <h5 class="card-title" title="Âm Lượng (Volume)/Audio Out">Âm Lượng (Volume)/Audio Out &nbsp;<i class="bi bi-question-circle-fill" onclick="show_message('<font color=green>- Trương trình sẽ tương tác và thay đổi âm lượng của trình phát VLC <br/>- Sẽ không can thiệp vào âm lượng trên hệ thống của thiết bị (Trương trình sẽ bị giới hạn mức âm lượng, nếu âm lượng của hệ thống alsamixer đầu ra bị hạn chế hoặc được đặt ở mức thấp)</font><br/>Bạn có thể tham khảo hướng dẫn tại đây: <a href=\'FAQ.php\' target=\'_blank\'> Hướng Dẫn</a>')"></i> &nbsp;:</h5>
                       <div class="alert alert-primary" role="alert">
 					  <?php
-                      echo input_field('alsamixer_name', 'Tên thiết bị (alsamixer) ', htmlspecialchars($Config['smart_config']['speaker']['system']['alsamixer_name']), '', 'text', '', '', '', 'Tên của thiết bị âm thanh đầu ra trong alsamixer, cần điền đúng tên thiết bị âm thanh đầu ra hiện tại của alsamixer<br/><br/>- nếu không biết đâu là thiết bị âm thanh đầu ra thì bạn có thể phát 1 bài nhạc bằng vlc ví dụ: <b>$: vlc 1.mp3</b> sau đó vào alsamixer bằng lệnh: <b>$: alsamixer</b> thay đổi âm lượng của các thiết bị có trong đó để xác định xem đâu là tên thiết bị đầu ra', 'border-success', 'Tìm Kiếm', "scan_audio_devices('scan_alsamixer')", 'btn btn-success border-success', 'onclick', '_blank');
+                      echo input_field('alsamixer_name', 'Tên thiết bị (alsamixer) ', htmlspecialchars((string)($Config['smart_config']['speaker']['system']['alsamixer_name'] ?? '')), '', 'text', '', '', '', 'Tên của thiết bị âm thanh đầu ra trong alsamixer, cần điền đúng tên thiết bị âm thanh đầu ra hiện tại của alsamixer<br/><br/>- nếu không biết đâu là thiết bị âm thanh đầu ra thì bạn có thể phát 1 bài nhạc bằng vlc ví dụ: <b>$: vlc 1.mp3</b> sau đó vào alsamixer bằng lệnh: <b>$: alsamixer</b> thay đổi âm lượng của các thiết bị có trong đó để xác định xem đâu là tên thiết bị đầu ra', 'border-success', 'Tìm Kiếm', "scan_audio_devices('scan_alsamixer')", 'btn btn-success border-success', 'onclick', '_blank');
                       echo input_field('bot_volume', 'Âm lượng', $Config['smart_config']['speaker']['volume'] ?? 50, 'required', 'number', '1', '0', '100', 'Đặt mức âm lượng mặc định khi bắt đầu khởi chạy chương trình', 'border-success', '', '', '', '', '');
                       echo input_field('bot_volume_min', 'Giới hạn âm lượng thấp nhất', $Config['smart_config']['speaker']['volume_min'] ?? 0, 'required', 'number', '1', '0', '100', 'Mức âm lượng thấp nhất cho phép khi giảm âm lượng, thấp nhất là 0', 'border-success', '', '', '', '', '');
                       echo input_field('bot_volume_max', 'Giới hạn âm lượng cao nhất', $Config['smart_config']['speaker']['volume_max'] ?? 100, 'required', 'number', '1', '0', '100', 'Mức âm lượng cao nhất khi tăng âm lương, cao nhất là 100', 'border-success', '', '', '', '', '');
@@ -3663,9 +3672,18 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       </div>
 					  <div class="alert alert-success" role="alert">
 						<?php
+						$snowboySupportedUi = vbotIsSnowboySupported($VBot_Offline);
 						$value_select_wakeup = $Config['smart_config']['smart_wakeup']['hotword']['select_wakeup'];
 						if ($value_select_wakeup === null) {$value_select_wakeup = '';}
-						echo select_field('hotword_select_wakeup', 'Chọn Nguồn Đánh Thức', ['porcupine' => 'Picovoice/Porcupine', 'microwakeword' => 'microWakeWord (Offline, Không Cần Key)', 'snowboy' => 'Snowboy', '' => 'Không Sử Dụng Hotword WakeUP'], $value_select_wakeup, []);
+						$wakeupEngineChoices = ['porcupine' => 'Picovoice/Porcupine', 'microwakeword' => 'microWakeWord (Offline, Không Cần Key)'];
+						if ($snowboySupportedUi) {
+							$wakeupEngineChoices['snowboy'] = 'Snowboy';
+						} elseif ($value_select_wakeup === 'snowboy') {
+							$value_select_wakeup = 'microwakeword';
+							echo '<div class="alert alert-info py-2 small mb-2"><i class="bi bi-info-circle"></i> Thiết bị đang chạy hệ điều hành <b>64-bit (aarch64)</b> không hỗ trợ thư viện Snowboy 32-bit cũ. VBot tự động chuyển sang <b>microWakeWord v2 (Offline)</b>.</div>';
+						}
+						$wakeupEngineChoices[''] = 'Không Sử Dụng Hotword WakeUP';
+						echo select_field('hotword_select_wakeup', 'Chọn Nguồn Đánh Thức', $wakeupEngineChoices, $value_select_wakeup, []);
 						?>
                       <!-- nếu hotword được chọn là Picovoice Procupine -->
                       <div id="select_show_picovoice_porcupine">
@@ -3680,7 +3698,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
 						</div>
 
                         <?php
-                        echo input_field('hotword_engine_key', 'Picovoice Token Key ', htmlspecialchars($Config['smart_config']['smart_wakeup']['hotword_engine']['key']), '', 'text', '', '', '', 'Key này chỉ sử dụng khi chọn chế độ <b>Cơ Chế Sử Dụng Key Picovoice:</b> là: <b>Sử dụng KEY của người dùng</b><br/> Đăng ký, lấy key: <a href="https://console.picovoice.ai" target="_blank">https://console.picovoice.ai</a>', 'border-success', 'Kiểm Tra', 'test_key_Picovoice()', 'btn btn-success border-success', 'onclick', '_blank');
+                        echo input_field('hotword_engine_key', 'Picovoice Token Key ', htmlspecialchars((string)($Config['smart_config']['smart_wakeup']['hotword_engine']['key'] ?? '')), '', 'text', '', '', '', 'Key này chỉ sử dụng khi chọn chế độ <b>Cơ Chế Sử Dụng Key Picovoice:</b> là: <b>Sử dụng KEY của người dùng</b><br/> Đăng ký, lấy key: <a href="https://console.picovoice.ai" target="_blank">https://console.picovoice.ai</a>', 'border-success', 'Kiểm Tra', 'test_key_Picovoice()', 'btn btn-success border-success', 'onclick', '_blank');
 						echo input_field('ring_buffer_porcupine', 'Đệm âm thanh (Ring Buffer)', $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_porcupine'] ?? 5, 'required', 'number', '1', '5', '30', 'Tạo một hàng đợi vòng (ring buffer) để lưu các khung âm thanh (audio frame) đọc từ microphone, cung cấp dữ liệu cho bộ phát hiện wakeword. Hotword Porcupine nên để trong khoảng 5 –> 8 (Mặc định là 5)', 'border-success', '', '', '', '', '');
                         ?>
                         <div class="form-floating mb-3">
@@ -3716,7 +3734,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                           <tbody id="results_body_hotword"></tbody>
                         </table>
                       </div>
-                      <div id="select_show_snowboy">
+                      <div id="select_show_snowboy"<?php echo !vbotIsSnowboySupported($VBot_Offline) ? ' style="display:none;"' : ''; ?>>
 					  <?php
 						echo input_field('ring_buffer_snowboy', 'Đệm âm thanh (Ring Buffer)', $Config['smart_config']['smart_wakeup']['hotword']['ring_buffer_snowboy'] ?? 5, 'required', 'number', '1', '5', '30', 'Tạo một hàng đợi vòng (ring buffer) để lưu các khung âm thanh (audio frame) đọc từ microphone, cung cấp dữ liệu cho bộ phát hiện wakeword. Hotword Snowboy nên để trong khoảng 15 –> 20 (Mặc định là 15)', 'border-success', '', '', '', '', '');
 					  ?>
@@ -4616,7 +4634,7 @@ echo htmlspecialchars($textareaContent_tts_viettel);
 
             <?php
               $homekitConfig = isset($Config['homekit']) && is_array($Config['homekit']) ? $Config['homekit'] : [];
-              $homekitQrPath = '/home/pi/VBot_Node/HomeKit/HomeKit_Pairing_QR.svg';
+              $homekitQrPath = (function_exists('vbotBaseDir') ? vbotBaseDir() : '/home/pi') . '/VBot_Node/HomeKit/HomeKit_Pairing_QR.svg';
               $homekitQrSvg = @file_get_contents($homekitQrPath);
               $homekitQrSvgClean = is_string($homekitQrSvg) ? preg_replace('/^\s*(?:<!--[\s\S]*?-->\s*)*/', '', $homekitQrSvg) : '';
               $homekitQrDataUri = (is_string($homekitQrSvgClean) && strpos($homekitQrSvgClean, '<svg') === 0)
@@ -4794,8 +4812,8 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                   <?php
                   vbotSpeakerLocationSwitch($Config);
                   echo input_field('hass_long_token', 'Mã Token (Long Token)', $Config['home_assistant']['long_token'], '', 'text', '', '', '', '', 'border-success', '', '', '', '', '');
-                  echo input_field('hass_internal_url', 'URL nội bộ ', htmlspecialchars($Config['home_assistant']['internal_url']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "CheckConnectionHomeAssistant('hass_internal_url')", 'btn btn-success border-success', 'onclick', '_blank');
-                  echo input_field('hass_external_url', 'URL bên ngoài ', htmlspecialchars($Config['home_assistant']['external_url']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "CheckConnectionHomeAssistant('hass_external_url')", 'btn btn-success border-success', 'onclick', '_blank');
+                  echo input_field('hass_internal_url', 'URL nội bộ ', htmlspecialchars((string)($Config['home_assistant']['internal_url'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "CheckConnectionHomeAssistant('hass_internal_url')", 'btn btn-success border-success', 'onclick', '_blank');
+                  echo input_field('hass_external_url', 'URL bên ngoài ', htmlspecialchars((string)($Config['home_assistant']['external_url'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "CheckConnectionHomeAssistant('hass_external_url')", 'btn btn-success border-success', 'onclick', '_blank');
                   echo input_field('hass_minimum_threshold', 'Ngưỡng kết quả tối thiểu', $Config['home_assistant']['minimum_threshold'] ?? 0.7, 'required', 'number', '0.01', '0.5', '0.9', 'Ngưỡng kết quả cho phép từ <b>0.1 -> 0.9</b> ngưỡng càng cao thì yêu cầu độ chính xác từ khóa cao khi VBot tìm kiếm và lọc thiết bị', 'border-success', '', '', '', '', '');
                   echo input_field('hass_lowest_to_display_logs', 'Ngưỡng tối thiểu hiển thị ra logs', $Config['home_assistant']['lowest_to_display_logs'] ?? 0.39, 'required', 'number', '0.01', '0', '0.45', 'Ngưỡng kết quả tối thiểu để hiển thị các kết quả chưa đạt ngưỡng ra logs chỉ số từ <b>0 -> 0.45</b> là hợp lý, chỉ số hợp lý trong khoảng <b>0.35-0.39</b>, chỉ số này cần phải thấp hơn  chỉ số ngưỡng kết quả tối thiểu bên trên', 'border-danger', '', '', '', '', '');
                   echo input_field('hass_time_out', 'Thời gian chờ tối đa (giây)', $Config['home_assistant']['time_out'] ?? 15, 'required', 'number', '1', '5', '60', 'Thời gian chờ phản hồi tối đa khi kết nối với Hass, Home Assistant', 'border-success', '', '', '', '', '');
@@ -4988,13 +5006,13 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                     </div>
                   </div>
                   <?php
-                  echo input_field('mqtt_host', 'Máy Chủ MQTT ', htmlspecialchars($Config['mqtt_broker']['mqtt_host']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "checkMQTTConnection()", 'btn btn-success border-success', 'onclick', '_blank');
-                  echo input_field('mqtt_port', 'Cổng PORT ', htmlspecialchars($Config['mqtt_broker']['mqtt_port'] ?? 1883), '', 'number', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
-                  echo input_field('mqtt_username', 'Tài Khoản ', htmlspecialchars($Config['mqtt_broker']['mqtt_username']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
-                  echo input_field('mqtt_password', 'Mật Khẩu ', htmlspecialchars($Config['mqtt_broker']['mqtt_password']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
-                  echo input_field('mqtt_client_name', 'Tên Client ', htmlspecialchars($Config['mqtt_broker']['mqtt_client_name']), '', 'text', '', '', '', 'Nếu có nhiều hơn 1 thiết bị trong Mạng, bạn cần thay đổi Tên Client cho khác nhau và là duy nhất, ví dụ: <b>VBot1</b> hoặc <b>VBot2</b><br/>Tên Client này sẽ được gắn với <b>state_topic</b> và <b>command_topic</b> trong cấu hình <b>mqtts.yaml</b><br/><br/>Ví dụ tên Client là <b>Vbot1</b>:<br/><b>- state_topic: \'VBot1/switch/mic_on_off/state\'</b> <br/><b>- command_topic: \'VBot1/switch/mic_on_off/set\'</b>', 'border-success', '', '', '', '', '');
-                  echo input_field('mqtt_time_out', 'Thời gian chờ (Time Out) (giây)', htmlspecialchars($Config['mqtt_broker']['mqtt_time_out'] ?? 60), '', 'number', '1', '20', '120', 'Thời gian chờ tối đa trong quá trình kết nối, nếu quá thời gian chờ mà không kết nối được thì sẽ thông báo và hệ thống sẽ tự động kết nối lại cho đến khi thành công', 'border-success', '', '', '', '', '');
-                  echo input_field('mqtt_connection_waiting_time', 'Thời gian chờ kết nối lại (giây)', htmlspecialchars($Config['mqtt_broker']['mqtt_connection_waiting_time'] ?? 300), '', 'number', '1', '10', '9999', 'Thời gian chờ để kết nối lại khi bị mỗi lần bị mất kết nối hoặc kết nối không thành công, hệ thống sẽ tự động kết nối lại cho đến khi thành công', 'border-success', '', '', '', '', '');
+                  echo input_field('mqtt_host', 'Máy Chủ MQTT ', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_host'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "checkMQTTConnection()", 'btn btn-success border-success', 'onclick', '_blank');
+                  echo input_field('mqtt_port', 'Cổng PORT ', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_port'] ?? 1883)), '', 'number', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
+                  echo input_field('mqtt_username', 'Tài Khoản ', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_username'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
+                  echo input_field('mqtt_password', 'Mật Khẩu ', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_password'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
+                  echo input_field('mqtt_client_name', 'Tên Client ', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_client_name'] ?? '')), '', 'text', '', '', '', 'Nếu có nhiều hơn 1 thiết bị trong Mạng, bạn cần thay đổi Tên Client cho khác nhau và là duy nhất, ví dụ: <b>VBot1</b> hoặc <b>VBot2</b><br/>Tên Client này sẽ được gắn với <b>state_topic</b> và <b>command_topic</b> trong cấu hình <b>mqtts.yaml</b><br/><br/>Ví dụ tên Client là <b>Vbot1</b>:<br/><b>- state_topic: \'VBot1/switch/mic_on_off/state\'</b> <br/><b>- command_topic: \'VBot1/switch/mic_on_off/set\'</b>', 'border-success', '', '', '', '', '');
+                  echo input_field('mqtt_time_out', 'Thời gian chờ (Time Out) (giây)', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_time_out'] ?? 60)), '', 'number', '1', '20', '120', 'Thời gian chờ tối đa trong quá trình kết nối, nếu quá thời gian chờ mà không kết nối được thì sẽ thông báo và hệ thống sẽ tự động kết nối lại cho đến khi thành công', 'border-success', '', '', '', '', '');
+                  echo input_field('mqtt_connection_waiting_time', 'Thời gian chờ kết nối lại (giây)', htmlspecialchars((string)($Config['mqtt_broker']['mqtt_connection_waiting_time'] ?? 300)), '', 'number', '1', '10', '9999', 'Thời gian chờ để kết nối lại khi bị mỗi lần bị mất kết nối hoặc kết nối không thành công, hệ thống sẽ tự động kết nối lại cho đến khi thành công', 'border-success', '', '', '', '', '');
                   echo select_field('mqtt_qos',
                     'QoS <i class="bi bi-question-circle-fill" onclick="show_message(\'- QoS 0: Không có ACK; bản tin có thể mất khi kết nối lỗi.<br/><br/>- QoS 1: Có ACK; bản tin có thể được nhận trùng.<br/><br/>- QoS 2: Dùng bắt tay MQTT để giao bản tin một lần trong phiên giao thức; cần nhiều tài nguyên và độ trễ hơn. Không đảm bảo lệnh điều khiển chỉ chạy một lần qua mọi lần khởi động lại hoặc kết nối lại. QoS không phải mức độ bảo mật.\')"></i>',
                     ['0' => '0 (At most once)', '1' => '1 (At least once)', '2' => '2 (Exactly once)'],
@@ -5036,9 +5054,9 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                     'Kiểu loại Led <font color="red" size="6" title="Bắt Buộc Nhập">*</font> <i class="bi bi-question-circle-fill" onclick="show_message(\'Nếu sử dụng LED dây APA102 thì cần hàn chân <b>SDI (MOSI) -> GPIO10</b> và chân <b>CKI (SCLK) -> GPIO11</b>\')"></i>',
                     ['ws281x' => 'WS281x, SK6812, VBot AIO, Vietbot AIO', 'apa102' => 'APA102', 'ReSpeaker_2_Mics_Pi_HAT_v1.0' => 'ReSpeaker 2-Mics Pi HAT v1.0 (3 APA102)', 'ReSpeaker_Mic_Array_v2.0' => 'ReSpeaker Mic Array v2.0', 'dev_custom_led' => 'DEV Custom Led: Dev_Led.py (Người dùng tự code)'],
                     $Config['smart_config']['led']['led_type'], []);
-                  echo input_field('led_gpio', 'LED Pin GPIO', htmlspecialchars($Config['smart_config']['led']['led_gpio'] ?? 10), '', 'number', '1', '0', '60', 'Chân Data của LED sẽ được gán và điều khiển bởi chân GPIO, Mặc định GPIO10 (Không thay đổi được)', 'border-success', '', '', '', '', '_blank');
-                  echo input_field('number_led', 'Số lượng LED', htmlspecialchars($Config['smart_config']['led']['number_led'] ?? 24), '', 'number', '1', '0', '100', 'Số lượng đèn LED bạn sử dụng (Mỗi mắt LED sẽ là 1)', 'border-success', '', '', '', '', '_blank');
-                  echo input_field('led_freq_hz', 'Tần số tín hiệu LED (Hz)', htmlspecialchars($Config['smart_config']['led']['led_freq_hz'] ?? 1000000), '', 'number', '1', '1', '2147483647', 'Tần số tín hiệu điều khiển LED WS2812/NeoPixel, đơn vị Hz', 'border-success', '', '', '', '', '_blank');
+                  echo input_field('led_gpio', 'LED Pin GPIO', htmlspecialchars((string)($Config['smart_config']['led']['led_gpio'] ?? 10)), '', 'number', '1', '0', '60', 'Chân Data của LED sẽ được gán và điều khiển bởi chân GPIO, Mặc định GPIO10 (Không thay đổi được)', 'border-success', '', '', '', '', '_blank');
+                  echo input_field('number_led', 'Số lượng LED', htmlspecialchars((string)($Config['smart_config']['led']['number_led'] ?? 24)), '', 'number', '1', '0', '100', 'Số lượng đèn LED bạn sử dụng (Mỗi mắt LED sẽ là 1)', 'border-success', '', '', '', '', '_blank');
+                  echo input_field('led_freq_hz', 'Tần số tín hiệu LED (Hz)', htmlspecialchars((string)($Config['smart_config']['led']['led_freq_hz'] ?? 1000000)), '', 'number', '1', '1', '2147483647', 'Tần số tín hiệu điều khiển LED WS2812/NeoPixel, đơn vị Hz', 'border-success', '', '', '', '', '_blank');
                   ?>
 
 					<div class="row mb-3">
@@ -5052,6 +5070,7 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
 							<li>Tùy loại LED, phần cứng và cách tạo tín hiệu trên Raspberry Pi, có thể cần điều chỉnh <code>led_freq_hz</code> để LED hoạt động ổn định.</li>
 							<li>Nếu LED bị <strong>sáng trắng, sai màu, nhấp nháy, không tắt hoàn toàn hoặc LED đầu tiên sáng hoặc hiển thị bất thường</strong>, hãy thử tăng dần <code>led_freq_hz</code>.</li>
 							<li>Với GPIO10/SPI trên Raspberry Pi, có thể thử các giá trị từ <code>800000</code>, <code>810000</code>, <code>820000</code> ... đến <code>1000000</code> hoặc cao hơn nữa.</li>
+							<li><strong>Raspberry Pi 5:</strong> Bắt buộc dùng chân <code>GPIO10</code> (SPI0 MOSI) và bật <code>dtparam=spi=on</code> trong <code>/boot/firmware/config.txt</code> (không hỗ trợ PWM/PCM DMA trên GPIO18/21).</li>
 							<li>Nếu <code>800000</code> không ổn định, hãy thử <code>850000</code>, <code>900000</code>, <code>950000</code> hoặc <code>1000000</code>.</li>
 							<li>Chỉ nên thay đổi từng bước và kiểm tra hoạt động của LED sau mỗi lần thay đổi.</li>
 						  </ul>
@@ -5989,7 +6008,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                         </div>
                       </div>
                       <?php
-                      echo input_field('media_sync_ui_delay_time', 'Thời gian trễ (giây)', htmlspecialchars($Config['media_player']['media_sync_ui']['delay_time'] ?? 2), 'required', 'number', '1', '1', '10', 'Thời gian mỗi lần đồng bộ (thường sẽ là 1, mỗi 1 giây sẽ tự động đồng bộ 1 lần)', 'border-success', '', '', '', '', '');
+                      echo input_field('media_sync_ui_delay_time', 'Thời gian trễ (giây)', htmlspecialchars((string)($Config['media_player']['media_sync_ui']['delay_time'] ?? 2)), 'required', 'number', '1', '1', '10', 'Thời gian mỗi lần đồng bộ (thường sẽ là 1, mỗi 1 giây sẽ tự động đồng bộ 1 lần)', 'border-success', '', '', '', '', '');
                       ?>
                     </div>
                   </div>
@@ -6106,7 +6125,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                         </div>
                       </div>
                       <?php
-                      echo input_field('youtube_google_apis_key', 'Youtube Google Apis Key', htmlspecialchars($Config['media_player']['youtube']['google_apis_key']), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
+                      echo input_field('youtube_google_apis_key', 'Youtube Google Apis Key', htmlspecialchars((string)($Config['media_player']['youtube']['google_apis_key'] ?? '')), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
                       $youtube_get_link_source = $Config['media_player']['youtube']['get_link_source'] ?? 'system';
                       echo select_field(
                         'youtube_get_link_source',
@@ -6136,8 +6155,8 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                         </div>
                       </div>
                       <?php
-                      echo input_field('music_local_path', 'Đường dẫn thư mục', htmlspecialchars($Config['media_player']['music_local']['path']), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
-                      echo input_field('music_local_minimum_threshold', 'Ngưỡng kết quả tối thiểu', htmlspecialchars($Config['media_player']['music_local']['minimum_threshold'] ?? 0.6), 'required', 'number', '0.01', '0.4', '0.9', '', 'border-success', '', '', '', '', '');
+                      echo input_field('music_local_path', 'Đường dẫn thư mục', htmlspecialchars((string)($Config['media_player']['music_local']['path'] ?? '')), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
+                      echo input_field('music_local_minimum_threshold', 'Ngưỡng kết quả tối thiểu', htmlspecialchars((string)($Config['media_player']['music_local']['minimum_threshold'] ?? 0.6)), 'required', 'number', '0.01', '0.4', '0.9', '', 'border-success', '', '', '', '', '');
                       ?>
                       <?php
                       $allowed_formats_str = implode(", ", $Config['media_player']['music_local']['allowed_formats']);
@@ -6436,7 +6455,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           </div>
                         </div>
                         <?php
-                        echo input_field('default_assistant_time_out', 'Thời gian chờ (giây)', htmlspecialchars($Config['virtual_assistant']['default_assistant']['time_out'] ?? 10), 'required', 'number', '1', '5', '90', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
+                        echo input_field('default_assistant_time_out', 'Thời gian chờ (giây)', htmlspecialchars((string)($Config['virtual_assistant']['default_assistant']['time_out'] ?? 10)), 'required', 'number', '1', '5', '90', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
                         ?>
                         <div class="card-body">
                           <h5 class="card-title">Chuyển đổi thêm kết quả từ âm thanh thành văn bản (text) <i class="bi bi-question-circle-fill" onclick="show_message('Chuyển đổi này chỉ áp dụng với trợ lý ảo Default Assistant')"></i> :</h5>
@@ -6476,8 +6495,8 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           </div>
                         </div>
                         <?php
-                        echo input_field('zalo_assistant_time_out', 'Thời gian chờ (giây)', htmlspecialchars($Config['virtual_assistant']['zalo_assistant']['time_out'] ?? 15), 'required', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
-                        echo input_field('zalo_assistant_set_expiration_time', 'Đặt thời gian hết hạn Token (giây)', htmlspecialchars($Config['virtual_assistant']['zalo_assistant']['set_expiration_time'] ?? 86400), 'required', 'number', '1', '21600', '604800', 'Đặt thời gian hết hạn cho token trung bình đặt 1 ngày tham số tính bằng giây: 86400', 'border-success', '', '', '', '', '');
+                        echo input_field('zalo_assistant_time_out', 'Thời gian chờ (giây)', htmlspecialchars((string)($Config['virtual_assistant']['zalo_assistant']['time_out'] ?? 15)), 'required', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
+                        echo input_field('zalo_assistant_set_expiration_time', 'Đặt thời gian hết hạn Token (giây)', htmlspecialchars((string)($Config['virtual_assistant']['zalo_assistant']['set_expiration_time'] ?? 86400)), 'required', 'number', '1', '21600', '604800', 'Đặt thời gian hết hạn cho token trung bình đặt 1 ngày tham số tính bằng giây: 86400', 'border-success', '', '', '', '', '');
                         ?>
                       </div>
                     </div>
@@ -6499,8 +6518,8 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           </div>
                         </div>
                         <?php
-                        echo input_field('olli_assistant_username', 'Tài Khoản', htmlspecialchars($Config['virtual_assistant']['olli']['username']), '', 'text', '', '', '', 'Tài Khoản Đăng Nhập được tạo Trên APP Maika<br/>- Có thể dùng địa chỉ Email hoặc SĐT đã được đăng ký', 'border-success', '', '', '', '', '');
-                        echo input_field('olli_assistant_password', 'Mật Khẩu', htmlspecialchars($Config['virtual_assistant']['olli']['password']), '', 'text', '', '', '', 'Mật Khẩu Đăng Nhập được tạo Trên APP Maika<br/>- Có thể dùng địa chỉ Email hoặc SĐT đã được đăng ký', 'border-success', '', '', '', '', '');
+                        echo input_field('olli_assistant_username', 'Tài Khoản', htmlspecialchars((string)($Config['virtual_assistant']['olli']['username'] ?? '')), '', 'text', '', '', '', 'Tài Khoản Đăng Nhập được tạo Trên APP Maika<br/>- Có thể dùng địa chỉ Email hoặc SĐT đã được đăng ký', 'border-success', '', '', '', '', '');
+                        echo input_field('olli_assistant_password', 'Mật Khẩu', htmlspecialchars((string)($Config['virtual_assistant']['olli']['password'] ?? '')), '', 'text', '', '', '', 'Mật Khẩu Đăng Nhập được tạo Trên APP Maika<br/>- Có thể dùng địa chỉ Email hoặc SĐT đã được đăng ký', 'border-success', '', '', '', '', '');
                         ?>
                         <div class="row mb-3"><label class="col-sm-3 col-form-label"></label>
                           <div class="col-sm-9">
@@ -6509,7 +6528,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                         </div>
                         <?php
                         echo select_field('olli_assistant_voice_name', 'Giọng Đọc <font color="red" size="6" title="Bắt Buộc Nhập">*</font>', ['vn_north' => 'Giọng Miền Bắc', 'vn_south' => 'Giọng Miền Nam'], $Config['virtual_assistant']['olli']['voice_name'], []);
-                        echo input_field('olli_assistant_time_out', 'Thời gian chờ tối đa (giây)', htmlspecialchars($Config['virtual_assistant']['olli']['time_out'] ?? 10), 'required', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
+                        echo input_field('olli_assistant_time_out', 'Thời gian chờ tối đa (giây)', htmlspecialchars((string)($Config['virtual_assistant']['olli']['time_out'] ?? 10)), 'required', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
                         ?>
                         <div class="card-body">
                           <h5 class="card-title">Chuyển đổi thêm kết quả từ âm thanh thành văn bản (text) <i class="bi bi-question-circle-fill" onclick="show_message('Chuyển đổi này chỉ áp dụng với trợ lý ảo Olli AI Assistant')"></i> :</h5>
@@ -6566,7 +6585,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                         </div>
                         <div class="form-floating mb-3">
                           <textarea readonly class="form-control border-danger" name="gemini_backlist_content" id="gemini_backlist_content" style="height: 110px;"></textarea>
-                          <label for="gemini_backlist_content">Nội Dung Keys BackList Gemini | <?php echo htmlspecialchars($Config['smart_config']['backlist_file_name'] ?? 'BackList.json'); ?>:</label>
+                          <label for="gemini_backlist_content">Nội Dung Keys BackList Gemini | <?php echo htmlspecialchars((string)($Config['smart_config']['backlist_file_name'] ?? 'BackList.json')); ?>:</label>
                         </div>
                         <center class="mb-3">
                           <button type="button" class="btn btn-success rounded-pill" onclick="test_key_Gemini('xin chào')" title="Kiểm tra toàn bộ danh sách API Key Gemini"><i class="bi bi-check-circle"></i> Kiểm Tra Tất Cả Key</button>
@@ -6644,7 +6663,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           renderSelectOrInput_Gemini($gemini_model_list_json_file, 'gemini_vision_model_name', 'Mô Hình Xử Lý Ảnh (Vision)', $geminiVisionModels, $selected_vision_model, $selected_vision_model);
                           renderSelectOrInput_Gemini($gemini_model_list_json_file, 'gemini_api_version', 'Phiên Bản API', null, $selected_version, $selected_version);
                         }
-                        echo input_field('google_gemini_time_out', 'Thời gian chờ (giây)', htmlspecialchars($Config['virtual_assistant']['google_gemini']['time_out'] ?? 25), 'required', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
+                        echo input_field('google_gemini_time_out', 'Thời gian chờ (giây)', htmlspecialchars((string)($Config['virtual_assistant']['google_gemini']['time_out'] ?? 25)), 'required', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
                         echo input_field('gemini_models_path_file', 'Đường dẫn tệp mô hình (Path Model)', htmlspecialchars($gemini_model_list_json_file), 'disabled', 'text', '', '', '', '', 'border-danger', '<i class="bi bi-eye"></i>', "readJSON_file_path('$gemini_model_list_json_file')", 'btn btn-success border-danger', 'onclick', '');
                         ?>
                       </div>
@@ -6721,7 +6740,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           </div>
                           <div class="form-floating mb-3">
                             <textarea readonly class="form-control border-danger" name="groq_ai_backlist_content" id="groq_ai_backlist_content" style="height: 120px;"></textarea>
-                            <label for="groq_ai_backlist_content">Nội Dung Keys BackList Groq | <?php echo htmlspecialchars($Config['smart_config']['backlist_file_name'] ?? 'BackList.json'); ?>:</label>
+                            <label for="groq_ai_backlist_content">Nội Dung Keys BackList Groq | <?php echo htmlspecialchars((string)($Config['smart_config']['backlist_file_name'] ?? 'BackList.json')); ?>:</label>
                           </div>
                           <center class="mb-3">
                             <button type="button" class="btn btn-success rounded-pill" onclick="check_groq_quota()" title="Kiểm tra trạng thái & lượng lượt/token còn lại của tất cả Key Groq"><i class="bi bi-speedometer2"></i> Kiểm Tra Token &amp; Key</button>
@@ -6830,7 +6849,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           </div>
                         </div>
                         <?php
-                        echo input_field('chat_gpt_key', 'Api Keys', htmlspecialchars($Config['virtual_assistant']['chat_gpt']['key_chat_gpt']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "test_key_ChatGPT('Chào bạn, bạn tên là gì')", 'btn btn-success border-success', 'onclick', '');
+                        echo input_field('chat_gpt_key', 'Api Keys', htmlspecialchars((string)($Config['virtual_assistant']['chat_gpt']['key_chat_gpt'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "test_key_ChatGPT('Chào bạn, bạn tên là gì')", 'btn btn-success border-success', 'onclick', '');
 						$model_file = $HTML_VBot_Offline.'/includes/other_data/chatgpt_model_list.json';
 						$model_options = ['' => '-- Chọn Model --'];
 						if (file_exists($model_file)) {
@@ -6843,9 +6862,9 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
 							}
 						}
 						echo select_field('chat_gpt_model', 'Model', $model_options, $Config['virtual_assistant']['chat_gpt']['model'], []);
-                        echo input_field('chat_gpt_role_system_content', 'Role System Content', htmlspecialchars($Config['virtual_assistant']['chat_gpt']['role_system_content']), '', 'text', '', '', '', 'Thiết lập hành vi mong muốn của Chat GPT trong cuộc trò chuyện, gán GPT như 1 trợ lý, người, vật, v..v...! làm cho trải nghiệm người dùng phù hợp với mục đích cụ thể của bạn.', 'border-success', '', '', '', '', '');
-                        echo input_field('chat_gpt_url_api', 'URL API', htmlspecialchars($Config['virtual_assistant']['chat_gpt']['url_api']), '', 'text', '', '', '', '- Hỗ trợ với URL API và API KEY của bên thứ 3<br/><br/>hoặc URL Mặc Định của ChatGPT và Key của ChatGPT: <b>https://api.openai.com/v1/chat/completions</b>', 'border-danger', '', '', '', '', '');
-                        echo input_field('chat_gpt_time_out', 'Thời gian chờ (giây)', htmlspecialchars($Config['virtual_assistant']['chat_gpt']['time_out']), '', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
+                        echo input_field('chat_gpt_role_system_content', 'Role System Content', htmlspecialchars((string)($Config['virtual_assistant']['chat_gpt']['role_system_content'] ?? '')), '', 'text', '', '', '', 'Thiết lập hành vi mong muốn của Chat GPT trong cuộc trò chuyện, gán GPT như 1 trợ lý, người, vật, v..v...! làm cho trải nghiệm người dùng phù hợp với mục đích cụ thể của bạn.', 'border-success', '', '', '', '', '');
+                        echo input_field('chat_gpt_url_api', 'URL API', htmlspecialchars((string)($Config['virtual_assistant']['chat_gpt']['url_api'] ?? '')), '', 'text', '', '', '', '- Hỗ trợ với URL API và API KEY của bên thứ 3<br/><br/>hoặc URL Mặc Định của ChatGPT và Key của ChatGPT: <b>https://api.openai.com/v1/chat/completions</b>', 'border-danger', '', '', '', '', '');
+                        echo input_field('chat_gpt_time_out', 'Thời gian chờ (giây)', htmlspecialchars((string)($Config['virtual_assistant']['chat_gpt']['time_out'] ?? '')), '', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
 						echo input_field('chat_gpt_models_path_file', 'Đường dẫn tệp mô hình (Path Model)', htmlspecialchars($model_file), 'disabled', 'text', '', '', '', '', 'border-danger', '<i class="bi bi-eye"></i>', "readJSON_file_path('$model_file')", 'btn btn-success border-danger', 'onclick', '');
                         ?>
                       </div>
@@ -6875,9 +6894,9 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                           </div>
                         </div>
                         <?php
-                        echo input_field('dify_ai_key', 'Api Keys', htmlspecialchars($Config['virtual_assistant']['dify_ai']['api_key']), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "test_key_difyAI()", 'btn btn-success border-success', 'onclick', '');
-                        echo input_field('dify_ai_user_id', 'User ID', htmlspecialchars($Config['virtual_assistant']['dify_ai']['user_id']), '', 'text', '', '', '', 'Mã định danh người dùng, được sử dụng để xác định danh tính của người dùng cuối để truy xuất và thống kê. Phải được nhà phát triển xác định duy nhất trong ứng dụng, <br/>- Có thể thay thành bất kỳ tên nào bạn muốn', 'border-success', '', '', '', '', '');
-                        echo input_field('dify_ai_time_out', 'Thời gian chờ tối đa (giây)', htmlspecialchars($Config['virtual_assistant']['dify_ai']['time_out']), '', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
+                        echo input_field('dify_ai_key', 'Api Keys', htmlspecialchars((string)($Config['virtual_assistant']['dify_ai']['api_key'] ?? '')), '', 'text', '', '', '', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', 'Kiểm Tra', "test_key_difyAI()", 'btn btn-success border-success', 'onclick', '');
+                        echo input_field('dify_ai_user_id', 'User ID', htmlspecialchars((string)($Config['virtual_assistant']['dify_ai']['user_id'] ?? '')), '', 'text', '', '', '', 'Mã định danh người dùng, được sử dụng để xác định danh tính của người dùng cuối để truy xuất và thống kê. Phải được nhà phát triển xác định duy nhất trong ứng dụng, <br/>- Có thể thay thành bất kỳ tên nào bạn muốn', 'border-success', '', '', '', '', '');
+                        echo input_field('dify_ai_time_out', 'Thời gian chờ tối đa (giây)', htmlspecialchars((string)($Config['virtual_assistant']['dify_ai']['time_out'] ?? '')), '', 'number', '1', '5', '30', 'Thời gian chờ phản hồi tối đa (Giây)', 'border-success', '', '', '', '', '');
                         ?>
                       </div>
                     </div>
@@ -6988,7 +7007,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
 				<input class='form-check-input border-success' type='checkbox' name='xiaozhi_fakemac_active' id='xiaozhi_fakemac_active' <?php echo $Config['xiaozhi']['fake_mac']['active'] ? 'checked' : ''; ?>>
 				</div></div></div>
 				<?php
-				echo input_field('xiaozhi_mac_fake', 'Địa Chỉ MAC Giả ', htmlspecialchars($Config['xiaozhi']['fake_mac']['address']), 'readonly', 'text', '', '', '', '', 'border-danger', 'Tạo MAC Giả', "random_mac_address('xiaozhi_mac_fake')", 'btn btn-danger border-danger', 'onclick', '_blank');
+				echo input_field('xiaozhi_mac_fake', 'Địa Chỉ MAC Giả ', htmlspecialchars((string)($Config['xiaozhi']['fake_mac']['address'] ?? '')), 'readonly', 'text', '', '', '', '', 'border-danger', 'Tạo MAC Giả', "random_mac_address('xiaozhi_mac_fake')", 'btn btn-danger border-danger', 'onclick', '_blank');
 				?>
 				- Lưu Ý: Khi Chức Năng Này Được Bật Bạn Cần: <b>Hủy Liên Kết Và Đặt Lại Dữ Liệu</b> Ở Bên Trên Để Tiến Hành Xác Thực Lại Với Server Xiaozhi Bằng Địa Chỉ MAC Giả Này Nhé
 				</div>
@@ -7046,7 +7065,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                   </div>
                   <?php
 				  echo input_field('broadlink_remote_minimum_threshold', 'Ngưỡng kết quả tối thiểu', $Config['broadlink']['remote']['minimum_threshold'] ?? 0.85, 'required', 'number', '0.01', '0.5', '1.0', 'Ngưỡng kết quả cho phép từ <b>0.1 -> 0.9</b> ngưỡng càng cao thì yêu cầu độ chính xác câu lệnh thực thi cao', 'border-success', '', '', '', '', '');
-                  echo input_field('schedule_data_json_file', 'Tệp Lưu Trữ Dữ Liệu Cấu Hình ', htmlspecialchars($Config['broadlink']['json_file']), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
+                  echo input_field('schedule_data_json_file', 'Tệp Lưu Trữ Dữ Liệu Cấu Hình ', htmlspecialchars((string)($Config['broadlink']['json_file'] ?? '')), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
 				  echo input_field('gcloud_drive_backup_url_ui', 'Trang Cấu Hình Chi tiết', "http://$serverIp/BroadLink_Remote.php", 'disabled', 'text', '', '', '', '', 'border-danger', '<i class="bi bi-arrow-return-right"></i> Đi Tới', "BroadLink_Remote.php", 'btn btn-success border-danger', 'link', '_blank');
                   ?>
                 </div>
@@ -7167,7 +7186,7 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
                   <?php
 				  $schedule_json_file = htmlspecialchars($VBot_Offline.$Config['schedule']['data_json_file']);
                   echo input_field('schedule_data_json_file', 'Tệp Lưu Trữ Dữ Liệu Cấu Hình', $schedule_json_file, 'readonly', 'text', '', '', '', '', 'border-danger', '<i class="bi bi-eye"></i>', "readJSON_file_path('$schedule_json_file')", 'btn btn-success border-danger', 'onclick', '');
-                  echo input_field('schedule_audio_path', 'Thư Mục Chứa Tệp Âm Thanh', htmlspecialchars($Config['schedule']['audio_path']), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
+                  echo input_field('schedule_audio_path', 'Thư Mục Chứa Tệp Âm Thanh', htmlspecialchars((string)($Config['schedule']['audio_path'] ?? '')), 'readonly', 'text', '', '', '', '', 'border-danger', '', '', '', '', '');
                   ?>
                   <?php echo switch_field(
                     'schedule_auto_delete_completed_voice_control',
@@ -7321,8 +7340,8 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
                         </div>
                       </div>
                       <?php
-                      echo input_field('backup_path_config_json', 'Tên Thư Mục Sao Lưu', htmlspecialchars($Config['backup_upgrade']['config_json']['backup_path']), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp Config.json, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
-                      echo input_field('limit_backup_files_config_json', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars($Config['backup_upgrade']['config_json']['limit_backup_files'] ?? 5), '', 'number', '1', '1', '20', 'Giới hạn tệp sao lưu tối đa trong thư mục Backup_Config, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
+                      echo input_field('backup_path_config_json', 'Tên Thư Mục Sao Lưu', htmlspecialchars((string)($Config['backup_upgrade']['config_json']['backup_path'] ?? '')), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp Config.json, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
+                      echo input_field('limit_backup_files_config_json', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars((string)($Config['backup_upgrade']['config_json']['limit_backup_files'] ?? 5)), '', 'number', '1', '1', '20', 'Giới hạn tệp sao lưu tối đa trong thư mục Backup_Config, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
                       ?>
                     </div>
                   </div>
@@ -7339,8 +7358,8 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
                         </div>
                       </div>
                       <?php
-                      echo input_field('backup_path_custom_home_assistant', 'Tên Thư Mục Sao Lưu', htmlspecialchars($Config['backup_upgrade']['custom_home_assistant']['backup_path']), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp Home_Assistant_Custom.json, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
-                      echo input_field('limit_backup_custom_home_assistant', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars($Config['backup_upgrade']['custom_home_assistant']['limit_backup_files'] ?? 5), '', 'number', '1', '1', '20', 'Giới hạn tệp sao lưu tối đa trong thư mục Backup_Custom_HomeAssistant, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
+                      echo input_field('backup_path_custom_home_assistant', 'Tên Thư Mục Sao Lưu', htmlspecialchars((string)($Config['backup_upgrade']['custom_home_assistant']['backup_path'] ?? '')), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp Home_Assistant_Custom.json, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
+                      echo input_field('limit_backup_custom_home_assistant', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars((string)($Config['backup_upgrade']['custom_home_assistant']['limit_backup_files'] ?? 5)), '', 'number', '1', '1', '20', 'Giới hạn tệp sao lưu tối đa trong thư mục Backup_Custom_HomeAssistant, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
                       ?>
                     </div>
                     </div>
@@ -7357,8 +7376,8 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
                         </div>
                       </div>
                       <?php
-                      echo input_field('backup_path_scheduler', 'Tên Thư Mục Sao Lưu', htmlspecialchars($Config['backup_upgrade']['scheduler']['backup_path']), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp Data_Schedule.json, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
-                      echo input_field('limit_backup_scheduler', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars($Config['backup_upgrade']['scheduler']['limit_backup_files'] ?? 5), '', 'number', '1', '1', '20', 'Giới hạn tệp sao lưu tối đa trong thư mục Backup_Scheduler, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
+                      echo input_field('backup_path_scheduler', 'Tên Thư Mục Sao Lưu', htmlspecialchars((string)($Config['backup_upgrade']['scheduler']['backup_path'] ?? '')), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp Data_Schedule.json, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
+                      echo input_field('limit_backup_scheduler', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars((string)($Config['backup_upgrade']['scheduler']['limit_backup_files'] ?? 5)), '', 'number', '1', '1', '20', 'Giới hạn tệp sao lưu tối đa trong thư mục Backup_Scheduler, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
                       ?>
                     </div>
                   </div>
@@ -7382,8 +7401,8 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
                               </div>
                             </div>
                             <?php
-                            echo input_field('backup_upgrade_vbot_backup_path', 'Đường dẫn tệp sao lưu:', htmlspecialchars($Config['backup_upgrade']['vbot_program']['backup']['backup_path']), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp. Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
-                            echo input_field('backup_upgrade_vbot_limit_backup_files', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars($Config['backup_upgrade']['vbot_program']['backup']['limit_backup_files'] ?? 5), '', 'number', '1', '1', '20', 'Tối đa số lượng tệp tin sao lưu trên hệ thống, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
+                            echo input_field('backup_upgrade_vbot_backup_path', 'Đường dẫn tệp sao lưu:', htmlspecialchars((string)($Config['backup_upgrade']['vbot_program']['backup']['backup_path'] ?? '')), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp. Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
+                            echo input_field('backup_upgrade_vbot_limit_backup_files', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars((string)($Config['backup_upgrade']['vbot_program']['backup']['limit_backup_files'] ?? 5)), '', 'number', '1', '1', '20', 'Tối đa số lượng tệp tin sao lưu trên hệ thống, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
                             ?>
                             <div class="row mb-3">
                               <label for="backup_upgrade_vbot_exclude_files_folder" class="col-sm-3 col-form-label">Bỏ qua file, thư mục không sao lưu <font color="blue" size="6" title="Không Bắt Buộc Nhập">*</font> <i class="bi bi-question-circle-fill" onclick="show_message('Mỗi thư mục hoặc file sẽ là 1 dòng, nếu là file sẽ cần có đầy đủ đuôi mở rộng của file, ví dụ: <b>123.mp3</b>')"></i> :</label>
@@ -7488,8 +7507,8 @@ if (!empty($excludeFilesFolder_Vbot_upgrade)) {
                               </div>
                             </div>
                             <?php
-                            echo input_field('backup_web_interface_backup_path', 'Đường dẫn tệp sao lưu:', htmlspecialchars($Config['backup_upgrade']['web_interface']['backup']['backup_path']), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
-                            echo input_field('backup_web_interface_limit_backup_files', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars($Config['backup_upgrade']['web_interface']['backup']['limit_backup_files'] ?? 5), '', 'number', '1', '1', '20', 'Tối đa số lượng tệp tin sao lưu trên hệ thống, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
+                            echo input_field('backup_web_interface_backup_path', 'Đường dẫn tệp sao lưu:', htmlspecialchars((string)($Config['backup_upgrade']['web_interface']['backup']['backup_path'] ?? '')), 'readonly', 'text', '', '', '', 'Tên Thư Mục Sao Lưu Tệp, Nếu thư mục không tồn tại sẽ tự động được tạo mới', 'border-danger', '', '', '', '', '');
+                            echo input_field('backup_web_interface_limit_backup_files', 'Giới hạn tệp sao lưu tối đa', htmlspecialchars((string)($Config['backup_upgrade']['web_interface']['backup']['limit_backup_files'] ?? 5)), '', 'number', '1', '1', '20', 'Tối đa số lượng tệp tin sao lưu trên hệ thống, nếu nhiều hơn giới hạn cho phép sẽ tự động xóa file cũ nhất', 'border-success', '', '', '', '', '');
                             ?>
                             <div class="row mb-3">
                               <label for="backup_upgrade_web_interface_exclude_files_folder" class="col-sm-3 col-form-label">Bỏ qua file, thư mục không sao lưu <font color="blue" size="6" title="Không Bắt Buộc Nhập">*</font> <i class="bi bi-question-circle-fill" onclick="show_message('Mỗi thư mục hoặc file sẽ là 1 dòng, nếu là file sẽ cần có đầy đủ đuôi mở rộng của file, ví dụ: <b>123.mp3</b>')"></i> :</label>
@@ -7706,7 +7725,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                   </div>
                 </div>
 				<?php
-				echo input_field('voice_command_system_threshold', "Ngưỡng Kết Quả Tối Thiểu <font color='red' size='6' title='Bắt Buộc Nhập'>*</font>", htmlspecialchars($Config['voice_command_system']['minimum_result_threshold'] ?? 0.75), 'required', 'number', '0.01', '0.01', '1.0', 'Ngưỡng so sánh câu lệnh với kết quả tối thiểu', 'border-success', '', '', '', '', '');
+				echo input_field('voice_command_system_threshold', "Ngưỡng Kết Quả Tối Thiểu <font color='red' size='6' title='Bắt Buộc Nhập'>*</font>", htmlspecialchars((string)($Config['voice_command_system']['minimum_result_threshold'] ?? 0.75)), 'required', 'number', '0.01', '0.01', '1.0', 'Ngưỡng so sánh câu lệnh với kết quả tối thiểu', 'border-success', '', '', '', '', '');
 				echo input_field('voice_command_file_json', 'Đường Dẫn Tệp Dữ Liệu', htmlspecialchars($VBot_Offline.'resource/SYS_CMD.json'), 'disabled', 'text', '', '', '', '', 'border-danger', '<i class="bi bi-eye"></i> Xem File', 'readJSON_file_path(\'' . $VBot_Offline . '/resource/SYS_CMD.json\')', 'btn btn-success border-danger', 'onclick', '');
 				echo input_field('voice_command_url_ui', 'Quản Lý, Cấu Hình Lệnh', "http://$serverIp/Sys_Cmd.php", 'disabled', 'text', '', '', '', '', 'border-danger', '<i class="bi bi-arrow-return-right"></i> Đi Tới', "Sys_Cmd.php", 'btn btn-success border-danger', 'link', '_blank');
 				?>
@@ -7844,7 +7863,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                   </div>
                 </div>
                 <?php
-                echo input_field('read_information_startup_read_number', 'Số lần đọc:', htmlspecialchars($Config['smart_config']['read_information_startup']['read_number'] ?? 2), '', 'number', '1', '1', '5', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
+                echo input_field('read_information_startup_read_number', 'Số lần đọc:', htmlspecialchars((string)($Config['smart_config']['read_information_startup']['read_number'] ?? 2)), '', 'number', '1', '1', '5', '<font color="red" size="6" title="Bắt Buộc Nhập">*</font>', 'border-success', '', '', '', '', '');
                 ?>
               </div>
             </div>
@@ -7924,7 +7943,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                   <label class="col-sm-3 col-form-label text-primary"><b>Hoặc Chọn Tệp Khôi Phục:</b></label>
                   <div class="col-sm-9">
                     <?php
-                    $jsonFiles = glob($Config['backup_upgrade']['config_json']['backup_path'] . '/*.json');
+                    $jsonFiles = (glob($Config['backup_upgrade']['config_json']['backup_path'] . '/*.json') ?: []);
                     $co_tep_BackUp_ConfigJson = true;
                     if (empty($jsonFiles)) {
                       $co_tep_BackUp_ConfigJson = false;

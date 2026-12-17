@@ -160,7 +160,7 @@ function delete_mcp_plugin_directory($directory_path) {
     if (!is_dir($directory_path)) {
         return false;
     }
-    $items = scandir($directory_path);
+    $items = (scandir($directory_path) ?: []);
     if ($items === false) {
         return false;
     }

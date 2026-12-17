@@ -8,8 +8,9 @@ class VBotLANFieldError extends InvalidArgumentException {
     }
 }
 function vbotLANCallPjsipDefaults(): array {
+    $baseDir = function_exists('vbotBaseDir') ? vbotBaseDir() : rtrim(dirname(dirname(dirname(__DIR__))), '/\\');
     return [
-        'runtime'=>'/home/pi/VBot_AEC3/pjsip',
+        'runtime'=>$baseDir.'/VBot_AEC3/pjsip',
         'sip_port'=>5060,
         'rtp_port'=>40000,
         'codec'=>'G722/16000/1',
@@ -40,7 +41,7 @@ function vbotLANCallBoardPreset(string $imageFile = '/os_image_created.txt'): ar
             'lan_ring_timeout'=>30,
             'lan_max_duration'=>3600,
             'lan_auto_accept_delay'=>3,
-            'lan_pjsip_runtime'=>'/home/pi/VBot_AEC3/pjsip',
+            'lan_pjsip_runtime'=>(function_exists('vbotBaseDir') ? vbotBaseDir() : rtrim(dirname(dirname(dirname(__DIR__))), '/\\')).'/VBot_AEC3/pjsip',
             'lan_pjsip_rtp_port'=>40000,
             'lan_pjsip_codec'=>'G722/16000/1',
             'lan_pjsip_capture_gain'=>1,

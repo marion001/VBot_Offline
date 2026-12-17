@@ -1,0 +1,20 @@
+{
+  "name": "VBot Assistant",
+  "manufacturer": "VBot",
+  "model": "VBot Smart Speaker",
+  "serialNumber": "VBot-Assistant",
+  "firmwareRevision": "1.0.0",
+  "pincode": "031-45-154",
+  "username": "auto",
+  "port": 51826,
+  "persistPath": "/home/pi/VBot_Node/HomeKit/persist",
+  "vbot": {
+    "useVbotConfig": true,
+    "configPath": "/home/pi/VBot_Offline/Config.json",
+    "baseUrl": "http://127.0.0.1:5002",
+    "apiKey": "",
+    "requestTimeoutMs": 4000,
+    "ssePath": "/?type=1&data=media_player&stream=sse&interval=2",
+    "sseReconnectMs": 3000
+  }
+}

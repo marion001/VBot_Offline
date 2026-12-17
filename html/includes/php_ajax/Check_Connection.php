@@ -617,7 +617,7 @@ if (isset($_GET['check_status_vbot_server_in_lan'])) {
 //Thêm thiết bị chạy Vbot Server thủ công bằng IP
 if (isset($_POST['add_ip_vbot_server'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip = isset($_POST['ip']) ? trim($_POST['ip']) : '';
+    $ip = isset($_POST['ip']) ? trim((string)($_POST['ip'] ?? '')) : '';
     if (empty($ip)) {
         vbotApiJsonResponse(['success' => false, 'error' => 'Thiếu địa chỉ IP'], 400);
     }
@@ -687,7 +687,7 @@ if (isset($_POST['add_ip_vbot_server'])) {
 //Xóa thiết bị chạy Vbot Server thủ công bằng IP
 if (isset($_POST['delete_ip_vbot_server'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip = isset($_POST['ip']) ? trim($_POST['ip']) : '';
+    $ip = isset($_POST['ip']) ? trim((string)($_POST['ip'] ?? '')) : '';
     if (empty($ip)) {
         vbotApiJsonResponse(['success' => false, 'error' => 'Thiếu địa chỉ IP'], 400);
     }

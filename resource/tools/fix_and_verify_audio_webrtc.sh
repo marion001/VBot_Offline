@@ -14,8 +14,10 @@
 # ==============================================================================
 set -uo pipefail
 
-VBOT_ROOT="/home/pi/VBot_Offline"
-AEC3_ROOT="/home/pi/VBot_AEC3"
+SCRIPT_DIR_INIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEFAULT_VBOT_ROOT="$(cd "${SCRIPT_DIR_INIT}/../.." && pwd)"
+VBOT_ROOT="${VBOT_ROOT:-$DEFAULT_VBOT_ROOT}"
+AEC3_ROOT="${AEC3_ROOT:-$(dirname "$VBOT_ROOT")/VBot_AEC3}"
 OS_MARKER_FILE="/os_image_created.txt"
 CHECK_ONLY=0
 KEEP_MIC_GAIN=0
@@ -127,7 +129,9 @@ CARDS_LIST="$(cat /proc/asound/card*/id 2>/dev/null || true)"
 if ! grep -qx "$EXPECTED_CARD" <<< "$CARDS_LIST"; then
   err "Image la '$BOARD_TYPE' nhung khong thay card '$EXPECTED_CARD' trong /proc/asound! Danh sach card hien tai: $(tr '\n' ' ' <<< "$CARDS_LIST")"
   if [[ $CHECK_ONLY -eq 0 ]]; then
-    echo "Hay kiem tra lai ket noi phan cung /boot/config.txt hoac reboot thiet bi truoc khi sua."
+    BOOT_CFG="/boot/config.txt"
+    [[ -f /boot/firmware/config.txt ]] && BOOT_CFG="/boot/firmware/config.txt"
+    echo "Hay kiem tra lai ket noi phan cung ${BOOT_CFG} hoac reboot thiet bi truoc khi sua."
     exit 1
   fi
 fi
@@ -208,9 +212,17 @@ PY
     sleep 0.5
   fi
 
-  # 2.2. Kiem tra va cai goi native WebRTC 2.1 + PJSIP tu ZIP di kem neu thieu/cu
+  # 2.2. Kiem tra va cai goi native WebRTC 2.1 + PJSIP tu ZIP di kem neu thieu/cu (chon theo arch + Python)
   info "[2.2] Kiem tra thu vien native WebRTC 2.1 + AEC3 + PJSIP..."
-  RUNTIME_ZIP="$VBOT_ROOT/resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip"
+  HOST_ARCH="$(uname -m)"
+  PY_TAG="$(python3 -c 'import sys; print(f"py{sys.version_info.major}{sys.version_info.minor}")' 2>/dev/null || echo py39)"
+  if [[ "$HOST_ARCH" == "aarch64" || "$HOST_ARCH" == "arm64" ]]; then
+    RUNTIME_ZIP="$VBOT_ROOT/resource/vbot_aec3/vbot_audio_runtime_arm64_${PY_TAG}.zip"
+    [[ -f "$RUNTIME_ZIP" ]] || RUNTIME_ZIP="$VBOT_ROOT/resource/vbot_aec3/vbot_audio_runtime_arm64_py311.zip"
+  else
+    RUNTIME_ZIP="$VBOT_ROOT/resource/vbot_aec3/vbot_audio_runtime_armhf_${PY_TAG}.zip"
+    [[ -f "$RUNTIME_ZIP" ]] || RUNTIME_ZIP="$VBOT_ROOT/resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip"
+  fi
   RUNTIME_BUNDLE_PY="$VBOT_ROOT/resource/tools/audio_native/runtime_bundle.py"
   mkdir -p "$AEC3_ROOT/tmp"
   chown -R "$PI_UID:$PI_GID" "$AEC3_ROOT"
@@ -508,7 +520,9 @@ else
 fi
 
 if grep -qx "$OTHER_CARD" <<< "$CARDS_NOW"; then
-  warn "Phat hien card '$OTHER_CARD' cung xuat hien tren image '$BOARD_TYPE' (kiem tra lai /boot/config.txt)."
+  BOOT_CFG_WARN="/boot/config.txt"
+  [[ -f /boot/firmware/config.txt ]] && BOOT_CFG_WARN="/boot/firmware/config.txt"
+  warn "Phat hien card '$OTHER_CARD' cung xuat hien tren image '$BOARD_TYPE' (kiem tra lai ${BOOT_CFG_WARN})."
 fi
 
 # --- [B] Kiem tra chi tiet /etc/asound.conf (thieu, trung lap, sai thong so) ---

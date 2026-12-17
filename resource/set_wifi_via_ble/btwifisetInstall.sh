@@ -122,24 +122,31 @@ function installviapip() {
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "> Update APT source for Raspbian archive"
-SRC_FILE="/etc/apt/sources.list"
-OLD_SRC="deb http://raspbian.raspberrypi.org/raspbian/ bullseye main contrib non-free rpi"
-NEW_SRC="deb http://archive.raspbian.org/raspbian bullseye main contrib non-free"
-#Comment dòng cũ nếu tồn tại và chưa bị comment
-if grep -q "^$OLD_SRC" "$SRC_FILE"; then
-    echo "> Comment old raspbian source"
-    $sudo sed -i "s|^$OLD_SRC|#$OLD_SRC|g" "$SRC_FILE"
+OS_CODENAME="$(. /etc/os-release 2>/dev/null && echo "${VERSION_CODENAME:-}")"
+HOST_DPKG_ARCH="$(dpkg --print-architecture 2>/dev/null || uname -m)"
+if [ "$OS_CODENAME" = "bullseye" ] && [ "$HOST_DPKG_ARCH" = "armhf" ]; then
+    echo "> Update APT source for Raspbian Bullseye archive (armhf)"
+    SRC_FILE="/etc/apt/sources.list"
+    OLD_SRC="deb http://raspbian.raspberrypi.org/raspbian/ bullseye main contrib non-free rpi"
+    NEW_SRC="deb http://archive.raspbian.org/raspbian bullseye main contrib non-free"
+    #Comment dòng cũ nếu tồn tại và chưa bị comment
+    if grep -q "^$OLD_SRC" "$SRC_FILE"; then
+        echo "> Comment old raspbian source"
+        $sudo sed -i "s|^$OLD_SRC|#$OLD_SRC|g" "$SRC_FILE"
+    fi
+    #Thêm dòng mới nếu chưa tồn tại
+    if ! grep -q "^$NEW_SRC" "$SRC_FILE"; then
+        echo "> Add archive.raspbian.org source"
+        echo "$NEW_SRC" | $sudo tee -a "$SRC_FILE" >/dev/null
+    fi
+    #Apply changes
+    echo "> Apply APT changes"
+    $sudo apt clean
+    $sudo apt update
+else
+    echo "> Skip legacy Raspbian Bullseye archive source on ${OS_CODENAME:-unknown} (${HOST_DPKG_ARCH})"
+    $sudo apt update
 fi
-#Thêm dòng mới nếu chưa tồn tại
-if ! grep -q "^$NEW_SRC" "$SRC_FILE"; then
-    echo "> Add archive.raspbian.org source"
-    echo "$NEW_SRC" | $sudo tee -a "$SRC_FILE" >/dev/null
-fi
-#Apply changes
-echo "> Apply APT changes"
-$sudo apt clean
-$sudo apt update
 
 echo "> Enable & start Bluetooth services"
 $sudo systemctl enable bluetooth.service

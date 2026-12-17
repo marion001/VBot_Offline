@@ -23,9 +23,14 @@ if ($Config['contact_info']['user_login']['active']) {
 // Fixed download names only; reuse the FAQ login check above.
 if (isset($_GET['audio_native_download'])) {
   $audioNativeRoot = dirname(__DIR__);
+  $isArm64Host = in_array(strtolower(php_uname('m')), ['aarch64', 'arm64'], true);
+  $audioZipName = $isArm64Host ? 'vbot_audio_runtime_arm64_py311.zip' : 'vbot_audio_runtime_armhf_py39.zip';
+  if (!is_file($audioNativeRoot . '/resource/vbot_aec3/' . $audioZipName) && is_file($audioNativeRoot . '/resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip')) {
+    $audioZipName = 'vbot_audio_runtime_armhf_py39.zip';
+  }
   $audioNativeFiles = [
-    'zip' => [$audioNativeRoot . '/resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip', 'application/zip'],
-    'checksum' => [$audioNativeRoot . '/resource/vbot_aec3/vbot_audio_runtime_armhf_py39.zip.sha256', 'text/plain; charset=utf-8'],
+    'zip' => [$audioNativeRoot . '/resource/vbot_aec3/' . $audioZipName, 'application/zip'],
+    'checksum' => [$audioNativeRoot . '/resource/vbot_aec3/' . $audioZipName . '.sha256', 'text/plain; charset=utf-8'],
     'manual' => [$audioNativeRoot . '/resource/tools/README_INSTALL_WEBRTC21_PJSIP_MANUAL.md', 'text/plain; charset=utf-8'],
     'prebuilt' => [$audioNativeRoot . '/resource/tools/README_INSTALL_WEBRTC21_PJSIP_PREBUILT.md', 'text/plain; charset=utf-8'],
     'mww_colab_ipynb' => [$audioNativeRoot . '/resource/microwakeword/train_vietnamese_colab.ipynb', 'application/x-ipynb+json; charset=utf-8'],

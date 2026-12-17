@@ -218,7 +218,7 @@ include 'html_head.php';
                     if (copy($sourceFile, $destinationFile)) {
                         vbotSetFullPermissions($destinationFile, 'tệp backup Custom HASS');
                         //$successMessage[] = "Tệp đã được sao chép thành công đến $destinationFile";
-                        $jsonFiles = glob($destinationDir . "/*.json");
+                        $jsonFiles = (glob($destinationDir . "/*.json") ?: []);
                         usort($jsonFiles, function ($a, $b) {
                             return filemtime($a) - filemtime($b);
                         });
@@ -316,7 +316,7 @@ include 'html_head.php';
                         vbotSetFullPermissions($destinationFile, 'tệp backup Custom HASS');
                         //$successMessage[] = "Tệp đã được sao chép thành công đến $destinationFile";
                         // Lấy danh sách các tệp .json trong thư mục đích, sắp xếp theo thời gian tạo (cũ nhất trước)
-                        $jsonFiles = glob($destinationDir . "/*.json");
+                        $jsonFiles = (glob($destinationDir . "/*.json") ?: []);
                         usort($jsonFiles, function ($a, $b) {
                             return filemtime($a) - filemtime($b);
                         });
@@ -607,7 +607,7 @@ include 'html_head.php';
                         <label class="col-sm-3 col-form-label"><b>Hoặc Chọn Tệp Khôi Phục:</b></label>
                         <div class="col-sm-9">
                             <?php
-                            $jsonFiles = glob($Config['backup_upgrade']['custom_home_assistant']['backup_path'] . '/*.json');
+                            $jsonFiles = (glob($Config['backup_upgrade']['custom_home_assistant']['backup_path'] . '/*.json') ?: []);
                             $co_tep_BackUp_customhass = true;
                             if (empty($jsonFiles)) {
                                 $co_tep_BackUp_customhass = false;

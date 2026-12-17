@@ -125,7 +125,7 @@ include 'html_head.php';
     function deleteDir($dirPath){
         if (!vbotDashboardIsTemporaryPath($dirPath)) return false;
         if (!is_dir($dirPath)) return;
-        $files = scandir($dirPath);
+        $files = (scandir($dirPath) ?: []);
         foreach ($files as $file) {
             if ($file == '.' || $file == '..') continue;
             $filePath = $dirPath . "/" . $file;
@@ -142,7 +142,7 @@ include 'html_head.php';
     function delete_in_Dir($dirPath){
         if (!vbotDashboardIsTemporaryPath($dirPath)) return false;
         if (!is_dir($dirPath)) return;
-        $files = scandir($dirPath);
+        $files = (scandir($dirPath) ?: []);
         foreach ($files as $file) {
             if ($file == '.' || $file == '..') continue;
             $filePath = $dirPath . "/" . $file;
@@ -156,12 +156,13 @@ include 'html_head.php';
 
     #Tải xuống repo git, không dùng lệnh git clone
     function downloadGitRepoAsNamedZip($repoUrl, $destinationDir){
-        global $messages;
-        $messages[] = "<font color=green>- Đang tiến hành tải xuống bản cập nhật...</font>";
+        global $messages, $Config;
+        $updateBranch = vbotDefaultUpdateBranch($Config ?? null);
+        $messages[] = "<font color=green>- Đang tiến hành tải xuống bản cập nhật (nhánh: <b>" . htmlspecialchars($updateBranch, ENT_QUOTES, 'UTF-8') . "</b>)...</font>";
         $repoName = basename(parse_url($repoUrl, PHP_URL_PATH));
         $zipFile = $destinationDir . "/" . $repoName . ".zip";
         $partialFile = $zipFile . '.part';
-        $zipUrl = rtrim($repoUrl, '/') . "/archive/refs/heads/main.zip";
+        $zipUrl = rtrim($repoUrl, '/') . "/archive/refs/heads/" . rawurlencode($updateBranch) . ".zip";
         if (!is_dir($destinationDir)) {
             if (!mkdir($destinationDir, 0777, true) && !is_dir($destinationDir)) {
                 $messages[] = "<font color=red>- Không thể tạo thư mục tải bản cập nhật</font>";
@@ -279,7 +280,6 @@ include 'html_head.php';
                     }
                 }
             }
-            $extractedFolder = $destinationDir . "/" . $repoName . "-main";
             if (!$zip->extractTo($destinationDir)) {
                 $zip->close();
                 @unlink($zipFile);
@@ -287,6 +287,7 @@ include 'html_head.php';
                 return null;
             }
             $zip->close();
+            $extractedFolder = vbotFindExtractedZipRoot($destinationDir, [$repoName . '-' . $updateBranch, $repoName . '-main']);
             unlink($zipFile);
             vbotSetFullPermissions($extractedFolder, 'thư mục giải nén giao diện');
             //$messages[] = "Giải nén dữ liệu thành công, tiến hành nâng cấp...";
@@ -395,7 +396,7 @@ include 'html_head.php';
         if (is_file($dir) || is_link($dir)) {
             return @unlink($dir);
         }
-        $files = scandir($dir);
+        $files = (scandir($dir) ?: []);
         foreach ($files as $file) {
             if ($file == '.' || $file == '..') {
                 continue;
@@ -454,7 +455,7 @@ include 'html_head.php';
               $messages[] = "<font color=red>Các file có đuôi '$ext' không được nén</font>";
           }
 			*/
-            $Backup_File_Name_Webs = glob($Backup_Dir_Save_Web . '/*.tar.gz');
+            $Backup_File_Name_Webs = (glob($Backup_Dir_Save_Web . '/*.tar.gz') ?: []);
             $numBackupFiles_Web = count($Backup_File_Name_Webs);
             $Limit_Backup_Files_Web = max(1, intval($Limit_Backup_Files_Web));
             if ($numBackupFiles_Web > $Limit_Backup_Files_Web) {
@@ -707,7 +708,8 @@ include 'html_head.php';
                                 $fileCount = count($fileResponse->files);
                                 $messages[] = "<font color=green>- Số tệp hiện tại trên Google Drive <b>$backupFolderName: $fileCount</b></font>";
                                 if ($fileCount >= $Config['backup_upgrade']['google_cloud_drive']['limit_backup_files']) {
-                                    $messages[] = "<br/><font color=red>- Số lượng tệp tin sao lưu trên Google Drive vượt quá: <b>$Limit_Backup_Files</b> file</font>";
+                                    $gdriveLimit = intval($Config['backup_upgrade']['google_cloud_drive']['limit_backup_files']);
+                                    $messages[] = "<br/><font color=red>- Số lượng tệp tin sao lưu trên Google Drive vượt quá: <b>$gdriveLimit</b> file</font>";
                                     $oldestFile = null;
                                     foreach ($fileResponse->files as $file) {
                                         if ($oldestFile === null || strtotime($file->createdTime) < strtotime($oldestFile->createdTime)) {
@@ -1114,7 +1116,8 @@ if (isset($_POST['Check_For_Upgrade'])) {
         $git_username   = $pathParts[0];
         $git_repository = $pathParts[1];
         $localFile = $directory_path . '/Version.json';
-        $apiUrl = "https://api.github.com/repos/$git_username/$git_repository/contents/html/Version.json?ref=main";
+        $updateBranch = vbotDefaultUpdateBranch($Config ?? null);
+        $apiUrl = "https://api.github.com/repos/$git_username/$git_repository/contents/html/Version.json?ref=" . rawurlencode($updateBranch);
         if (file_exists($localFile)) {
             $localContent = file_get_contents($localFile);
             $localData    = json_decode($localContent, true);

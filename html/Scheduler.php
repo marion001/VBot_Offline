@@ -282,7 +282,7 @@ include 'html_head.php';
 					if (!is_dir($directory)) {
 						$dirCache[$directory] = null;
 					} else {
-						$scanned = @scandir($directory);
+						$scanned = (@scandir($directory) ?: []);
 						$matched = [];
 						if (is_array($scanned)) {
 							foreach ($scanned as $file) {
@@ -609,7 +609,7 @@ include 'html_head.php';
             vbotSchedulerSetFullPermissions($destinationFile, 'tệp backup Scheduler');
             //$successMessage[] = "Tệp đã được sao chép thành công đến $destinationFile";
             //Lấy danh sách các tệp .json trong thư mục đích, sắp xếp theo thời gian tạo (cũ nhất trước)
-            $jsonFiles = glob($destinationDir . "/*.json");
+            $jsonFiles = (glob($destinationDir . "/*.json") ?: []);
             usort($jsonFiles, function ($a, $b) {
               return filemtime($a) - filemtime($b);
             });
@@ -2115,7 +2115,7 @@ render_system_scheduler_options(
             <label class="col-sm-3 col-form-label"><b>Hoặc Chọn Tệp Khôi Phục:</b></label>
             <div class="col-sm-9">
               <?php
-              $jsonFiles = glob($Config['backup_upgrade']['scheduler']['backup_path'] . '/*.json');
+              $jsonFiles = (glob($Config['backup_upgrade']['scheduler']['backup_path'] . '/*.json') ?: []);
               $co_tep_BackUp_customhass = true;
               if (empty($jsonFiles)) {
                 $co_tep_BackUp_customhass = false;

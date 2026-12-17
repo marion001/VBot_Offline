@@ -2,8 +2,8 @@
 Description=VBot_Offline
 
 [Service]
-# Khởi chạy ứng dụng Python VBot_Offline
-ExecStart=/usr/bin/python3.9 /home/pi/VBot_Offline/Start.py
+# Khởi chạy ứng dụng Python VBot_Offline (tương thích cả 32-bit Python 3.9 và 64-bit Bookworm Python 3.11+)
+ExecStart=/usr/bin/python3 /home/pi/VBot_Offline/Start.py
 WorkingDirectory=/home/pi/VBot_Offline/
 
 # Ghi log ra các file log sau khi ứng dụng khởi chạy

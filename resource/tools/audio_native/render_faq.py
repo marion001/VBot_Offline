@@ -22,6 +22,8 @@ def inline(text):
         'README_INSTALL_SHARED_MEDIA_ROUTES.md': '#shared-media-routes',
         '../vbot_aec3/vbot_audio_runtime_armhf_py39.zip': 'FAQ.php?audio_native_download=zip',
         '../vbot_aec3/vbot_audio_runtime_armhf_py39.zip.sha256': 'FAQ.php?audio_native_download=checksum',
+        '../vbot_aec3/vbot_audio_runtime_arm64_py311.zip': 'FAQ.php?audio_native_download=zip',
+        '../vbot_aec3/vbot_audio_runtime_arm64_py311.zip.sha256': 'FAQ.php?audio_native_download=checksum',
     }
     out = []
     for token in re.split(r'(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))', text):

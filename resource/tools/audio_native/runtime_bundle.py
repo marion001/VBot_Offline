@@ -30,7 +30,7 @@ def environment():
         architecture=subprocess.check_output(['dpkg','--print-architecture'],text=True).strip(),
         python=f'{sys.version_info.major}.{sys.version_info.minor}',soabi=sysconfig.get_config_var('SOABI'),
         os_id=release.get('ID'),os_version=release.get('VERSION_ID'),libc=list(platform.libc_ver()),
-        neon=bool(re.search(r'\bneon\b',Path('/proc/cpuinfo').read_text().lower())))
+        neon=bool(platform.machine().lower() in ('aarch64','arm64') or re.search(r'\b(neon|asimd)\b',Path('/proc/cpuinfo').read_text().lower())))
 
 
 def check_platform(saved,current):

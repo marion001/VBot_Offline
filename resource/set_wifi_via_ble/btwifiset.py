@@ -178,7 +178,11 @@ class WifiUtil:
 
     @staticmethod
     def vbot_ble_display_name():
-        CONFIG_PATH = "/home/pi/VBot_Offline/Config.json"
+        _vbot_root = os.environ.get("VBOT_ROOT", "").strip()
+        if not _vbot_root:
+            _cand = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+            _vbot_root = _cand if os.path.isfile(os.path.join(_cand, "Config.json")) else "/home/pi/VBot_Offline"
+        CONFIG_PATH = os.path.join(_vbot_root, "Config.json")
         PREFIX = "VBot: "
         config_name = None
         current_alias = None

@@ -116,7 +116,7 @@ include 'html_head.php';
     //Hàm đệ quy lấy tất cả file JSON, loại trừ theo mảng
     function getJsonFiles($dir, $excludeDirs = [], $excludeFiles = []) {
         $files = [];
-        $items = scandir($dir);
+        $items = (scandir($dir) ?: []);
         foreach ($items as $item) {
             if ($item === '.' || $item === '..') continue;
             $path = $dir . DIRECTORY_SEPARATOR . $item;

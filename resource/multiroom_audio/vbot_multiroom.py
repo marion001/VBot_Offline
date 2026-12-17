@@ -53,9 +53,15 @@ def _try_exec_rust_daemon():
         or sys.argv[1] != "daemon"
     ):
         return
-    rust_bin = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin", "vbot-multiroom-daemon")
+    import platform as _plat
+    _bin_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin")
+    _arm64_bin = os.path.join(_bin_dir, "arm64", "vbot-multiroom-daemon")
+    rust_bin = _arm64_bin if _plat.machine().lower() in ("aarch64", "arm64") and os.path.isfile(_arm64_bin) else os.path.join(_bin_dir, "vbot-multiroom-daemon")
     if os.path.isfile(rust_bin) and os.access(rust_bin, os.X_OK):
-        os.execv(rust_bin, [rust_bin] + sys.argv[1:])
+        try:
+            os.execv(rust_bin, [rust_bin] + sys.argv[1:])
+        except OSError:
+            pass
 
 def main():
     try:

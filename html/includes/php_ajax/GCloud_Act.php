@@ -120,7 +120,7 @@ if (isset($_POST['Scan'])) {
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     if (isset($_POST['Folder_Name']) && !empty($_POST['Folder_Name'])) {
-        $folderName = trim($_POST['Folder_Name']);
+        $folderName = trim((string)($_POST['Folder_Name'] ?? ''));
         if (mb_strlen($folderName) > 150) {
             vbotApiJsonResponse(['success' => false, 'message' => 'Tên thư mục Google Drive quá dài'], 400);
         }
@@ -214,7 +214,7 @@ if (isset($_POST['Scan'])) {
 if (isset($_POST['Delete'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
     if (isset($_POST['id_file']) && !empty($_POST['id_file'])) {
-        $id_file = trim($_POST['id_file']);
+        $id_file = trim((string)($_POST['id_file'] ?? ''));
         if (!preg_match('/^[A-Za-z0-9_-]{10,200}$/', $id_file)) {
             vbotApiJsonResponse(['success' => false, 'message' => 'ID file Google Drive không hợp lệ'], 400);
         }

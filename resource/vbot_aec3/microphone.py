@@ -6,9 +6,13 @@ import threading
 import time
 
 try:
-    import audioop as _audioop
-except ImportError:
-    _audioop = None
+    from .rs_accel import get_audioop_compat as _get_audioop_compat
+    _audioop = _get_audioop_compat()
+except Exception:
+    try:
+        import audioop as _audioop
+    except ImportError:
+        _audioop = None
 
 try:
     from .rs_accel import load_rust_aec3 as _load_rust_aec3

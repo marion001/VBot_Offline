@@ -89,9 +89,36 @@ $directory_path = dirname(__FILE__);
 //Lấy HostName
 $HostName = gethostname();
 
-//Lấy User Hiện Tại: pi
-//$GET_current_USER = get_current_user();
+//Lấy User sở hữu thư mục VBot (tự nhận trên mọi OS/user, fallback 'pi')
+$VBot_Root_Resolved = realpath(dirname(__DIR__));
+$VBot_Offline = rtrim(
+    $VBot_Root_Resolved !== false ? $VBot_Root_Resolved : dirname(__DIR__),
+    '/\\'
+) . DIRECTORY_SEPARATOR;
+
+//Thư mục cha chứa VBot_Offline (vd: /home/pi, /home/tuyen, /opt)
+$VBot_Base_Dir = rtrim(dirname(rtrim($VBot_Offline, '/\\')), '/\\');
+if (!function_exists('vbotBaseDir')) {
+    function vbotBaseDir() {
+        global $VBot_Base_Dir;
+        if (is_string($VBot_Base_Dir) && $VBot_Base_Dir !== '') {
+            return $VBot_Base_Dir;
+        }
+        $root = realpath(dirname(__DIR__));
+        return rtrim(dirname($root !== false ? $root : dirname(__DIR__)), '/\\');
+    }
+}
+
 $GET_current_USER = "pi";
+if (function_exists('posix_getpwuid')) {
+    $vbotOwnerUid = @fileowner(rtrim($VBot_Offline, '/\\'));
+    if (is_int($vbotOwnerUid)) {
+        $vbotOwnerInfo = @posix_getpwuid($vbotOwnerUid);
+        if (is_array($vbotOwnerInfo) && !empty($vbotOwnerInfo['name']) && $vbotOwnerInfo['name'] !== 'www-data') {
+            $GET_current_USER = (string) $vbotOwnerInfo['name'];
+        }
+    }
+}
 
 //Lấy địa chỉ IP của máy chủ
 $serverIp = isset($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : '127.0.0.1';
@@ -99,15 +126,8 @@ $serverIp = isset($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : '127.0.0.
 //Lấy địa chỉ IP của người dùng khi truy cập
 $userIp = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1';
 
-//Đường dẫn ui html /home/pi/VBot_Offline/html
+//Đường dẫn ui html (tự động theo thư mục đặt WebUI, không cứng /home/pi/VBot_Offline/html)
 $HTML_VBot_Offline = __DIR__;
-
-//đường dẫn path VBot python
-$VBot_Root_Resolved = realpath(dirname(__DIR__));
-$VBot_Offline = rtrim(
-    $VBot_Root_Resolved !== false ? $VBot_Root_Resolved : dirname(__DIR__),
-    '/\\'
-) . DIRECTORY_SEPARATOR;
 
 $Backup_dir = $HTML_VBot_Offline . '/Backup_Upgrade/Backup_Config/';
 
@@ -850,7 +870,7 @@ if ((!empty($Config['api']['auth']['active']) || getenv('VBOT_API_KEY')) && $API
 }
 
 //Tìm tất cả các tệp có tên bắt đầu bằng 'avata_user'
-$files = glob('assets/img/avata_user.*');
+$files = glob('assets/img/avata_user.*') ?: [];
 //Kiểm tra xem có tệp nào không
 if (count($files) > 0) {
     foreach ($files as $file_path) {
@@ -859,6 +879,177 @@ if (count($files) > 0) {
     }
 } else {
     $Avata_File = "assets/img/no-face.png";
+}
+
+if (!function_exists('vbotHostArch')) {
+    function vbotHostArch() {
+        $m = strtolower(trim((string) php_uname('m')));
+        if ($m === 'aarch64' || $m === 'arm64') return 'aarch64';
+        if ($m === 'armv7l' || $m === 'armv6l' || $m === 'armhf' || $m === 'arm') return 'armhf';
+        return $m;
+    }
+}
+
+if (!function_exists('vbotIsArm64')) {
+    function vbotIsArm64() {
+        return vbotHostArch() === 'aarch64';
+    }
+}
+
+if (!function_exists('vbotDefaultUpdateBranch')) {
+    function vbotDefaultUpdateBranch($config = null) {
+        if (is_array($config)) {
+            $override = $config['backup_upgrade']['advanced_settings']['update_branch'] ?? null;
+            if (is_string($override)) {
+                $override = trim($override);
+                if ($override !== '' && preg_match('/^[A-Za-z0-9._\/-]+$/', $override)) {
+                    return $override;
+                }
+            }
+        }
+        return vbotIsArm64() ? 'main-arm64' : 'main';
+    }
+}
+
+if (!function_exists('vbotIsSnowboySupported')) {
+    function vbotIsSnowboySupported($vbotRoot = null) {
+        if (PHP_INT_SIZE >= 8 || vbotIsArm64()) {
+            return false;
+        }
+        $root = is_string($vbotRoot) && $vbotRoot !== '' ? rtrim($vbotRoot, '/\\') : dirname(__DIR__);
+        $soPath = $root . '/resource/snowboy/_snowboydetect.so';
+        if (!is_file($soPath)) {
+            return false;
+        }
+        $fh = @fopen($soPath, 'rb');
+        if (!$fh) return false;
+        $hdr = fread($fh, 20);
+        fclose($fh);
+        if (!is_string($hdr) || strlen($hdr) < 20 || substr($hdr, 0, 4) !== "\x7fELF") {
+            return false;
+        }
+        return ord($hdr[4]) === 1;
+    }
+}
+
+if (!function_exists('vbotFindExtractedZipRoot')) {
+    function vbotFindExtractedZipRoot($destinationDir, $preferredNames = []) {
+        $base = rtrim((string) $destinationDir, '/\\');
+        foreach ($preferredNames as $name) {
+            $candidate = $base . '/' . ltrim((string) $name, '/\\');
+            if (is_dir($candidate)) {
+                return $candidate;
+            }
+        }
+        $dirs = glob($base . '/*', GLOB_ONLYDIR) ?: [];
+        if (count($dirs) === 1) {
+            return $dirs[0];
+        }
+        return $base . '/' . ($preferredNames[0] ?? 'VBot_Offline-main');
+    }
+}
+
+if (!function_exists('vbotValidatePackageElfAbi')) {
+    function vbotValidatePackageElfAbi($sourceDir, &$messages, $contextLabel = 'PROGRAM') {
+        $hostArch = vbotHostArch();
+        $expectedMap = [
+            'aarch64' => ['class' => 2, 'machine' => 183, 'label' => 'ELF64 aarch64'],
+            'armhf'   => ['class' => 1, 'machine' => 40,  'label' => 'ELF32 armhf'],
+        ];
+        if (!isset($expectedMap[$hostArch])) {
+            return true;
+        }
+        $expected = $expectedMap[$hostArch];
+        $versionFile = rtrim((string) $sourceDir, '/\\') . '/Version.json';
+        if (is_file($versionFile)) {
+            $verData = json_decode((string) @file_get_contents($versionFile), true);
+            if (is_array($verData) && !empty($verData['target_arch']) && is_string($verData['target_arch'])) {
+                $pkgArchRaw = strtolower(trim($verData['target_arch']));
+                $pkgArch = ($pkgArchRaw === 'arm64' || $pkgArchRaw === 'aarch64')
+                    ? 'aarch64'
+                    : (in_array($pkgArchRaw, ['armv7l', 'armv6l', 'armhf', 'arm'], true) ? 'armhf' : $pkgArchRaw);
+                if ($pkgArch !== $hostArch) {
+                    $err = "Sai kiến trúc gói cập nhật: gói dành cho '{$verData['target_arch']}' nhưng thiết bị đang chạy '{$hostArch}'";
+                    $messages[] = "<font color=red>- {$err}</font>";
+                    error_log("[UPGRADE {$contextLabel} ERROR] [kiểm tra ELF/ABI] {$err}");
+                    return false;
+                }
+            }
+        }
+        $hostSoabi = trim((string) @shell_exec('python3 -c "import sysconfig; print(sysconfig.get_config_var(\'SOABI\') or \'\')" 2>/dev/null'));
+        $elfMismatches = [];
+        $soabiMismatches = [];
+        $rootLen = strlen(rtrim((string) $sourceDir, '/\\')) + 1;
+        try {
+            $it = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($sourceDir, FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($it as $fileInfo) {
+                if (!$fileInfo->isFile() || $fileInfo->isLink()) continue;
+                $fullPath = $fileInfo->getPathname();
+                $rel = str_replace('\\', '/', substr($fullPath, $rootLen));
+                if (strpos($rel, 'html/') === 0 || $fileInfo->getFilename() === '_snowboydetect.so') {
+                    continue;
+                }
+                $relParts = explode('/', strtolower($rel));
+                if ((in_array('arm64', $relParts, true) || in_array('linux_arm64', $relParts, true)) && $hostArch !== 'aarch64') {
+                    continue;
+                }
+                if ((in_array('armhf', $relParts, true) || in_array('linux_armv7l', $relParts, true)) && $hostArch !== 'armhf') {
+                    continue;
+                }
+                if ($hostSoabi !== '' && preg_match('/^([^.]+)\.(cpython-\d+[^.]*)\.so$/', $fileInfo->getFilename(), $m)) {
+                    if ($m[2] !== $hostSoabi) {
+                        $matchingSo = dirname($fullPath) . '/' . $m[1] . '.' . $hostSoabi . '.so';
+                        if (is_file($matchingSo)) {
+                            continue;
+                        }
+                        $soabiMismatches[] = "{$rel} (có {$m[2]}, cần {$hostSoabi})";
+                    }
+                }
+                $fh = @fopen($fullPath, 'rb');
+                if (!$fh) continue;
+                $hdr = fread($fh, 20);
+                fclose($fh);
+                if (!is_string($hdr) || strlen($hdr) < 20 || substr($hdr, 0, 4) !== "\x7fELF") {
+                    continue;
+                }
+                $eiClass = ord($hdr[4]);
+                $eiData = ord($hdr[5]);
+                $u = ($eiData === 1) ? @unpack('v', substr($hdr, 18, 2)) : @unpack('n', substr($hdr, 18, 2));
+                $eMachine = is_array($u) ? (int) reset($u) : -1;
+                if ($eiClass !== $expected['class'] || $eMachine !== $expected['machine']) {
+                    if ($hostArch === 'aarch64') {
+                        $arm64Sibling = dirname($fullPath) . '/arm64/' . $fileInfo->getFilename();
+                        if (is_file($arm64Sibling)) {
+                            continue;
+                        }
+                    }
+                    $clsLabel = ($eiClass === 2) ? 'ELF64' : (($eiClass === 1) ? 'ELF32' : "ELF({$eiClass})");
+                    $elfMismatches[] = "{$rel} ({$clsLabel}/machine={$eMachine}, cần {$expected['label']})";
+                }
+            }
+        } catch (Throwable $e) {
+            error_log("[UPGRADE {$contextLabel} ERROR] [kiểm tra ELF/ABI] " . $e->getMessage());
+            $messages[] = "<font color=red>- Lỗi khi kiểm tra tương thích ELF/SOABI gói cập nhật.</font>";
+            return false;
+        }
+        if (!empty($soabiMismatches)) {
+            $sample = implode('; ', array_slice($soabiMismatches, 0, 5));
+            $err = 'Phát hiện ' . count($soabiMismatches) . " tệp Cython .so sai Python SOABI ({$sample})";
+            $messages[] = "<font color=red>- {$err}</font>";
+            error_log("[UPGRADE {$contextLabel} ERROR] [kiểm tra ELF/ABI] {$err}");
+            return false;
+        }
+        if (!empty($elfMismatches)) {
+            $sample = implode('; ', array_slice($elfMismatches, 0, 5));
+            $err = 'Phát hiện ' . count($elfMismatches) . " tệp nhị phân/thư viện sai kiến trúc CPU ({$sample})";
+            $messages[] = "<font color=red>- {$err}</font>";
+            error_log("[UPGRADE {$contextLabel} ERROR] [kiểm tra ELF/ABI] {$err}");
+            return false;
+        }
+        return true;
+    }
 }
 
 if ($Config['web_interface']['external']['active'] === true) {
