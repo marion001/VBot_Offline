@@ -494,7 +494,7 @@ include 'html_head.php';
                       $url_components = parse_url($authCode);
 
                       // Tách các tham số trong chuỗi truy vấn
-                      parse_str($url_components['query'], $params);
+                      parse_str((string)($url_components['query'] ?? ''), $params);
 
                       // Kiểm tra và lấy giá trị của 'code'
                       if (isset($params['code'])) {

@@ -239,14 +239,16 @@ class phpMQTT
 
         $string = $this->read(4);
 
-        if (ord($string[0]) >> 4 === 2 && $string[3] === chr(0)) {
+        if (is_string($string) && strlen($string) >= 4 && (ord($string[0]) >> 4) === 2 && $string[3] === chr(0)) {
             $this->_debugMessage('Connected to Broker');
         } else {
+            $b0 = (is_string($string) && strlen($string) > 0) ? ord($string[0]) : 0;
+            $b3 = (is_string($string) && strlen($string) > 3) ? ord($string[3]) : 0;
             $this->_errorMessage(
                 sprintf(
                     "Connection failed! (Error: 0x%02x 0x%02x)\n",
-                    ord($string[0]),
-                    ord($string[3])
+                    $b0,
+                    $b3
                 )
             );
             return false;
@@ -534,7 +536,11 @@ class phpMQTT
             $multiplier = 1;
             $value = 0;
             do {
-                $digit = ord($this->read(1));
+                $rawDigit = $this->read(1);
+                if (!is_string($rawDigit) || $rawDigit === '') {
+                    break;
+                }
+                $digit = ord($rawDigit);
                 $value += ($digit & 127) * $multiplier;
                 $multiplier *= 128;
             } while (($digit & 128) !== 0);

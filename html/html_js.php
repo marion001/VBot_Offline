@@ -2446,7 +2446,7 @@ function command_php(command_line, reload_page = null) {
                     ); ?>,
                     remoteUrl: <?php echo json_encode(
                         'https://api.github.com/repos/'.$git_username.'/'.$git_repository
-                        .'/contents/html/Version.json?ref=main',
+                        .'/contents/html/Version.json?ref='.rawurlencode(vbotDefaultUpdateBranch($Config ?? null)),
                         JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
                     ); ?>
                 },
@@ -2461,7 +2461,7 @@ function command_php(command_line, reload_page = null) {
                     ); ?>,
                     remoteUrl: <?php echo json_encode(
                         'https://api.github.com/repos/'.$git_username.'/'.$git_repository
-                        .'/contents/Version.json?ref=main',
+                        .'/contents/Version.json?ref='.rawurlencode(vbotDefaultUpdateBranch($Config ?? null)),
                         JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
                     ); ?>
                 }

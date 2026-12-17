@@ -180,7 +180,12 @@ if [ "$CURRENT_PYTUBEFIX" = "$PYTUBEFIX_VERSION" ]; then
     echo "Đã có sẵn pytubefix==${PYTUBEFIX_VERSION}, bỏ qua cài lại."
 else
     # --no-deps để không kéo nodejs-wheel-binaries và không đụng aiohttp.
+    PIP_PEP668_ARGS=()
+    if "$PYTHON_BIN" -c "import sysconfig, pathlib; p = pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-MANAGED'; raise SystemExit(0 if p.exists() else 1)" 2>/dev/null; then
+        PIP_PEP668_ARGS=(--break-system-packages)
+    fi
     "$PYTHON_BIN" -m pip install \
+        "${PIP_PEP668_ARGS[@]}" \
         --user \
         --upgrade \
         --no-deps \

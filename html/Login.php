@@ -85,12 +85,13 @@ function vbotNormalizeLoginData($data, $clientKey)
 
 function vbotLoginRepairPermissionsViaSsh()
 {
-  global $ssh_host,$ssh_port,$ssh_user,$ssh_password;
+  global $ssh_host,$ssh_port,$ssh_user,$ssh_password,$VBot_Offline;
   if (!function_exists('ssh2_connect') || !function_exists('ssh2_auth_password') || !function_exists('ssh2_exec')) throw new RuntimeException('PHP chưa có extension SSH2 để sửa quyền trên loa');
   $connection=@ssh2_connect($ssh_host,(int)$ssh_port);
   if (!$connection || !@ssh2_auth_password($connection,$ssh_user,$ssh_password)) throw new RuntimeException('Không đăng nhập được SSH để cấp quyền cho thư mục VBot');
-  // Fixed, explicitly authorized target; never interpolate a request path into sudo.
-  $command='sudo -S -p \'\' chmod -R 0777 /home/pi/VBot_Offline 2>&1; printf \'\\nVBOT_CHMOD_EXIT=%s\\n\' "$?"';
+  // Fixed, explicitly authorized target derived from server's own VBot root; never interpolate a request path into sudo.
+  $vbotTarget = rtrim((string)($VBot_Offline ?? dirname(__DIR__)), '/\\');
+  $command='sudo -S -p \'\' chmod -R 0777 -- '.escapeshellarg($vbotTarget).' 2>&1; printf \'\\nVBOT_CHMOD_EXIT=%s\\n\' "$?"';
   $stream=@ssh2_exec($connection,$command);
   if (!is_resource($stream)) throw new RuntimeException('Không thực thi được lệnh sudo chmod qua SSH');
   try {
@@ -103,7 +104,7 @@ function vbotLoginRepairPermissionsViaSsh()
     if (!empty($metadata['timed_out']) || !is_string($output) || !preg_match('/VBOT_CHMOD_EXIT=0\s*$/',$output)) throw new RuntimeException('Lệnh sudo chmod qua SSH chưa thành công; kiểm tra quyền sudo của tài khoản SSH');
   } finally { fclose($stream); }
   clearstatcache();
-  error_log('[WebUI Login] Đã cấp quyền 0777 cho /home/pi/VBot_Offline qua SSH');
+  error_log('[WebUI Login] Đã cấp quyền 0777 cho '.$vbotTarget.' qua SSH');
 }
 
 function vbotUpdateLoginData($filePath, $clientKey, callable $callback, $allowRepair=true)

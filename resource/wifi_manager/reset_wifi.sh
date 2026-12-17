@@ -14,8 +14,10 @@ raise SystemExit(1)' ; then
 fi
 
 # Sao lưu riêng tư trước khi xóa; file hồ sơ có thể chứa mật khẩu Wi-Fi.
+VBOT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+VBOT_BASE="$(dirname "$VBOT_ROOT")"
 umask 077
-backup="/home/pi/VBot_AEC3/wifi_backups/$(date +%Y%m%d_%H%M%S)"
+backup="${VBOT_BASE}/VBot_AEC3/wifi_backups/$(date +%Y%m%d_%H%M%S)"
 install -d -m 700 "$backup"
 cp -a /etc/NetworkManager/system-connections "$backup/"
 printf 'Đã sao lưu hồ sơ mạng tại: %s\n' "$backup"
@@ -31,12 +33,11 @@ echo "Đã xóa tất cả các kết nối Wi-Fi đã lưu."
 
 umask 022
 # Ghi đè nội dung vào file ip.txt
-echo "0.0.0.0" > /home/pi/ip.txt
-echo "Đã cập nhật /home/pi/ip.txt thành 0.0.0.0"
+echo "0.0.0.0" > "${VBOT_BASE}/ip.txt"
+echo "Đã cập nhật ${VBOT_BASE}/ip.txt thành 0.0.0.0"
 
 # Ghi đè nội dung vào file wifi.txt
-echo "VBot_AP_Reset" > /home/pi/wifi.txt
-echo "Đã cập nhật /home/pi/wifi.txt thành VBot_AP_Reset"
-if id pi >/dev/null 2>&1; then
-    chown pi:pi /home/pi/ip.txt /home/pi/wifi.txt 2>/dev/null || true
-fi
+echo "VBot_AP_Reset" > "${VBOT_BASE}/wifi.txt"
+echo "Đã cập nhật ${VBOT_BASE}/wifi.txt thành VBot_AP_Reset"
+VBOT_OWNER="$(stat -c '%U:%G' "$VBOT_ROOT" 2>/dev/null || echo 'pi:pi')"
+chown "$VBOT_OWNER" "${VBOT_BASE}/ip.txt" "${VBOT_BASE}/wifi.txt" 2>/dev/null || true

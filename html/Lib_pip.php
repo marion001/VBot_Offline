@@ -137,11 +137,23 @@ include 'html_head.php';
             'http' => ['timeout' => 5],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]
           ]);
-          $mainPackages_git = @file_get_contents("https://raw.githubusercontent.com/$userName/$repoName/refs/heads/main/resource/pip_list_lib.txt", false, $pipHttpCtx);
+          $updateBranch = vbotDefaultUpdateBranch($Config ?? null);
+          $isArm64 = vbotIsArm64();
+          $isPep668 = !empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: []);
+          $pipInstallPrefix = $isPep668 ? 'pip3 install --break-system-packages ' : 'pip install ';
+          $remotePipListPath = $isArm64 ? 'resource/pip_list_lib_arm64.txt' : 'resource/pip_list_lib.txt';
+          $localPipListPath = $VBot_Offline . $remotePipListPath;
+          if (!file_exists($localPipListPath)) {
+            $localPipListPath = $VBot_Offline . 'resource/pip_list_lib.txt';
+          }
+          $mainPackages_git = @file_get_contents("https://raw.githubusercontent.com/$userName/$repoName/refs/heads/" . rawurlencode($updateBranch) . "/$remotePipListPath", false, $pipHttpCtx);
           if ($mainPackages_git === FALSE) {
-            $mainPackages = parsePipFile($VBot_Offline . 'resource/pip_list_lib.txt');
+            $mainPackages = parsePipFile($localPipListPath);
           } else {
             $mainPackages = parsePipString($mainPackages_git);
+          }
+          if ($isArm64) {
+            unset($mainPackages['snowboy']);
           }
           $userPackages = parsePipFile($VBot_Offline . 'resource/pip_list_lib_user.txt');
           // Kiểm tra thư viện thiếu
@@ -187,8 +199,8 @@ include 'html_head.php';
 					$actionBtn = "<a href='{$guideUrl}' target='_blank' class='btn btn-warning rounded-pill'>Xem hướng dẫn</a>";
 				} else {
 					//Thư viện cài bằng pip
-					$Command_pip = base64_encode("pip install {$name}=={$version}");
-					$installCmd = "<font color='blue'>pip install {$name}=={$version}</font>";
+					$Command_pip = base64_encode($pipInstallPrefix . "{$name}=={$version}");
+					$installCmd = "<font color='blue'>" . htmlspecialchars($pipInstallPrefix . "{$name}=={$version}", ENT_QUOTES, 'UTF-8') . "</font>";
 					$actionBtn = "
 						<button type='button'
 								class='btn btn-success rounded-pill'
@@ -232,8 +244,8 @@ include 'html_head.php';
                 $installCmd = "<span class='text-danger'>Vui lòng xem hướng dẫn cài đặt tại <a href='FAQ.php#accordion_fix_youtube_link' target='_blank' class='fw-bold text-decoration-underline'>FAQ.php</a> mục <b>Hướng dẫn Fix tìm kiếm và lấy Link YouTube</b></span>";
                 $actionBtn = "<a href='FAQ.php#accordion_fix_youtube_link' target='_blank' class='btn btn-warning rounded-pill'>Xem hướng dẫn</a>";
               } else {
-                $Command_pip = base64_encode('pip install ' . $name . '==' . $versions['mainVersion']);
-                $installCmd = "<font color=blue>pip install $name=={$versions['mainVersion']}</font>";
+                $Command_pip = base64_encode($pipInstallPrefix . $name . '==' . $versions['mainVersion']);
+                $installCmd = "<font color=blue>" . htmlspecialchars($pipInstallPrefix . "$name=={$versions['mainVersion']}", ENT_QUOTES, 'UTF-8') . "</font>";
                 $actionBtn = "<button type='button' class='btn btn-success rounded-pill' onclick='VBot_Command(" . json_encode($Command_pip) . ")'>Cài Đặt</button>";
               }
               echo "<tr>

@@ -58,9 +58,21 @@ function format_bytes($bytes)
   return round($bytes, 2) . ' ' . $units[$i];
 }
 
-// Đường dẫn hệ thống
-$root_partition_path = '/sys/class/block/mmcblk0p2/size'; // phân vùng root (thường là mmcblk0p2)
-$sd_card_path = '/sys/block/mmcblk0/size'; // toàn bộ thẻ nhớ
+// Đường dẫn thiết bị lưu trữ động (hỗ trợ cả thẻ nhớ mmcblk0, USB sda và NVMe nvme0n1 trên Pi 5)
+$root_partition_path = '/sys/class/block/mmcblk0p2/size';
+$sd_card_path = '/sys/block/mmcblk0/size';
+$rootDev = trim((string) @shell_exec('findmnt -n -o SOURCE / 2>/dev/null'));
+if ($rootDev !== '' && strpos($rootDev, '/dev/') === 0) {
+  $partName = basename($rootDev);
+  $candidatePart = '/sys/class/block/' . $partName . '/size';
+  if (is_readable($candidatePart)) {
+    $root_partition_path = $candidatePart;
+    $parentDev = preg_replace('/p?\d+$/', '', $partName);
+    if (is_string($parentDev) && $parentDev !== '' && is_readable('/sys/block/' . $parentDev . '/size')) {
+      $sd_card_path = '/sys/block/' . $parentDev . '/size';
+    }
+  }
+}
 
 // Đọc dung lượng
 $root_size = read_partition_size($root_partition_path);
@@ -182,41 +194,56 @@ $: <b>sudo raspi-config</b><br/>
             </div>
             <?php
             // Lấy thông tin tiến trình CPU từ lệnh ps
-            $processes = shell_exec('ps aux --sort=-%cpu');
-            $lines = explode("\n", trim($processes));
+            $processes = (string) @shell_exec('ps aux --sort=-%cpu');
+            $lines = $processes !== '' ? explode("\n", trim($processes)) : [];
             $totalCpuUsage = 0;
             foreach ($lines as $index => $line) {
               if ($index == 0) {
                 continue;
               }
               $fields = preg_split('/\s+/', $line, -1, PREG_SPLIT_NO_EMPTY);
-              if (count($fields) >= 11) {
+              if (is_array($fields) && count($fields) >= 11) {
                 $totalCpuUsage += floatval($fields[2]);
               }
             }
-            // Lấy thông tin CPU trực tiếp từ tệp /proc/cpuinfo (không fork shell)
+            // Lấy thông tin CPU trực tiếp từ tệp /proc/cpuinfo & device-tree (tương thích 64-bit / Pi 5)
             $cpuInfo = (string)@file_get_contents('/proc/cpuinfo');
-            // Chuyển đổi kết quả thành mảng dòng
             $lines = explode("\n", trim($cpuInfo));
             $modelName = '';
             $cpuCores = 0;
             $cpuMHz = 0;
             $cpuSerial = '';
             foreach ($lines as $line) {
-              if (strpos($line, 'model name') !== false) {
+              if (strpos($line, 'model name') !== false || strpos($line, 'Model') === 0) {
                 $parts_line = explode(':', $line, 2);
-                $modelName = trim($parts_line[1] ?? '');
+                if ($modelName === '') $modelName = trim($parts_line[1] ?? '');
               }
               if (strpos($line, 'processor') !== false) {
                 $cpuCores++;
               }
-              if (strpos($line, 'BogoMIPS') !== false) {
+              if (strpos($line, 'BogoMIPS') !== false && $cpuMHz === 0) {
                 $parts_line = explode(':', $line, 2);
                 $cpuMHz = trim($parts_line[1] ?? '');
               }
               if (strpos($line, 'Serial') !== false && $cpuSerial === '') {
                 $parts_line = explode(':', $line, 2);
                 $cpuSerial = trim($parts_line[1] ?? '');
+              }
+            }
+            // Trên kernel 64-bit (aarch64), đọc model/serial từ /proc/device-tree và xung nhịp thật từ cpufreq
+            if ($modelName === '' && is_readable('/proc/device-tree/model')) {
+              $modelName = trim(str_replace("\0", '', (string)@file_get_contents('/proc/device-tree/model')));
+            }
+            if ($cpuSerial === '' && is_readable('/proc/device-tree/serial-number')) {
+              $cpuSerial = trim(str_replace("\0", '', (string)@file_get_contents('/proc/device-tree/serial-number')));
+            }
+            foreach (['/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq', '/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq'] as $freqPath) {
+              if (is_readable($freqPath)) {
+                $freqKhz = intval(trim((string)@file_get_contents($freqPath)));
+                if ($freqKhz > 0) {
+                  $cpuMHz = round($freqKhz / 1000, 1);
+                  break;
+                }
               }
             }
             // Đọc nhiệt độ trực tiếp từ sysfs (không fork shell)

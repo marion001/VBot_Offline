@@ -79,7 +79,7 @@ function formatSize($size)
 function get_all_file_directory($dir, $loginActive, array $anonymousRoots, $vbotRoot, $securityEnabled)
 {
   $files = [];
-  $items = scandir($dir);
+  $items = (scandir($dir) ?: []);
 
   foreach ($items as $item) {
     // Bỏ qua các thư mục . và ..
@@ -125,7 +125,7 @@ function encodeFileToBase64($filePath)
 if (isset($_GET['scan_Music_Local'])) {
   $directory = $VBot_Offline . 'Media/Music_Local';
   $searchPattern = $directory . '/*{' . implode(',', $Allowed_Extensions_Audio) . '}';
-  $allFiles = glob($searchPattern, GLOB_BRACE);
+  $allFiles = (glob($searchPattern, GLOB_BRACE) ?: []);
   echo json_encode($allFiles);
   exit();
 }
@@ -134,7 +134,7 @@ if (isset($_GET['scan_Music_Local'])) {
 if (isset($_GET['scan_Audio_Startup'])) {
   $directory = $VBot_Offline . 'resource/sound/welcome';
   $searchPattern = $directory . '/*{' . implode(',', $Allowed_Extensions_Audio) . '}';
-  $allFiles = glob($searchPattern, GLOB_BRACE);
+  $allFiles = (glob($searchPattern, GLOB_BRACE) ?: []);
   echo json_encode($allFiles);
   exit();
 }

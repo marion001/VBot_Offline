@@ -338,7 +338,8 @@ if (isset($_GET['VBot_Client_Device_Scaner'])) {
 if (isset($_GET['check_version'])) {
     require_once dirname(__DIR__).'/LocalProcess.php';
     $type = strtolower(trim((string)$_GET['check_version']));
-    $commands = ['bluetooth'=>['bluealsad','-V'], 'airplay'=>['shairport-sync','--version']];
+    $bluealsaBin = is_executable('/usr/bin/bluealsad') ? '/usr/bin/bluealsad' : (is_executable('/usr/bin/bluealsa') ? '/usr/bin/bluealsa' : 'bluealsad');
+    $commands = ['bluetooth'=>[$bluealsaBin,'-V'], 'airplay'=>['shairport-sync','--version']];
     if (!isset($commands[$type])) vbotApiJsonResponse(['success'=>false,'message'=>'Chỉ hỗ trợ bluetooth hoặc airplay.','data'=>[]],400);
     // WebUI runs on this speaker; version reads do not need an SSH channel.
     if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
@@ -466,7 +467,7 @@ if (isset($_POST['showJsonData_Client'])) {
 
 else if (isset($_POST['xiaozhi'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $action = isset($_POST['action']) ? trim($_POST['action']) : '';
+    $action = isset($_POST['action']) ? trim((string)($_POST['action'] ?? '')) : '';
     if ($action === 'unlink_reset_data') {
         $Config['xiaozhi']['activation_status'] = false;
         $Config['xiaozhi']['device_id'] = null;

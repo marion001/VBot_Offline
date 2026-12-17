@@ -24,7 +24,8 @@ function vbotAudioBoardPreset(string $imageFile = '/os_image_created.txt'): ?arr
 }
 
 function vbotAEC3Defaults(): array {
-    return ['active'=>false, 'library'=>'/home/pi/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so',
+    $baseDir = function_exists('vbotBaseDir') ? vbotBaseDir() : rtrim(dirname(dirname(dirname(__DIR__))), '/\\');
+    return ['active'=>false, 'library'=>$baseDir.'/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so',
         'output'=>'linear', 'playback_device'=>'default', 'playback_latency_ms'=>100,
         'capture_delay_ms'=>0, 'render_clock_ppm'=>0, 'capture_gain'=>1.0,
         'wake_gain'=>1.0, 'noise_suppression'=>'off', 'bypass_legacy_filters'=>true,
@@ -39,7 +40,8 @@ function vbotAEC3Settings(array $post, array $old): array {
         $item=trim((string)($post['aec3_'.$key]??$value[$key]));
         if ($item==='' || strpos($item,"\0")!==false) throw new InvalidArgumentException('AEC3: '.$key.' không hợp lệ');
         if ($key==='library' && preg_match('~(?:^|/)music_test/libvbot_aec3_music\.so$~i', $item)) {
-            $item='/home/pi/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so';
+            $baseDir = function_exists('vbotBaseDir') ? vbotBaseDir() : rtrim(dirname(dirname(dirname(__DIR__))), '/\\');
+            $item=$baseDir.'/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so';
         }
         $value[$key]=$item;
     }

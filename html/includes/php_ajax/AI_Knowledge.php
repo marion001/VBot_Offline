@@ -227,7 +227,7 @@ function vbotKbRunPythonIndexer($vbotRoot, $mode = 'reindex', $targetArg = '', a
     if (DIRECTORY_SEPARATOR === '\\') {
         $candidates = ['python', 'python3'];
     } else {
-        $candidates = ['/home/pi/VBot_Offline/venv/bin/python', '/usr/bin/python3', 'python3', 'python'];
+        $candidates = [$rootReal . '/venv/bin/python', '/usr/bin/python3', 'python3', 'python'];
     }
 
     // Mã hóa tham số dạng JSON + Base64 thuần ASCII để tránh PHP escapeshellarg() làm mất dấu tiếng Việt khi locale=C

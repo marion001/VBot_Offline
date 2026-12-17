@@ -21,7 +21,9 @@ def main():
     args=parser.parse_args()
     if os.geteuid()!=0:parser.error('Requires sudo')
     root=args.root.resolve()
-    library=root/'resource/equalizer/libvbot_eq.so'
+    import platform as _plat
+    _arm64_eq=root/'resource/equalizer/arm64/libvbot_eq.so'
+    library=_arm64_eq if _plat.machine().lower() in ('aarch64','arm64') and _arm64_eq.is_file() else (root/'resource/equalizer/libvbot_eq.so')
     if not library.is_file():raise RuntimeError('EQ library is not installed: '+str(library))
     # Check compatibility before changing routing or starting services.
     lib=ctypes.CDLL(str(library))

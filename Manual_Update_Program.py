@@ -17,11 +17,14 @@ import datetime as dt
 import json
 import os
 from pathlib import Path, PurePosixPath
+import platform
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
+import sysconfig
 import tarfile
 import tempfile
 import time
@@ -497,6 +500,155 @@ def rollback_latest(args):
         raise RuntimeError("Service không active sau rollback")
     log(f"Rollback chương trình thành công từ: {archive.name}")
 
+def normalize_arch_tag(machine=None):
+    raw = str(machine or platform.machine() or "").strip().lower()
+    if raw in ("aarch64", "arm64"):
+        return "aarch64"
+    if raw in ("armv7l", "armv6l", "armhf", "arm"):
+        return "armhf"
+    return raw
+
+
+def default_update_branch(config=None):
+    """Chọn nhánh OTA theo kiến trúc CPU: aarch64 -> main-arm64, 32-bit armhf -> main."""
+    cfg = config
+    if cfg is None:
+        try:
+            cfg = read_json(ROOT / "Config.json")
+        except Exception:
+            cfg = {}
+    if isinstance(cfg, dict):
+        override = (
+            cfg.get("backup_upgrade", {})
+            .get("advanced_settings", {})
+            .get("update_branch")
+        )
+        if isinstance(override, str):
+            override = override.strip()
+            if override and re.fullmatch(r"[A-Za-z0-9._/-]+", override):
+                return override
+    return "main-arm64" if normalize_arch_tag() == "aarch64" else "main"
+
+
+def _read_elf_class_machine(path):
+    """Đọc (ei_class, e_machine) từ header ELF; trả None nếu không phải tệp ELF."""
+    try:
+        with Path(path).open("rb") as handle:
+            hdr = handle.read(20)
+    except OSError:
+        return None
+    if len(hdr) < 20 or hdr[:4] != b"\x7fELF":
+        return None
+    ei_class = hdr[4]
+    ei_data = hdr[5]
+    if ei_data == 1:
+        e_machine = struct.unpack("<H", hdr[18:20])[0]
+    elif ei_data == 2:
+        e_machine = struct.unpack(">H", hdr[18:20])[0]
+    else:
+        return None
+    return ei_class, e_machine
+
+
+def validate_package_abi(source, host_machine=None, host_soabi=None, host_py_tag=None):
+    """Khóa bảo vệ ELF/SOABI: chặn cài nhầm gói 32-bit lên 64-bit hoặc ngược lại."""
+    source = Path(source)
+    explicit_host = host_machine is not None
+    arch_tag = normalize_arch_tag(host_machine)
+    expected_map = {
+        "aarch64": (2, 183, "ELF64 aarch64"),
+        "armhf": (1, 40, "ELF32 armhf"),
+    }
+    if arch_tag not in expected_map:
+        if explicit_host:
+            raise RuntimeError(f"Kiến trúc kiểm tra không được hỗ trợ: {arch_tag}")
+        log(f"Bỏ qua kiểm tra ELF ARM trên máy phát triển ({arch_tag or 'unknown'})")
+        return
+
+    expected_class, expected_machine, expected_label = expected_map[arch_tag]
+    expected_soabi = host_soabi if host_soabi is not None else (sysconfig.get_config_var("SOABI") or "")
+    expected_py = host_py_tag if host_py_tag is not None else f"cp{sys.version_info.major}{sys.version_info.minor}"
+
+    version_data = read_json(source / "Version.json")
+    pkg_arch = version_data.get("target_arch")
+    if isinstance(pkg_arch, str) and pkg_arch.strip():
+        pkg_arch_norm = normalize_arch_tag(pkg_arch)
+        if pkg_arch_norm != arch_tag:
+            raise RuntimeError(
+                f"Sai kiến trúc gói cập nhật: gói dành cho '{pkg_arch}' ({pkg_arch_norm}) "
+                f"nhưng thiết bị đang chạy '{arch_tag}' (nhánh chuẩn: {default_update_branch()})"
+            )
+    pkg_py = version_data.get("python_abi")
+    if isinstance(pkg_py, str) and pkg_py.strip():
+        norm_pkg_py = pkg_py.strip().lower().replace("cpython-", "cp").replace(".", "")
+        if norm_pkg_py and not norm_pkg_py.startswith(expected_py):
+            raise RuntimeError(
+                f"Sai phiên bản Python ABI trong gói cập nhật: gói yêu cầu '{pkg_py}' "
+                f"nhưng máy đang chạy '{expected_py}'"
+            )
+
+    elf_mismatches = []
+    soabi_mismatches = []
+    soabi_pattern = re.compile(r"\.(cpython-\d+[^.]*)\.so$")
+
+    for item in source.rglob("*"):
+        if not item.is_file() or item.is_symlink():
+            continue
+        rel = item.relative_to(source)
+        rel_posix = rel.as_posix()
+        if rel.parts and rel.parts[0] == "html":
+            continue
+        # Snowboy là nhị phân 32-bit legacy tùy chọn; trên 64-bit VBot tự chuyển sang microWakeWord.
+        if rel_posix.endswith("resource/snowboy/_snowboydetect.so") or rel.name == "_snowboydetect.so":
+            continue
+
+        # Hỗ trợ thư mục đa kiến trúc trong resource/ (vd: .../arm64/..., .../linux_arm64/..., .../linux_armv7l/...)
+        parts_lower = [p.lower() for p in rel.parts]
+        if "arm64" in parts_lower or "linux_arm64" in parts_lower:
+            if arch_tag != "aarch64":
+                continue
+        if "armhf" in parts_lower or "linux_armv7l" in parts_lower:
+            if arch_tag != "armhf":
+                continue
+
+        m = soabi_pattern.search(rel.name)
+        if m and expected_soabi and m.group(1) != expected_soabi:
+            # Nếu tồn tại bản .so cùng module khớp đúng SOABI + ELF bên cạnh (thư mục đa ABI), bỏ qua bản của ABI khác
+            mod_prefix = rel.name[:m.start()]
+            sibling_so = item.parent / f"{mod_prefix}.{expected_soabi}.so"
+            if sibling_so.is_file() and _read_elf_class_machine(sibling_so) == (expected_class, expected_machine):
+                continue
+            soabi_mismatches.append(f"{rel_posix} (có {m.group(1)}, cần {expected_soabi})")
+
+        elf_info = _read_elf_class_machine(item)
+        if elf_info is not None and elf_info != (expected_class, expected_machine):
+            # Trên aarch64, cho phép tệp 32-bit nằm cạnh thư mục con arm64/<name> chứa đúng ELF64 tương ứng
+            if arch_tag == "aarch64":
+                arm64_sibling = item.parent / "arm64" / item.name
+                if arm64_sibling.is_file() and _read_elf_class_machine(arm64_sibling) == (expected_class, expected_machine):
+                    continue
+                if rel.name == "libtensorflowlite_c.so":
+                    tflite_arm64 = source / "resource/microwakeword/lib/linux_arm64/libtensorflowlite_c.so"
+                    if tflite_arm64.is_file() and _read_elf_class_machine(tflite_arm64) == (expected_class, expected_machine):
+                        continue
+            actual_cls = "ELF64" if elf_info[0] == 2 else ("ELF32" if elf_info[0] == 1 else f"ELF({elf_info[0]})")
+            elf_mismatches.append(f"{rel_posix} ({actual_cls}/machine={elf_info[1]}, cần {expected_label})")
+
+    if soabi_mismatches:
+        sample = "; ".join(soabi_mismatches[:5])
+        raise RuntimeError(
+            f"Phát hiện {len(soabi_mismatches)} tệp Cython .so sai Python SOABI ({sample}). "
+            f"Đã hủy cập nhật để bảo vệ hệ thống!"
+        )
+    if elf_mismatches:
+        sample = "; ".join(elf_mismatches[:5])
+        raise RuntimeError(
+            f"Phát hiện {len(elf_mismatches)} tệp nhị phân/thư viện sai kiến trúc CPU ({sample}). "
+            f"Đã hủy cập nhật để tránh treo VBot!"
+        )
+    log(f"Khóa bảo vệ ELF/SOABI hợp lệ ({expected_label}, SOABI={expected_soabi or 'n/a'})")
+
+
 def validate_package(source):
     log("Đang kiểm tra các tệp chương trình bắt buộc...")
     for name in ("Config.json", "Version.json", "Start.py"):
@@ -512,6 +664,7 @@ def validate_package(source):
     read_json(source / "Config.json")
     read_json(source / "Version.json")
     log("Config.json và Version.json trong gói cập nhật hợp lệ")
+    validate_package_abi(source)
     if any(path.is_file() for path in source.rglob("*.py")):
         log("Đang kiểm tra cú pháp Python trong gói cập nhật...")
         lint_cache = source.parent / "python_lint_cache"
@@ -593,6 +746,16 @@ def copy_transaction(source, rollback, keep_entries, replace_json):
         else:
             created.append(relative.as_posix())
             atomic_json_write(created_file, created)
+        # Dọn các tệp *.cpython-*.so cũ khác ABI cùng module để tránh xung đột import
+        so_match = re.match(r"^([^.]+)\.cpython-[^.]+\.so$", relative.name)
+        if so_match and destination.parent.is_dir():
+            mod_prefix = so_match.group(1)
+            for stale in destination.parent.glob(f"{mod_prefix}.cpython-*.so"):
+                if stale.name != destination.name and stale.is_file() and not stale.is_symlink():
+                    stale_rel = stale.relative_to(ROOT)
+                    atomic_copy_file(stale, files_root / stale_rel)
+                    stale.unlink()
+                    log(f"Đã dọn tệp Cython .so khác ABI cũ: {stale_rel.as_posix()}")
         atomic_copy_file(item, destination)
     log(f"Đã sao chép chương trình mới; có {len(created)} tệp mới được tạo")
     if preserved:
@@ -795,7 +958,7 @@ def update(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="https://github.com/marion001/VBot_Offline")
-    parser.add_argument("--branch", default="main")
+    parser.add_argument("--branch", default=default_update_branch())
     parser.add_argument("--zip", help="Dùng gói ZIP local thay vì tải GitHub")
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--service", default="VBot_Offline.service")

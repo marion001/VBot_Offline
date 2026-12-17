@@ -85,7 +85,7 @@ function backupBroadlinkJson($Config, $broadlink_json){
 			mkdir($backup_dir, 0777, true);
 			@chmod($backup_dir, 0777);
 		}
-		$files = glob($backup_dir . '/broadlink_*.json');
+		$files = (glob($backup_dir . '/broadlink_*.json') ?: []);
 		if (count($files) >= 7) {
 			usort($files, function ($a, $b) {
 				return filemtime($a) - filemtime($b);
@@ -106,7 +106,7 @@ if (isset($_POST['delete_device_broadlink_remote']) && !empty($_POST['mac'])) {
         'message' => '',
         'data' => []
     ];
-    $mac = strtoupper(trim($_POST['mac']));
+    $mac = strtoupper(trim((string)($_POST['mac'] ?? '')));
     if (!vbotBroadlinkIsMac($mac)) {
         vbotApiJsonResponse(['success' => false, 'message' => 'Địa chỉ MAC không hợp lệ'], 400);
     }
@@ -179,8 +179,8 @@ else if (isset($_POST['rename_device_broadlink_remote']) && !empty($_POST['mac']
 		'message' => '',
 		'data' => []
 	];
-    $mac = strtoupper(trim($_POST['mac']));
-    $newFriendly = trim($_POST['friendly']);
+    $mac = strtoupper(trim((string)($_POST['mac'] ?? '')));
+    $newFriendly = trim((string)($_POST['friendly'] ?? ''));
     if (!vbotBroadlinkIsMac($mac) || !vbotBroadlinkValidLabel($newFriendly)) {
         vbotApiJsonResponse(['success' => false, 'message' => 'MAC hoặc tên thiết bị không hợp lệ'], 400);
     }

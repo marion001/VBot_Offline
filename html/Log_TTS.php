@@ -25,7 +25,7 @@ $directory = $VBot_Offline . "TTS_Audio";
 
 // Xóa tất cả các tệp trong thư mục nếu yêu cầu POST 'delete' được gửi
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['delete_all_file'])) {
-  $files = scandir($directory);
+  $files = (scandir($directory) ?: []);
   $files = array_diff($files, array('.', '..'));
   foreach ($files as $file) {
     $filePath = $directory . '/' . $file;
@@ -97,7 +97,7 @@ include 'html_head.php';
                 <tbody>
                   <?php
                   // Mở thư mục và đọc các file
-                  $files = scandir($directory);
+                  $files = (scandir($directory) ?: []);
                   $i = 0;
                   $size_all = 0;
                   $files = array_diff($files, array('.', '..'));

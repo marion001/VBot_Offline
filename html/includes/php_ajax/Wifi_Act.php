@@ -299,8 +299,8 @@ if (isset($_GET['Get_Password_Wifi'])) {
         $response['message'] = "Xác thực SSH thất bại.";
         vbotApiJsonResponse($response, 401);
     }
-    $desiredSSID = isset($_GET['ssid']) ? trim($_GET['ssid']) : '';
-    $desiredUuid = isset($_GET['uuid']) ? trim($_GET['uuid']) : '';
+    $desiredSSID = isset($_GET['ssid']) ? trim((string)($_GET['ssid'] ?? '')) : '';
+    $desiredUuid = isset($_GET['uuid']) ? trim((string)($_GET['uuid'] ?? '')) : '';
     if (!vbotWifiValidName($desiredSSID) || !vbotWifiValidUuid($desiredUuid)) {
         $response['message'] = "Tên hoặc UUID WiFi không hợp lệ.";
         vbotApiJsonResponse($response, 400);
@@ -436,15 +436,46 @@ if (isset($_GET['Wifi_Network_Information'])) {
 			'data' => null
 		], 404);
 	}
-	$wifiInfo = shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 iwconfig ' . escapeshellarg($wifiInterface) . ' 2>&1');
-	#$wifiInfo = iconv('ISO-8859-1', 'UTF-8//IGNORE', $wifiInfo); //Nếu tên wifi có dấu tiếng việt
-    if (empty($wifiInfo)) {
-        vbotApiJsonResponse([
-            'success' => false,
-            'message' => 'Không thể thực hiện lệnh iwconfig hoặc không có dữ liệu.',
-            'data' => null
-        ], 502);
-    }
+	$wifiInfo = (string) @shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 iwconfig ' . escapeshellarg($wifiInterface) . ' 2>&1');
+	$iwconfigAvailable = ($wifiInfo !== '' && stripos($wifiInfo, 'not found') === false && stripos($wifiInfo, 'no wireless extensions') === false);
+	if (!$iwconfigAvailable) {
+		$iwLink = (string) @shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 iw dev ' . escapeshellarg($wifiInterface) . ' link 2>&1');
+		if (trim($iwLink) === '' || stripos($iwLink, 'not found') !== false) {
+			vbotApiJsonResponse([
+				'success' => false,
+				'message' => 'Không thể đọc thông tin Wi-Fi bằng iwconfig hoặc iw.',
+				'data' => null
+			], 502);
+		}
+		$wifiData = ['interface' => $wifiInterface];
+		preg_match('/SSID:\s*(.+)/', $iwLink, $essidM);
+		preg_match('/freq:\s*(\d+)/', $iwLink, $freqM);
+		preg_match('/Connected to\s+([0-9a-fA-F:]{17})/', $iwLink, $apM);
+		preg_match('/tx bitrate:\s*([\d.]+)\s*MBit\/s/i', $iwLink, $bitM);
+		preg_match('/signal:\s*(-?\d+)\s*dBm/i', $iwLink, $sigM);
+		$wifiData['ESSID'] = isset($essidM[1]) ? trim($essidM[1]) : 'N/A';
+		$wifiData['Frequency'] = isset($freqM[1]) ? round(((float)$freqM[1]) / 1000.0, 3) . ' GHz' : 'N/A';
+		$wifiData['Access_Point'] = isset($apM[1]) ? strtoupper($apM[1]) : 'N/A';
+		$wifiData['Bit_Rate'] = isset($bitM[1]) ? $bitM[1] . ' Mb/s' : 'N/A';
+		$wifiData['Tx_Power'] = 'N/A';
+		$wifiData['Retry_Short_Limit'] = 'N/A';
+		$wifiData['RTS_Threshold'] = 'N/A';
+		$wifiData['Fragment_Threshold'] = 'N/A';
+		$wifiData['Power_Management'] = 'N/A';
+		$wifiData['Link_Quality'] = 'N/A';
+		$wifiData['Signal_Level'] = isset($sigM[1]) ? $sigM[1] . ' dBm' : 'N/A';
+		$wifiData['Rx_Invalid_Nwid'] = '0';
+		$wifiData['Rx_Invalid_Crypt'] = '0';
+		$wifiData['Rx_Invalid_Frag'] = '0';
+		$wifiData['Tx_Excessive_Retries'] = '0';
+		$wifiData['Invalid_Misc'] = '0';
+		$wifiData['Missed_Beacon'] = '0';
+		vbotApiJsonResponse([
+			'success' => true,
+			'message' => 'Lấy thông tin Wi-Fi thành công (iw).',
+			'data' => $wifiData
+		]);
+	}
     $wifiData = [];
 	$wifiData['interface'] = $wifiInterface;
     preg_match('/ESSID:"([^"]+)"/', $wifiInfo, $essidMatches);

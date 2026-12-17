@@ -22,7 +22,9 @@ def load_rust_aec3():
         _LOADED = True
         if not sys.platform.startswith('linux') or os.environ.get('VBOT_USE_PYTHON_AEC3') == '1':
             return None
-        so_path = Path(__file__).resolve().parent / 'bin' / 'libvbot_aec3_rs.so'
+        import platform as _plat
+        _bin_dir = Path(__file__).resolve().parent / 'bin'
+        so_path = (_bin_dir / 'arm64' / 'libvbot_aec3_rs.so') if _plat.machine().lower() in ('aarch64', 'arm64') and (_bin_dir / 'arm64' / 'libvbot_aec3_rs.so').is_file() else (_bin_dir / 'libvbot_aec3_rs.so')
         if not so_path.is_file():
             return None
         try:

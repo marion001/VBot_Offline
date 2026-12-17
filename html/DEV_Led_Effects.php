@@ -103,7 +103,7 @@ include 'html_head.php';
       echo '<script>showMessagePHP("Chạy Code Thành Công", 2);</script>';
       echo "<div class='output'>";
       $output = shell_exec("python3 " . escapeshellarg($file_path) . " 2>&1");
-      echo "<pre>" . htmlspecialchars($output) . "</pre>";
+      echo "<pre>" . htmlspecialchars((string)($output ?? '')) . "</pre>";
       echo "</div><hr/>";
     }
     ?>

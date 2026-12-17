@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <meta name="theme-color" content="#0d6efd" />
+  <link rel="shortcut icon" href="/static/favicon.png" />
+  <title>VBot Assistant Wifi Manager</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1f2937;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      padding: 22px 20px;
+      border: 1px solid #e5e7eb;
+    }
+    .brand {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .brand img {
+      height: 44px;
+      width: auto;
+      margin-bottom: 6px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #dc2626;
+      letter-spacing: 0.2px;
+    }
+    .brand .sub {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #6b7280;
+    }
+    .alert {
+      display: none;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .alert.show { display: block; }
+    .alert-info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .alert-warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .alert-err  { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .alert-ok   { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .field { margin-bottom: 14px; }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #374151;
+    }
+    select, input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      background: #fff;
+      color: #111827;
+      outline: none;
+      transition: border-color .15s ease;
+    }
+    select:focus, input:focus { border-color: #2563eb; }
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 64px; }
+    .pw-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: #2563eb;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .btn-primary:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+    .ssh-box {
+      margin-top: 16px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: #f9fafb;
+      border: 1px dashed #d1d5db;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #374151;
+    }
+    .ssh-box b { color: #dc2626; }
+    .hidden { display: none; }
+    footer {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 12.5px;
+      color: #6b7280;
+    }
+    footer a { color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="brand">
+        <img src="/static/favicon.png" alt="VBot" onerror="this.style.display='none'" />
+        <h1>VBot Assistant</h1>
+        <div class="sub">Cấu Hình Kết Nối Mạng Wi-Fi</div>
+      </div>
+
+      <div id="alertBox" class="alert" role="status"></div>
+
+      <form id="wifiForm" autocomplete="off">
+        <div class="field">
+          <div class="field-row">
+            <label for="ssidSelect">Tên Mạng Wi-Fi</label>
+            <button type="button" id="refreshBtn" class="btn-link">Quét lại</button>
+          </div>
+          <select id="ssidSelect" required>
+            <option value="">Đang tải danh sách Wi-Fi...</option>
+          </select>
+        </div>
+
+        <div id="manualSsidField" class="field hidden">
+          <label for="manualSsid">Nhập Tên Wi-Fi (SSID ẩn)</label>
+          <input id="manualSsid" type="text" placeholder="Nhập chính xác tên mạng Wi-Fi" />
+        </div>
+
+        <div id="identityField" class="field hidden">
+          <label for="identity">Tài khoản (Enterprise User)</label>
+          <input id="identity" type="text" placeholder="Nhập tài khoản đăng nhập" />
+        </div>
+
+        <div class="field">
+          <label for="passphrase">Mật Khẩu Wi-Fi</label>
+          <div class="pw-wrap">
+            <input id="passphrase" type="password" placeholder="Nhập mật khẩu Wi-Fi (để trống nếu không có)" />
+            <button type="button" id="togglePw" class="pw-toggle">Hiện</button>
+          </div>
+        </div>
+
+        <button type="submit" id="connectBtn" class="btn-primary" disabled>Kết Nối</button>
+      </form>
+
+      <div class="ssh-box">
+        <div>- Tài Khoản SSH mặc định: <b>pi</b></div>
+        <div>- Mật Khẩu SSH mặc định: <b>vbot123</b></div>
+      </div>
+    </div>
+
+    <footer>
+      VBot Wifi Manager &middot;
+      <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener">Author: Vũ Tuyển</a>
+      |
+      <a href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener">Github</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var ssidSelect = document.getElementById("ssidSelect");
+      var manualField = document.getElementById("manualSsidField");
+      var manualSsid = document.getElementById("manualSsid");
+      var identityField = document.getElementById("identityField");
+      var identityInput = document.getElementById("identity");
+      var pwInput = document.getElementById("passphrase");
+      var togglePw = document.getElementById("togglePw");
+      var connectBtn = document.getElementById("connectBtn");
+      var refreshBtn = document.getElementById("refreshBtn");
+      var alertBox = document.getElementById("alertBox");
+      var form = document.getElementById("wifiForm");
+      var networks = [];
+
+      function showAlert(kind, msg) {
+        alertBox.className = "alert show alert-" + kind;
+        alertBox.textContent = msg;
+      }
+      function hideAlert() {
+        alertBox.className = "alert";
+        alertBox.textContent = "";
+      }
+
+      function updateFields() {
+        var val = ssidSelect.value;
+        var isManual = (val === "__manual__");
+        manualField.className = isManual ? "field" : "field hidden";
+        manualSsid.required = isManual;
+        var net = null;
+        for (var i = 0; i < networks.length; i++) {
+          if (networks[i].ssid === val) { net = networks[i]; break; }
+        }
+        var isEnterprise = !!(net && net.security === "enterprise");
+        identityField.className = isEnterprise ? "field" : "field hidden";
+        connectBtn.disabled = !val;
+      }
+
+      function loadNetworks() {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Đang quét...";
+        connectBtn.disabled = true;
+        hideAlert();
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "/networks", true);
+        xhr.timeout = 12000;
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Quét lại";
+          if (xhr.status === 200) {
+            try {
+              networks = JSON.parse(xhr.responseText) || [];
+            } catch (e) {
+              networks = [];
+            }
+            ssidSelect.innerHTML = "";
+            if (networks.length > 0) {
+              for (var i = 0; i < networks.length; i++) {
+                var opt = document.createElement("option");
+                opt.value = networks[i].ssid;
+                var sec = networks[i].security ? (" (" + networks[i].security.toUpperCase() + ")") : "";
+                opt.textContent = networks[i].ssid + sec;
+                ssidSelect.appendChild(opt);
+              }
+            } else {
+              showAlert("warn", "Không tìm thấy mạng Wi-Fi nào. Bạn có thể nhấn 'Quét lại', chọn nhập tay tên Wi-Fi hoặc kiểm tra lại vùng phủ sóng.");
+            }
+            var manualOpt = document.createElement("option");
+            manualOpt.value = "__manual__";
+            manualOpt.textContent = "-- Nhập tên Wi-Fi thủ công --";
+            ssidSelect.appendChild(manualOpt);
+            updateFields();
+          } else {
+            ssidSelect.innerHTML = '<option value="__manual__">-- Nhập tên Wi-Fi thủ công --</option>';
+            showAlert("err", "Không thể tải danh sách mạng Wi-Fi (HTTP " + xhr.status + ").");
+            updateFields();
+          }
+        };
+        xhr.ontimeout = function () {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Quét lại";
+          showAlert("err", "Hết thời gian chờ đọc danh sách Wi-Fi. Hãy nhấn 'Quét lại'.");
+        };
+        xhr.send();
+      }
+
+      togglePw.addEventListener("click", function () {
+        var isPw = pwInput.type === "password";
+        pwInput.type = isPw ? "text" : "password";
+        togglePw.textContent = isPw ? "Ẩn" : "Hiện";
+      });
+      ssidSelect.addEventListener("change", updateFields);
+      refreshBtn.addEventListener("click", loadNetworks);
+
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var ssid = ssidSelect.value === "__manual__" ? manualSsid.value.trim() : ssidSelect.value;
+        if (!ssid) {
+          showAlert("warn", "Vui lòng chọn hoặc nhập tên mạng Wi-Fi.");
+          return;
+        }
+        connectBtn.disabled = true;
+        connectBtn.textContent = "Đang kết nối...";
+        showAlert("info", "Đang áp dụng thay đổi... Thiết bị sẽ sớm kết nối vào mạng Wi-Fi '" + ssid + "'. Nếu kết nối không thành công, điểm truy cập VBot_Assistant sẽ phát lại sau ít phút.");
+        var payload = {
+          ssid: ssid,
+          passphrase: pwInput.value || "",
+          identity: identityInput.value || ""
+        };
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "/connect", true);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.timeout = 15000;
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status === 200) {
+            showAlert("ok", "Đã gửi cấu hình Wi-Fi '" + ssid + "' thành công! Điểm truy cập sẽ tự tắt và loa sẽ kết nối vào mạng Wi-Fi của bạn.");
+          } else {
+            connectBtn.disabled = false;
+            connectBtn.textContent = "Kết Nối";
+            showAlert("err", "Không thể gửi cấu hình Wi-Fi (HTTP " + xhr.status + "). Vui lòng thử lại.");
+          }
+        };
+        xhr.onerror = function () {
+          showAlert("ok", "Đã gửi cấu hình Wi-Fi '" + ssid + "'. Loa đang chuyển sang kết nối mạng nhà của bạn.");
+        };
+        xhr.send(JSON.stringify(payload));
+      });
+
+      loadNetworks();
+    })();
+  </script>
+</body>
+</html>

@@ -251,8 +251,9 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
     }
 } elseif ($action === 'reset_homekit_pairing') {
     $jobSuffix = str_replace('.', '-', uniqid('', true));
-    $persistPath = '/home/pi/VBot_Node/HomeKit/persist';
-    $backupPath = '/home/pi/VBot_Node/HomeKit/persist.old';
+    $homekitBaseDir = (function_exists('vbotBaseDir') ? vbotBaseDir() : '/home/pi') . '/VBot_Node/HomeKit';
+    $persistPath = $homekitBaseDir . '/persist';
+    $backupPath = $homekitBaseDir . '/persist.old';
     // Không xóa bản pairing cũ. Nếu persist.old đã có, tạo thêm bản có timestamp.
     // Restart VBot được lên lịch trễ để phản hồi JSON kịp về trình duyệt.
     $resetCommand = 'persist='.escapeshellarg($persistPath)
@@ -299,7 +300,7 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
         vbotApiJsonResponse(['success' => false, 'status' => 'error', 'message' => 'Tên người dùng SSH không hợp lệ.'], 500);
     }
     $serviceContent = "[Unit]\nDescription=VBot_Offline\n\n[Service]\n"
-        .'ExecStart=/usr/bin/python3.9 '.rtrim($VBot_Offline, '/')."/Start.py\n"
+        .'ExecStart=/usr/bin/python3 '.rtrim($VBot_Offline, '/')."/Start.py\n"
         .'WorkingDirectory='.rtrim($VBot_Offline, '/')."/\nRestart=always\n\n[Install]\nWantedBy=default.target\n";
     $source = rtrim($VBot_Offline, '/').'/resource/VBot_Offline.service';
     $userDir = '/home/'.$ssh_user.'/.config/systemd/user';
@@ -356,7 +357,8 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
         vbotApiJsonResponse(['success' => false, 'status' => 'error', 'message' => 'Phiên bản được chọn không hợp lệ.'], 400);
     }
     if ($action === 'install_picovoice') {
-        $commands[] = ['command' => 'pip install '.escapeshellarg('picovoice=='.$version), 'label' => 'picovoice '.$version];
+        $pipFlag = (!empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: [])) ? '--break-system-packages ' : '';
+        $commands[] = ['command' => 'python3 -m pip install '.$pipFlag.escapeshellarg('picovoice=='.$version), 'label' => 'picovoice '.$version];
     } else {
         $destination = rtrim($VBot_Offline, '/').'/resource/picovoice/library';
         $url = 'https://github.com/Picovoice/porcupine/archive/refs/tags/v'.$version.'.zip';
@@ -435,7 +437,7 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
         'serial_getty_ttyS0_disable' => 'sudo systemctl disable serial-getty@ttyS0.service',
         //Chạy trễ để phản hồi JSON hoàn tất trước khi hệ thống ngắt kết nối.
         'reboot_os' => 'sudo systemd-run --quiet --on-active=3s --unit=vbot-system-reboot-'.$jobSuffix.' /bin/systemctl reboot',
-        'ifconfig_os' => 'ifconfig',
+        'ifconfig_os' => '(command -v ifconfig >/dev/null 2>&1 && ifconfig || ip -br addr)',
         'lscpu_os' => 'lscpu',
         'hostnamectl_os' => 'hostnamectl',
         'kiem_tra_bo_nho' => 'df -hm',

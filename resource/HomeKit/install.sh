@@ -2,7 +2,9 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STATE_DIR="${VBOT_HOMEKIT_STATE_DIR:-/home/pi/VBot_Node/HomeKit}"
+VBOT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+VBOT_BASE="$(dirname "$VBOT_ROOT")"
+STATE_DIR="${VBOT_HOMEKIT_STATE_DIR:-${VBOT_BASE}/VBot_Node/HomeKit}"
 SERVICE_DIR="${HOME}/.config/systemd/user"
 NODE_VERSION="${NODE_VERSION:-22.22.3}"
 export PATH="/usr/local/bin:/usr/bin:/bin:${PATH}"
@@ -73,6 +75,7 @@ install_node() (
   [[ "$("${tmp_dir}/${node_dir}/bin/node" --version)" == "v${NODE_VERSION}" ]] || die "Sai phiên bản Node.js trong gói tải về"
 
   log "3/6 - Cài Node.js v${NODE_VERSION} vào /usr/local"
+  sudo rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack
   sudo cp -a "${tmp_dir}/${node_dir}/." /usr/local/
   hash -r
   [[ -x /usr/local/bin/node ]] || die "Không tìm thấy /usr/local/bin/node sau cài đặt"
@@ -107,16 +110,23 @@ echo "npm  : $(/usr/local/bin/npm --version)"
 
 log "4/6 - Chuẩn bị thư mục runtime HomeKit"
 mkdir -p "${STATE_DIR}/persist" "$SERVICE_DIR"
-VBOT_CONFIG_PATH="/home/pi/VBot_Offline/Config.json"
+VBOT_CONFIG_PATH="${VBOT_ROOT}/Config.json"
 [[ -f "$VBOT_CONFIG_PATH" ]] || die "Không tìm thấy $VBOT_CONFIG_PATH"
 grep -q '"homekit"' "$VBOT_CONFIG_PATH" || die "Config.json chưa có mục homekit"
 
-# Mỗi Raspberry Pi có OTP riêng dù nhiều loa được clone từ cùng OS image.
-# Lấy hàng 28 không qua shell eval và ghi JSON nguyên tử bằng Node.js.
-command -v vcgencmd >/dev/null 2>&1 || die "Không tìm thấy vcgencmd để đọc Serial phần cứng Raspberry Pi"
-command -v awk >/dev/null 2>&1 || die "Không tìm thấy awk để đọc OTP Raspberry Pi"
-otp_serial="$(vcgencmd otp_dump | awk -F: '$1 == "28" {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')"
-[[ "$otp_serial" =~ ^[0-9A-F]+$ ]] || die "Không đọc được OTP hợp lệ tại hàng 28 từ vcgencmd otp_dump"
+# Mỗi Raspberry Pi có OTP / serial phần cứng riêng dù nhiều loa được clone từ cùng OS image.
+# Ưu tiên vcgencmd otp_dump hàng 28 (Pi 0-4); fallback /proc/device-tree/serial-number (Pi 5 / kernel 64-bit).
+otp_serial=""
+if command -v vcgencmd >/dev/null 2>&1 && command -v awk >/dev/null 2>&1; then
+  otp_serial="$(vcgencmd otp_dump 2>/dev/null | awk -F: '$1 == "28" {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}' || true)"
+fi
+if [[ ! "$otp_serial" =~ ^[0-9A-F]+$ ]] && [[ -r /proc/device-tree/serial-number ]]; then
+  dt_serial="$(tr -d '\0\r\n ' < /proc/device-tree/serial-number 2>/dev/null | tr '[:lower:]' '[:upper:]' || true)"
+  if [[ "$dt_serial" =~ ^[0-9A-F]{8,}$ ]]; then
+    otp_serial="${dt_serial: -8}"
+  fi
+fi
+[[ "$otp_serial" =~ ^[0-9A-F]+$ ]] || die "Không đọc được Serial phần cứng hợp lệ từ vcgencmd otp_dump hoặc /proc/device-tree/serial-number"
 export VBOT_HOMEKIT_OTP_SERIAL="28:${otp_serial}"
 export VBOT_HOMEKIT_CONFIG_PATH="$VBOT_CONFIG_PATH"
 /usr/local/bin/node -e 'const fs=require("node:fs");const p=process.env.VBOT_HOMEKIT_CONFIG_PATH;const st=fs.statSync(p);const c=JSON.parse(fs.readFileSync(p,"utf8").replace(/^\uFEFF/,""));if(!c.homekit||typeof c.homekit!=="object")throw new Error("Config.json thiếu mục homekit");c.homekit.serial_number=process.env.VBOT_HOMEKIT_OTP_SERIAL;const t=p+".homekit.tmp";fs.writeFileSync(t,JSON.stringify(c,null,4)+"\n",{mode:st.mode&0o777});try{fs.chmodSync(t,st.mode&0o777);}catch(_){}fs.renameSync(t,p);'

@@ -11,6 +11,7 @@ import array
 import ctypes
 import math
 import os
+import platform
 import struct
 import sys
 import threading
@@ -40,7 +41,8 @@ def _load_mww_rs(lib_dir=None):
         if _MWW_RS_LOADED:
             return _MWW_RS_LIB
         base = Path(lib_dir or _DEFAULT_LIB_DIR).resolve()
-        lib_path = base / "libvbot_mww_rs.so"
+        _arm64_lib = base / "arm64" / "libvbot_mww_rs.so"
+        lib_path = _arm64_lib if platform.machine().lower() in ("aarch64", "arm64") and _arm64_lib.is_file() else (base / "libvbot_mww_rs.so")
         try:
             if lib_path.is_file():
                 lib = ctypes.CDLL(str(lib_path))
@@ -105,16 +107,25 @@ def _load_mww_rs(lib_dir=None):
 
 
 def _ensure_lib_on_path(lib_dir=None):
-    target = str(Path(lib_dir or _DEFAULT_LIB_DIR).resolve())
+    base = Path(lib_dir or _DEFAULT_LIB_DIR).resolve()
+    target = str(base)
     with _PATH_LOCK:
         if os.path.isdir(target) and target not in sys.path:
             sys.path.insert(0, target)
+        if platform.machine().lower() in ("aarch64", "arm64"):
+            arm64_dir = str(base / "arm64")
+            if os.path.isdir(arm64_dir) and arm64_dir not in sys.path:
+                sys.path.insert(0, arm64_dir)
     return target
 
 
 def _find_tflite_c_lib(lib_dir=None):
     base = Path(lib_dir or _DEFAULT_LIB_DIR).resolve()
+    mach = (platform.machine() or "").lower()
+    arch_sub = "linux_arm64" if mach in ("aarch64", "arm64") else ("linux_armv7l" if mach.startswith("arm") else f"linux_{mach}")
     candidates = [
+        base / "pymicro_wakeword" / "lib" / arch_sub / "libtensorflowlite_c.so",
+        base / arch_sub / "libtensorflowlite_c.so",
         base / "pymicro_wakeword" / "lib" / "libtensorflowlite_c.so",
         base / "libtensorflowlite_c.so",
     ]
@@ -242,7 +253,6 @@ class MicroWakeWordDetector:
         rs_lib = _load_mww_rs(lib_dir)
         if rs_lib is not None:
             try:
-                from pymicro_features import MicroFrontend
                 engine = rs_lib.vbot_mww_create(os.fsencode(str(self._tflite_c_path)))
                 if engine:
                     try:
@@ -269,7 +279,10 @@ class MicroWakeWordDetector:
                             except Exception:
                                 pass
                             base_lib = Path(lib_dir or _DEFAULT_LIB_DIR).resolve()
-                            fe_so_candidates.append(base_lib / "micro_features_cpp.abi3.so")
+                            if platform.machine().lower() in ("aarch64", "arm64"):
+                                fe_so_candidates.insert(0, base_lib / "arm64" / "micro_features_cpp.abi3.so")
+                            else:
+                                fe_so_candidates.append(base_lib / "micro_features_cpp.abi3.so")
                             for fe_path in fe_so_candidates:
                                 if fe_path.is_file():
                                     if int(rs_lib.vbot_mww_set_frontend_lib(engine, os.fsencode(str(fe_path)))) == 0:
@@ -282,6 +295,7 @@ class MicroWakeWordDetector:
                                 self._rs_process_fn = _ps
                                 self._rs_reset_fn = _rf
                             except Exception:
+                                from pymicro_features import MicroFrontend
                                 fe = MicroFrontend()
                                 self._rs_frontend = fe
                                 self._rs_process_fn = None

@@ -1,0 +1,96 @@
+# ==============================================================================
+# VBot Assistant — Danh sách thư viện Python cho Raspberry Pi OS Lite 64-bit
+# (Debian 12 Bookworm, aarch64, Python 3.11 — chạy trực tiếp trên /usr/bin/python3,
+# KHÔNG dùng venv, cài bằng: pip3 install --break-system-packages -r resource/requirements_arm64.txt)
+#
+# Lưu ý: Các gói hệ thống đã cài sẵn qua APT (nhanh & chuẩn ABI Bookworm/Pi 5):
+#   python3-numpy, python3-pil, python3-cryptography, python3-psutil,
+#   python3-pyaudio, python3-pydbus, python3-dbus, python3-gi, python3-requests,
+#   python3-bs4, python3-spidev, python3-rpi-lgpio, python3-flask,
+#   python3-flask-cors, python3-aiohttp
+# ==============================================================================
+
+# --- Core Web / Async / Network / MQTT ---
+aiofiles>=24.1.0
+aiohttp>=3.9.5,<4.0
+Flask>=2.3.0,<3.2
+Flask-Cors>=4.0.0
+httpx>=0.27.0
+orjson>=3.10.0
+paho-mqtt==1.6.1
+PyJWT>=2.8.0
+PyYAML>=6.0.1
+requests>=2.31.0
+requests-oauthlib>=1.3.1
+tenacity>=8.2.0
+websocket-client>=1.7.0
+websockets>=12.0
+zeroconf>=0.131.0
+schedule>=1.2.0
+beautifulsoup4>=4.12.0
+
+# --- Audio / TTS / STT / Wakeword / Media (không gồm snowboy 32-bit) ---
+pvporcupine==3.0.5
+pvrecorder>=1.2.3
+pymicro-features>=2.0.0
+python-vlc>=3.0.20123
+pydub>=0.25.1
+gTTS>=2.5.1
+edge-tts>=7.0.0
+opuslib>=3.0.1
+sounddevice>=0.4.6
+webrtcvad-wheels>=2.0.14
+SpeechRecognition>=3.10.0
+yt-dlp>=2025.1.0
+mutagen>=1.47.0
+pyalsaaudio>=0.10.0
+scipy>=1.13.0
+lz4>=4.3.2
+PyChromecast>=14.0.0
+
+# --- AI & Google Cloud STT / TTS / Drive ---
+openai>=1.30.0
+google-generativeai>=0.8.0
+google-api-core>=2.19.0
+google-api-python-client>=2.130.0
+google-auth>=2.29.0
+google-auth-httplib2>=0.2.0
+google-auth-oauthlib>=1.2.0
+google-cloud-core>=2.4.1
+google-cloud-speech>=2.26.0
+google-cloud-texttospeech>=2.16.0
+google-cloud-translate>=3.15.0
+
+# --- Smart Home / Hardware (Pi Zero 2 W -> Pi 5) ---
+broadlink>=0.19.0
+tinytuya>=1.15.0
+tuya-device-sharing-sdk>=0.2.1
+rpi-ws281x>=5.0.0
+pyusb>=1.2.1
+py-machineid>=0.8.1
+pyserial>=3.5
+
+# --- NLP / Document / Utility ---
+python-Levenshtein>=0.25.0
+fuzzywuzzy>=0.18.0
+Unidecode>=1.3.8
+deep-translator>=1.11.4
+langdetect>=1.0.9
+wikipedia>=1.4.0
+feedparser>=6.0.10
+qrcode>=7.4.2
+pypdf>=4.2.0
+openpyxl>=3.1.2
+lxml>=5.0.0
+html5lib>=1.1
+html2text>=2024.2.26
+xlrd>=2.0.1
+pytz>=2024.1
+geopy>=2.4.0
+speedtest-cli>=2.1.3
+python-nmap>=0.7.1
+tqdm>=4.66.0
+termcolor>=2.4.0
+rich>=13.7.0
+packaging>=24.0
+Cython>=3.0.10

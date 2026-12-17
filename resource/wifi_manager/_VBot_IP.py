@@ -14,9 +14,24 @@ import subprocess
 from gtts import gTTS
 
 INTERFACE = 'wlan0'
-SOUND_DIR = "/home/pi/VBot_Offline/resource/sound/number"
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+_VBOT_ROOT = os.environ.get("VBOT_ROOT", "").strip()
+if not _VBOT_ROOT:
+    _cand_a = os.path.join(_THIS_DIR, "VBot_Offline")
+    _cand_b = os.path.abspath(os.path.join(_THIS_DIR, "..", ".."))
+    if os.path.isfile(os.path.join(_cand_a, "Config.json")):
+        _VBOT_ROOT = _cand_a
+    elif os.path.isfile(os.path.join(_cand_b, "Config.json")):
+        _VBOT_ROOT = _cand_b
+    else:
+        _VBOT_ROOT = "/home/pi/VBot_Offline"
+SOUND_DIR = os.path.join(_VBOT_ROOT, "resource", "sound", "number")
 TMP_DIR = "/tmp"
-PLAYER_USER = "pi"
+try:
+    import pwd as _pwd
+    PLAYER_USER = os.environ.get("VBOT_USER") or _pwd.getpwuid(os.stat(_VBOT_ROOT).st_uid).pw_name
+except Exception:
+    PLAYER_USER = os.environ.get("VBOT_USER") or "pi"
 
 SOUND_MAP = {"zero": "zero.mp3", ".": "dot.mp3", "0": "0.mp3", "1": "1.mp3", "2": "2.mp3", "3": "3.mp3", "4": "4.mp3", "5": "5.mp3", "6": "6.mp3", "7": "7.mp3", "8": "8.mp3", "9": "9.mp3",}
 

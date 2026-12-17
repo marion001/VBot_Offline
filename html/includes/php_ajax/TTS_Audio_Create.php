@@ -111,7 +111,7 @@ if (isset($_POST['create_tts_audio'])) {
 		}
 	}
 	$source = $_POST['source_tts'];
-	$text = trim($_POST['text']);
+	$text = trim((string)($_POST['text'] ?? ''));
 	if (!in_array($source, ['tts_ggcloud', 'tts_zalo', 'tts_edge'], true) || mb_strlen($text) > 5000) {
 		vbotApiJsonResponse(['success' => false, 'error' => 'Nguồn TTS không hợp lệ hoặc nội dung vượt quá 5000 ký tự'], 400);
 	}
@@ -127,8 +127,8 @@ if (isset($_POST['create_tts_audio'])) {
 				vbotApiJsonResponse(['success' => false, 'error' => "Thiếu tham số: $param"], 400);
 			}
 		}
-		$lang = trim($_POST['language_code']);
-		$voice_name = trim($_POST['voice_name']);
+		$lang = trim((string)($_POST['language_code'] ?? ''));
+		$voice_name = trim((string)($_POST['voice_name'] ?? ''));
 		$speakingRate = (float) $_POST['speaking_rate'];
 		if (!preg_match('/^[a-z]{2,3}-[A-Z]{2}$/', $lang) || !preg_match('/^[A-Za-z0-9_-]{1,100}$/', $voice_name) || $speakingRate < 0.25 || $speakingRate > 4.0) {
 			vbotApiJsonResponse(['success' => false, 'error' => 'Thông số giọng Google TTS không hợp lệ'], 400);
@@ -286,7 +286,7 @@ if (isset($_POST['create_tts_audio'])) {
 				], 400);
 			}
 		}
-		$speakerId = trim($_POST['speaker_id']);
+		$speakerId = trim((string)($_POST['speaker_id'] ?? ''));
 		$speakerSpeed = (float) $_POST['speaker_speed'];
 		$encodeType = (int) $_POST['encode_type'];
 		if (!preg_match('/^[0-9]{1,4}$/', $speakerId) || $speakerSpeed < -3 || $speakerSpeed > 3 || !in_array($encodeType, [0, 1, 2, 3], true)) {

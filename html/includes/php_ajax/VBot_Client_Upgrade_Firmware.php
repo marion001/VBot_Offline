@@ -75,7 +75,7 @@ $hash_bypass_OTA = "441018525208457705bf09a8ee3c1093";
 //[1] Bypass nâng cấp firmware (Gửi yêu cầu đến thiết bị)
 if (isset($_POST['bypass_upgrade_firmware']) && !empty($_POST['ip'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip = trim($_POST['ip']);
+    $ip = trim((string)($_POST['ip'] ?? ''));
     vbotUpgradeRequireValidIp($ip);
 	#link bypass firmware
     $targetUrl = 'http://' . $ip . '/ota/start?mode=fr&hash=' . $hash_bypass_OTA;
@@ -100,7 +100,7 @@ if (isset($_POST['bypass_upgrade_firmware']) && !empty($_POST['ip'])) {
 //[1] Bypass nâng cấp firmware (Gửi yêu cầu đến thiết bị)
 elseif (isset($_POST['bypass_upgrade_littlefs']) && !empty($_POST['ip'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip = trim($_POST['ip']);
+    $ip = trim((string)($_POST['ip'] ?? ''));
     vbotUpgradeRequireValidIp($ip);
 	#Link Bypass littlefs
     $targetUrl = 'http://' . $ip . '/ota/start?mode=fs&hash=' . $hash_bypass_OTA;
@@ -125,8 +125,8 @@ elseif (isset($_POST['bypass_upgrade_littlefs']) && !empty($_POST['ip'])) {
 //Nâng Cấp LittleFS / SPIFFS Tự Động
 elseif (isset($_POST['start_upgrade_littlefs'], $_POST['ip'], $_POST['url_littlefs']) && !empty($_POST['ip']) && !empty($_POST['url_littlefs'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip = trim($_POST['ip']);
-    $url_littlefs = trim($_POST['url_littlefs']);
+    $ip = trim((string)($_POST['ip'] ?? ''));
+    $url_littlefs = trim((string)($_POST['url_littlefs'] ?? ''));
     vbotUpgradeRequireValidIp($ip);
     if (!vbotUpgradeIsAllowedUrl($url_littlefs)) {
         vbotApiJsonResponse(['success' => false, 'message' => 'URL LittleFS phải là HTTPS .bin từ GitHub'], 400);
@@ -203,8 +203,8 @@ elseif (isset($_POST['start_upgrade_littlefs'], $_POST['ip'], $_POST['url_little
 //Nâng Cấp Tự ĐỘng firmware
 elseif (isset($_POST['start_upgrade_firmware'], $_POST['ip'], $_POST['url_firmware']) && !empty($_POST['ip']) && !empty($_POST['url_firmware'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip = trim($_POST['ip']);
-    $url_firmware = trim($_POST['url_firmware']);
+    $ip = trim((string)($_POST['ip'] ?? ''));
+    $url_firmware = trim((string)($_POST['url_firmware'] ?? ''));
     vbotUpgradeRequireValidIp($ip);
     if (!vbotUpgradeIsAllowedUrl($url_firmware)) {
         vbotApiJsonResponse(['success' => false, 'message' => 'URL firmware phải là HTTPS .bin từ GitHub'], 400);
@@ -259,7 +259,7 @@ elseif (isset($_POST['start_upgrade_firmware'], $_POST['ip'], $_POST['url_firmwa
 //Nâng Cấp Thủ Công firmware
 elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['firmware']) && isset($_POST['ip_address'])) {
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
-    $ip_address = trim($_POST['ip_address']);
+    $ip_address = trim((string)($_POST['ip_address'] ?? ''));
     vbotUpgradeRequireValidIp($ip_address);
     if ($_FILES['firmware']['error'] !== UPLOAD_ERR_OK || $_FILES['firmware']['size'] <= 0 || $_FILES['firmware']['size'] > 16777216) {
         vbotApiJsonResponse(["success" => false, "message" => "File firmware không hợp lệ hoặc vượt quá 16 MB"], 400);

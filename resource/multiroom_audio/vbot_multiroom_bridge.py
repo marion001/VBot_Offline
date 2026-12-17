@@ -48,9 +48,15 @@ def write_error_log(error):
 def _try_exec_rust_bridge():
     if not sys.platform.startswith("linux") or os.environ.get("VBOT_USE_PYTHON_BRIDGE") == "1":
         return
-    rust_bin = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin", "vbot-multiroom-bridge")
+    import platform as _plat
+    _bin_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin")
+    _arm64_bin = os.path.join(_bin_dir, "arm64", "vbot-multiroom-bridge")
+    rust_bin = _arm64_bin if _plat.machine().lower() in ("aarch64", "arm64") and os.path.isfile(_arm64_bin) else os.path.join(_bin_dir, "vbot-multiroom-bridge")
     if os.path.isfile(rust_bin) and os.access(rust_bin, os.X_OK):
-        os.execv(rust_bin, [rust_bin] + sys.argv[1:])
+        try:
+            os.execv(rust_bin, [rust_bin] + sys.argv[1:])
+        except OSError:
+            pass
 
 def main():
     try:

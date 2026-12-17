@@ -42,7 +42,7 @@ function backupBroadlinkJson($Config, $broadlink_json_file){
 			mkdir($backup_dir, 0777, true);
 			shell_exec('chmod 0777 ' . escapeshellarg($backup_dir));
 		}
-		$files = glob($backup_dir . '/broadlink_*.json');
+		$files = (glob($backup_dir . '/broadlink_*.json') ?: []);
 		if (count($files) >= 7) {
 			usort($files, function ($a, $b) {
 				return filemtime($a) - filemtime($b);
@@ -383,7 +383,7 @@ if (!empty($successMessage)) {
             <label class="col-sm-3 col-form-label"><b>Hoặc Chọn Tệp Khôi Phục:</b></label>
             <div class="col-sm-9">
               <?php
-              $jsonFiles = glob($Config['broadlink']['backup_path'] . '/*.json');
+              $jsonFiles = (glob($Config['broadlink']['backup_path'] . '/*.json') ?: []);
               $co_tep_BackUp_customhass = true;
               if (empty($jsonFiles)) {
                 $co_tep_BackUp_customhass = false;

@@ -479,7 +479,7 @@ if (isset($_GET['Local'])) {
 	{
 		return number_format($bytes / 1048576, 2);
 	}
-	$items = scandir($directory);
+	$items = (scandir($directory) ?: []);
 	foreach ($items as $item) {
 		if ($item === '.' || $item === '..') {
 			continue;
@@ -505,7 +505,7 @@ if (isset($_GET['audio_schedule'])) {
 	{
 		return number_format($bytes / 1048576, 2);
 	}
-	$items = scandir($directory);
+	$items = (scandir($directory) ?: []);
 	foreach ($items as $item) {
 		if ($item === '.' || $item === '..') {
 			continue;

@@ -107,7 +107,7 @@ include 'html_head.php';
       echo "<div class='output'>";
       //Chạy file Python và lấy đầu ra
       $output = shell_exec("python3 ".escapeshellarg($file_path)." 2>&1");
-      echo "<pre>" . htmlspecialchars($output) . "</pre>";
+      echo "<pre>" . htmlspecialchars((string)($output ?? '')) . "</pre>";
       echo "</div><hr/>";
     }
     ?>

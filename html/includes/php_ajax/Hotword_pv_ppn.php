@@ -174,6 +174,15 @@ if (isset($_GET['hotword'])) {
         $response = ['lang' => $lang_get_HOTWORD, 'config' => $porcupineConfig, 'files_lib_pv' => $file_list, 'path_pv' => $directory . '/', 'path_ppn' => $VBot_Offline . 'resource/hotword/' . $lang_get_HOTWORD . '/', 'config_lib_pv_to_lang' => $Config['smart_config']['smart_wakeup']['hotword']['library'][$lang_get_HOTWORD]['modelFilePath']];
         vbotApiJsonResponse($response);
     } else if ($lang_get_HOTWORD === 'snowboy') {
+        if (!vbotIsSnowboySupported($VBot_Offline)) {
+            vbotApiJsonResponse([
+                'success' => false,
+                'lang' => 'snowboy',
+                'config' => [],
+                'files_hotword' => [],
+                'message' => 'Snowboy chỉ hỗ trợ hệ điều hành 32-bit (armhf). Trên hệ điều hành 64-bit, vui lòng sử dụng microWakeWord v2 (Offline) hoặc Picovoice/Porcupine.'
+            ], 400);
+        }
         $directory = $VBot_Offline . 'resource/snowboy/hotword';
         $files = array_merge(
             glob($directory . '/*.pmdl') ?: [],
@@ -256,7 +265,7 @@ if (isset($_POST['action_ppn_pv']) && $_POST['action_ppn_pv'] === 'upload_files_
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
     $uploadDirLibrary = $VBot_Offline . 'resource/picovoice/library/';
     $uploadDirHotword = $VBot_Offline . 'resource/hotword/';
-    $lang = isset($_POST['lang_hotword_get']) ? trim($_POST['lang_hotword_get']) : '';
+    $lang = isset($_POST['lang_hotword_get']) ? trim((string)($_POST['lang_hotword_get'] ?? '')) : '';
     if (!in_array($lang, ['vi', 'eng'], true)) {
         vbotApiJsonResponse(['status' => 'error', 'success' => false, 'message' => 'Ngôn ngữ Hotword không hợp lệ'], 400);
     }
