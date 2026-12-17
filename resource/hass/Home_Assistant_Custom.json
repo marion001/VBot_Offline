@@ -1,7 +1,7 @@
 {
     "intents": [
         {
-            "name": "Tắt Đèn Ngủ 1",
+            "name": "Tắt Đèn Ngủ",
             "reply": "biết rồi",
             "data_yaml": {
                 "action": "switch.turn_off",
@@ -70,8 +70,7 @@
             "active": false
         },
         {
-            "active": true,
-            "name": "bật tốc độ quạt",
+            "name": "scripts tốc độ quạt",
             "reply": "",
             "data_yaml": {
                 "action": "script.turn_on",
@@ -82,7 +81,8 @@
             },
             "questions": [
                 "quạt chạy nhé"
-            ]
+            ],
+            "active": false
         }
     ]
 }
