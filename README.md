@@ -13,6 +13,7 @@ VBot Assistant duy trì **2 nhánh phát hành chính thức từ cùng một m�
 - 🔵 **Nhánh 32-bit (ARMhf — Bullseye):** [Mã nguồn GitHub (`main`)](https://github.com/marion001/VBot_Offline/tree/main) · [**Tải OS IMG 32-bit (Google Drive)**](https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link)
 - 🟢 **Nhánh 64-bit (ARM64 / aarch64 — Bookworm):** [Mã nguồn GitHub (`main-arm64`)](https://github.com/marion001/VBot_Offline/tree/main-arm64) · [**Tải OS IMG 64-bit (Google Drive)**](https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link)
 - 📖 **Tự cài đặt trên OS trắng (32-bit & 64-bit):** [Hướng Dẫn Cài Đặt VBot Trên Hệ Điều Hành Mới (README_CAI_DAT_OS_MOI.md)](README_CAI_DAT_OS_MOI.md)
+- [**Truy Cập Tài Liệu Full Trên Google Drive**](https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ)
 
 > **Lưu ý chọn nhánh:** Khi cập nhật OTA qua WebUI hoặc CLI, hệ thống tự nhận diện kiến trúc (`uname -m`) để chọn đúng nhánh (`main` cho 32-bit, `main-arm64` cho 64-bit) và có lớp khóa bảo vệ ELF/SOABI chống cài nhầm bản khác kiến trúc. **Không trộn file `.so` giữa 2 nhánh.**
 
