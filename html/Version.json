@@ -2,7 +2,7 @@
     "version": "1.5.8",
     "projectName": "WebUI VBot Offline",
     "description": "Bổ sung cấu hình & kiểm tra trực tiếp 2 Micro Stereo (VU Meter L/R, hướng DOA, thu thử 5 giây so sánh A/B), cấu hình Smart EOS VAD, Smart Follow-up, LED chỉ hướng DOA kèm nút thử trực tiếp, công tắc log Voice Latency, nâng cấp bảng Chẩn đoán Runtime (sức khỏe nguồn/nhiệt & độ trễ theo Ngày Giờ), đổi ô câu lệnh Bluetooth sang textarea mỗi câu 1 dòng kèm Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth (mặc định 0.95) trong Config.php và sửa lỗi bảng Ổ đĩa/RAM trên System_Information.php.",
-    "releaseDate": "17/12/2026",
+    "releaseDate": "18/12/2026",
     "changes": [
         {
             "type": "feature",
