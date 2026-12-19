@@ -784,8 +784,7 @@ if (isset($_POST['VBot_CMD'])) {
     }
     $trimmedCmd = trim($Command_decode);
     if (
-        preg_match('/[;&|`$><\r\n]/', $trimmedCmd)
-        || !preg_match('/^(?:sudo\s+)?(?:pip3?|python3(?:\.\d+)?\s+-m\s+pip)\s+(?:install|uninstall|show|list|freeze|check)\b/i', $trimmedCmd)
+        !preg_match('/^(?:pip3?|python3(?:\.\d+)? +\-m +pip) +install +(?:--user +)?(?:--break-system-packages +)?[A-Za-z0-9][A-Za-z0-9_.-]*==[A-Za-z0-9][A-Za-z0-9_.!+-]*$/D', $trimmedCmd)
     ) {
         vbotApiJsonResponse([
             'success' => false,
@@ -793,7 +792,12 @@ if (isset($_POST['VBot_CMD'])) {
             'data' => null
         ], 403);
     }
-    $Command_decode = $trimmedCmd;
+    $python = dirname(rtrim($VBot_Offline, '/')).'/VBot_venv/bin/python';
+    $venvArg = escapeshellarg($python);
+    $pipArgs = preg_replace('/^(?:sudo\s+)?(?:pip3?|python3(?:\.\d+)?\s+-m\s+pip)\s+/i', '', $trimmedCmd, 1);
+    $pipArgs = preg_replace('/(?:^|\s)--(?:user|break-system-packages)(?=\s|$)/', '', $pipArgs);
+    $pipCommand = 'if [ -x '.$venvArg.' ]; then exec '.$venvArg.' -m pip '.$pipArgs
+        .'; fi; '.$trimmedCmd;
     $connection = ssh2_connect($ssh_host, $ssh_port);
     $result = [
         'success' => false,
@@ -802,7 +806,7 @@ if (isset($_POST['VBot_CMD'])) {
     ];
     if ($connection) {
         if (@ssh2_auth_password($connection, $ssh_user, $ssh_password)) {
-            $stream = ssh2_exec($connection, $Command_decode);
+            $stream = ssh2_exec($connection, $pipCommand);
             if ($stream) {
                 stream_set_blocking($stream, true);
                 $output = stream_get_contents($stream);

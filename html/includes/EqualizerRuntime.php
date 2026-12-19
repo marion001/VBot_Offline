@@ -5,7 +5,10 @@ function vbotEQEnsureRuntime($configPath,$host,$port,$user,$password) {
     $connection=@ssh2_connect($host,(int)$port);
     if (!$connection || !@ssh2_auth_password($connection,$user,$password)) throw new RuntimeException('Không kết nối được SSH của loa');
     $root=dirname(realpath($configPath)?:$configPath);
-    $command='timeout 55s sudo -n /usr/bin/python3 '.escapeshellarg($root.'/resource/equalizer/activate.py').' --root '.escapeshellarg($root).' 2>&1';
+    $managed=is_file($root.'/.vbot-managed-permissions');
+    $command='timeout 55s '.($managed ? '' : 'sudo -n ').'/usr/bin/python3 '
+        .escapeshellarg($root.'/resource/equalizer/activate.py').' --root '.escapeshellarg($root)
+        .($managed ? ' --check-installed' : '').' 2>&1';
     $stream=@ssh2_exec($connection,$command);
     if (!is_resource($stream)) throw new RuntimeException('Không chạy được bước chuẩn bị EQ');
     stream_set_blocking($stream,true);stream_set_timeout($stream,60);

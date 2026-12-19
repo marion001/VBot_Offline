@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -566,7 +567,10 @@ def _run_source_manager(args, timeout=25):
         and args_list
         and args_list[0] in ("status", "connect", "select", "disconnect", "device_disconnect", "sink_connect", "sink_disconnect", "local", "autoconnect")
     )
-    if use_rust_bin:
+    if args_list == ["status"]:
+        cmd = [sys.executable, str(SOURCE_MANAGER_PATH), "status"]
+        use_rust_bin = False
+    elif use_rust_bin:
         cmd = ["sudo", "-n", str(RUST_BT_SOURCE_BIN)] + args_list + ["--root", str(ROOT_DIR)]
     else:
         cmd = ["sudo", "-n", "python3", str(SOURCE_MANAGER_PATH)] + args_list
