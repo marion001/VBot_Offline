@@ -36,4 +36,6 @@ bash /boot/install_vbot_armbian_bookworm_aarch64.sh --verify
 
 Mở WebUI, thử gọi VBot, phát qua loa và quét lưu danh sách thiết bị. Nếu muốn chuyển sang Wi-Fi, giữ LAN trong lúc vào `http://IP_LAN_CUA_BOX/Wifi.php` để quét và kết nối Wi-Fi nhà. Tìm IP Wi-Fi trên router hoặc chạy `ip -4 -br address`. **Chỉ rút LAN sau khi mở được WebUI bằng IP Wi-Fi.** Giữ bản gói cài trên máy tính để có thể cài lại.
 
+Nếu cần quét, kết nối hoặc đọc log Wi-Fi bằng dòng lệnh, xem [Kiểm tra và kết nối Wi-Fi qua SSH](README.md#kiểm-tra-và-kết-nối-wi-fi-qua-ssh).
+
 Gói `Armbian_Backup/Magicsee_N5` là dữ liệu cài riêng và cần được cung cấp cùng bộ cài. Nếu dùng ảnh hoặc thiết bị khác, xem [hướng dẫn TV Box Armbian](README.md).
