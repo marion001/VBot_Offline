@@ -315,12 +315,10 @@ fi
 [[ ! -e /etc/apache2/sites-available/vbot-armbian.conf ]] || fail 'An existing VBot Apache site was found.'
 [[ ! -e $vbot_home/.config/systemd/user/VBot_Offline.service ]] || fail 'An existing VBot user service was found.'
 
-read -rsp 'Password for pi and local WebUI SSH: ' vbot_password </dev/tty; echo
-read -rsp 'Confirm password: ' vbot_confirm </dev/tty; echo
-[[ -n $vbot_password && $vbot_password == "$vbot_confirm" ]] || fail 'Passwords do not match.'
-unset vbot_confirm
-read -rsp 'Password for the WebUI login page: ' webui_password </dev/tty; echo
-[[ -n $webui_password ]] || fail 'A WebUI login password is required.'
+vbot_password="${VBOT_SSH_PASSWORD:-vbot123}"
+echo "Using default account: ${account} | password: ${vbot_password} (change after setup with 'passwd ${account}')"
+read -rsp 'Password for the WebUI login page (Enter = vbot123): ' webui_password </dev/tty; echo
+webui_password="${webui_password:-vbot123}"
 
 work=$(mktemp -d /var/tmp/vbot-generic.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT

@@ -75,7 +75,7 @@ bash install_vbot_armbian_generic.sh --check
 sudo bash install_vbot_armbian_generic.sh --install
 ```
 
-Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `bash`. Bộ cài nhận mạng LAN từ Ethernet, kiểm tra ABI và dung lượng, rồi hỏi mật khẩu SSH của `pi` và mật khẩu đăng nhập WebUI. Box cần Internet để tải APT, pip, Composer và nhánh `main-arm64`. Bộ cài dành cho lần cài mới tại `/home/pi/VBot_Offline`. Nếu thư mục này đã tồn tại, hãy giữ bản sao rồi xử lý cài đặt cũ trước khi tiếp tục.
+Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `bash`. Bộ cài nhận mạng LAN từ Ethernet, kiểm tra ABI và dung lượng, **tự động đặt tài khoản SSH mặc định là `pi` / mật khẩu `vbot123`**, và hỏi mật khẩu đăng nhập WebUI (nhấn `Enter` để dùng mặc định `vbot123`). Box cần Internet để tải APT, pip, Composer và nhánh `main-arm64`. Bộ cài dành cho lần cài mới tại `/home/pi/VBot_Offline`. Nếu thư mục này đã tồn tại, hãy giữ bản sao rồi xử lý cài đặt cũ trước khi tiếp tục. *(Khuyến nghị đổi lại mật khẩu bằng lệnh `passwd pi` sau khi cài xong nếu cần bảo mật).*
 
 | Nhóm cấu hình | Bộ cài chung |
 | --- | --- |
