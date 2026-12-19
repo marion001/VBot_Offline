@@ -2,11 +2,13 @@
 
 Hướng dẫn này dành cho TV Box có thể boot Armbian từ thẻ nhớ hoặc USB. Quy trình gồm chọn ảnh theo bo mạch, kiểm tra phần cứng, chọn bản VBot đúng ABI Python, thử âm thanh, rồi bật service và WebUI.
 
+Chương trình chạy trên IMG OS: **Armbian_bookworm_arm64_server_...**
+
 | Thiết bị | Cách cài |
 | --- | --- |
 | Magicsee N5, Amlogic S905X, RAM 2 GB, ROM 16 GB, ảnh Bookworm ARM64 đã thử | Dùng [bộ cài và hướng dẫn Magicsee N5](install_vbot_armbian_bookworm_aarch64.MD). |
 | TV Box khác đã boot Armbian Bookworm ARM64 và có CPython 3.11 | Dùng [bộ cài chung](install_vbot_armbian_generic.sh). |
-| Ảnh Armbian có ABI khác | Đối chiếu bản phát hành và cài thủ công theo các bước bên dưới. |
+| Ảnh Armbian có ABI khác | Đối chiếu bản phát hành và cài thủ công theo các bước bên dưới. tìm đúng nhóm IMG **`Armbian_bookworm_arm64_server_...`** |
 
 Bộ cài tự động Magicsee N5 kiểm tra DTB gốc và thiết bị Bluetooth cụ thể trước khi cài. Giữ DTB, firmware, cấu hình ALSA và bộ thư viện đúng cho Box của bạn. Hai máy cùng SoC vẫn có thể dùng bo mạch và chip Wi-Fi hoặc Bluetooth khác nhau.
 
@@ -42,7 +44,7 @@ Nếu cài đặt dừng sau khi clone mã, xem dòng báo lỗi trước khi ch
 ## Cài Thủ Công Trên Các TV Box Bookworm ARM64 khác
 ## 1. Chọn ảnh và boot thử
 
-### Magicsee N5, S905X, RAM 2 GB, ROM 16 GB
+### Với TV-Box Magicsee N5, S905X, RAM 2 GB, ROM 16 GB
 
 Chọn ảnh **Ophub Armbian 26.11.0, Debian 12 Bookworm, ARM64, Server**, kernel **6.12.120-ophub**. Tệp phát hành khớp các thông số của ảnh đã chạy trên Box thử là:
 
@@ -62,7 +64,7 @@ Nếu ảnh thiếu DTB này hoặc bộ cài báo `Base DTB mismatch`, hãy ki�
 
 ### Các TV Box khác
 
-Trong [trang phát hành Ophub](https://github.com/ophub/amlogic-s9xxx-armbian/releases), tìm nhóm **`Armbian_bookworm_arm64_server_...`**. Chọn tệp theo đúng model hoặc biến thể bo mạch được tài liệu Ophub chỉ định. Tên tệp thường có dạng `Armbian_<phiên-bản>_<nền-tảng>_<bo-mạch>_bookworm_<kernel>_server_<ngày>.img.gz`. Với bộ cài chung VBot, chọn **Bookworm ARM64 Server**. Số kernel và tên bo mạch có thể khác mẫu Magicsee N5.
+Trong [trang phát hành Ophub](https://github.com/ophub/amlogic-s9xxx-armbian/releases), tìm đúng nhóm IMG **`Armbian_bookworm_arm64_server_...`**. Chọn tệp theo đúng model hoặc biến thể bo mạch được tài liệu Ophub chỉ định. Tên tệp thường có dạng `Armbian_<phiên-bản>_<nền-tảng>_<bo-mạch>_bookworm_<kernel>_server_<ngày>.img.gz`. Với bộ cài chung VBot, chọn **Bookworm ARM64 Server**. Số kernel và tên bo mạch có thể khác mẫu Magicsee N5.
 
 1. Ghi lại model đầy đủ, phiên bản bo mạch nếu biết, SoC và dung lượng RAM. Chọn ảnh có hướng dẫn boot cho đúng model. Dùng tài liệu của nơi cung cấp ảnh để xác định cách kích hoạt boot từ thẻ hoặc USB. [Danh sách thiết bị và hướng dẫn Ophub](https://github.com/ophub/amlogic-s9xxx-armbian#supported-devices)
 2. Sao lưu dữ liệu cần giữ, rồi flash vào **thẻ hoặc USB thử nghiệm**. Kiểm tra đúng ổ đích vì thao tác flash ghi đè dữ liệu trên ổ đó. Giữ bản Android hoặc thẻ đang chạy để có thể quay lại khi cần.
