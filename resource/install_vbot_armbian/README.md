@@ -12,6 +12,14 @@ Chương trình chạy trên IMG OS: **Armbian_bookworm_arm64_server_...**
 
 Bộ cài tự động Magicsee N5 kiểm tra DTB gốc và thiết bị Bluetooth cụ thể trước khi cài. Giữ DTB, firmware, cấu hình ALSA và bộ thư viện đúng cho Box của bạn. Hai máy cùng SoC vẫn có thể dùng bo mạch và chip Wi-Fi hoặc Bluetooth khác nhau.
 
+## Cắm LAN khi cài lần đầu
+
+1. **Cắm dây LAN** vào router trước khi boot Box. Dùng IP router cấp để SSH và chạy bộ cài. Giữ dây LAN trong lúc cài VBot và WebUI, kể cả lần reboot kiểm tra.
+2. Sau khi WebUI hoạt động, mở `http://IP_LAN_CUA_BOX/Wifi.php`. Bấm **Quét Mạng Wifi**, chọn Wi-Fi nhà và nhập mật khẩu. Giữ dây LAN trong lúc Box kết nối Wi-Fi.
+3. Xem IP Wi-Fi mới trên router hoặc bằng lệnh `ip -4 -br address` qua SSH. **Chỉ rút LAN sau khi mở được WebUI bằng IP Wi-Fi.** IP Wi-Fi có thể khác IP LAN.
+
+Cách này dùng Wi-Fi nhà để truy cập VBot, nên vẫn áp dụng được trên Box không phát được AP cấu hình.
+
 ## Cài tự động trên các TV Box Bookworm ARM64 khác
 
 Sau khi Box boot đúng ảnh và SSH qua Ethernet, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) lên Box. Chạy hai lệnh sau ở thư mục chứa script:
@@ -158,6 +166,30 @@ amixer scontrols
 
 3. Trong WebUI, chọn thiết bị thu, thiết bị phát và tên điều khiển mixer, rồi khởi động lại VBot để áp dụng. Có thể bắt đầu với microWakeWord. Chỉ bật LED ReSpeaker nếu đúng model USB và quyền thiết bị đã được cấp. Tắt nút GPIO theo sơ đồ Raspberry Pi nếu Box không có bố trí chân phù hợp.
 4. Nếu dùng Bluetooth, chạy `bluetoothctl list` để xác nhận có controller. Sau đó thử ghép đôi, kiểm tra đầu phát và đầu thu theo nhu cầu. Với cấu hình BlueALSA, `bluealsactl status` cho biết adapter và codec khả dụng. Driver, firmware và DTB thuộc về từng bo mạch.
+
+### Cấu hình khi thay mic USB hoặc USB sound card
+
+Bạn có thể thay thiết bị mà không cần flash lại ảnh hoặc build lại VBot nếu Armbian nhận được card. Cắm thiết bị, kiểm tra bằng các lệnh ở trên rồi tải lại **WebUI → Config.php** để danh sách hiển thị card mới.
+
+| Phần cứng mới | Chọn trong `Config.php` |
+| --- | --- |
+| Mic USB riêng, giữ loa cũ | Đổi **Thiết bị thu âm (mic)**. Giữ cấu hình đầu phát và mixer đang dùng. |
+| USB sound card chỉ dùng để phát | Đổi **Thiết bị phát (loa)** và chọn **Tên thiết bị (alsamixer)** có điều khiển âm lượng phù hợp với đầu phát mới. |
+| USB sound card có cả mic và loa | Chọn đầu thu và đầu phát riêng. Một số card có đầu cắm mic và tai nghe nhưng hệ điều hành liệt kê chúng ở hai mục khác nhau. |
+| Tháo ReSpeaker để dùng card khác | Chọn lại cả đầu thu và đầu phát cần dùng. Tắt LED ReSpeaker nếu đã tháo thiết bị. |
+
+Ví dụ một card có tên ALSA `ArrayUAC10` và dùng thiết bị số `0` sẽ xuất hiện dưới dạng `ArrayUAC10,0`. Chọn theo tên card trong danh sách giúp tránh nhầm khi số thứ tự card đổi sau reboot. Nếu mục thu âm để **Dùng ID Mic bên dưới**, nhấn **Tìm Kiếm ID Mic** sau khi cắm USB rồi chọn lại ID. Tên điều khiển mixer chọn theo kết quả `amixer -c TEN_CARD_LOA scontrols` hoặc nút **Tìm Kiếm** cạnh trường alsamixer. Tên mixer chỉ phục vụ chỉnh âm lượng.
+
+Nếu **Thiết bị phát (loa)** không xuất hiện, ảnh đang dùng chưa có tuyến `dmixer` mà bộ chọn này cần. Hãy cấu hình thiết bị phát mặc định của ALSA theo tài liệu của ảnh. Trên ảnh Magicsee N5 đã cấu hình sẵn ReSpeaker, khi thay hẳn card cần kiểm tra các tham chiếu `ArrayUAC10` trong `/etc/asound.conf`. Sao lưu tệp trước khi sửa và thử `aplay -D default /tmp/vbot-mic-test.wav` sau khi đổi tuyến. Dùng tên card lấy từ chính Box.
+
+Sau khi lưu, khởi động lại service từ tài khoản chạy VBot:
+
+```bash
+systemctl --user restart VBot_Offline.service
+systemctl --user status VBot_Offline.service --no-pager
+```
+
+Thử gọi VBot và nghe phản hồi trước. Nếu âm báo và phản hồi có tiếng nhưng AirPlay, Bluetooth, Multiroom hoặc EQ vẫn im, kiểm tra riêng đầu ra của dịch vụ và tuyến ALSA dùng chung. Các dịch vụ đó có thể vẫn trỏ về card cũ. Nếu thiết bị chưa hiện trong `arecord -l` hoặc `aplay -l`, kiểm tra cổng USB, dây và driver trước khi đổi cấu hình VBot.
 
 ## 6. Chạy thử VBot và bật tự khởi động
 
