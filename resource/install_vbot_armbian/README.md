@@ -247,11 +247,10 @@ Thử gọi VBot và nghe phản hồi trước. Nếu âm báo và phản hồi
 
 ## 6. Chạy thử VBot và bật tự khởi động
 
-Chạy bằng tài khoản `pi` từ thư mục dự án. Kiểm tra Python có nạp được mô-đun rồi mới chạy chương trình.
+Chạy bằng tài khoản `pi` từ thư mục dự án:
 
 ```bash
 cd ~/VBot_Offline
-/usr/bin/python3 -c 'import VBot; print(VBot.__file__)'
 OPENBLAS_NUM_THREADS=1 /usr/bin/python3 -u Start.py
 ```
 
