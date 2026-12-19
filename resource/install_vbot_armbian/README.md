@@ -10,7 +10,7 @@ Hướng dẫn này dành cho TV Box có thể boot Armbian từ thẻ nhớ ho�
 
 Bộ cài tự động Magicsee N5 kiểm tra DTB gốc và thiết bị Bluetooth cụ thể trước khi cài. Giữ DTB, firmware, cấu hình ALSA và bộ thư viện đúng cho Box của bạn. Hai máy cùng SoC vẫn có thể dùng bo mạch và chip Wi-Fi hoặc Bluetooth khác nhau.
 
-## Cài tự động trên TV Box Bookworm ARM64 khác
+## Cài tự động trên các TV Box Bookworm ARM64 khác
 
 Sau khi Box boot đúng ảnh và SSH qua Ethernet, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) lên Box. Chạy hai lệnh sau ở thư mục chứa script:
 
@@ -38,7 +38,8 @@ bash install_vbot_armbian_generic.sh --verify
 Mở WebUI tại IP của Box, chọn mic và loa rồi thử gọi VBot. Phần cài thủ công bên dưới giải thích cách kiểm tra từng lớp nếu có lỗi. Bộ cài chung chưa được chạy trọn quy trình trên từng model TV Box.
 
 Nếu cài đặt dừng sau khi clone mã, xem dòng báo lỗi trước khi chạy lại. Thư mục VBot và cấu hình đã tạo được giữ để kiểm tra và sao lưu.
-
+##
+## Cài Thủ Công Trên Các TV Box Bookworm ARM64 khác
 ## 1. Chọn ảnh và boot thử
 
 1. Ghi lại model đầy đủ, phiên bản bo mạch nếu biết, SoC và dung lượng RAM. Chọn ảnh có hướng dẫn boot cho đúng model. Dùng tài liệu của nơi cung cấp ảnh để xác định cách kích hoạt boot từ thẻ hoặc USB. [Danh sách thiết bị và hướng dẫn Ophub](https://github.com/ophub/amlogic-s9xxx-armbian#supported-devices)
