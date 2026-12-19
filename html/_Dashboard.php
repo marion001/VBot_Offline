@@ -558,7 +558,7 @@ include 'html_head.php';
         $programUpgradeMarker = null;
         $interfaceUpgradeAllowed = true;
         if ($Backup_Upgrade_Interface === "yes_interface_upgrade") {
-            if (!is_writable($VBot_Offline)) {
+            if (is_file(rtrim($VBot_Offline, '/') . '/.vbot-managed-permissions') || !is_writable($VBot_Offline)) {
                 $interfaceUpgradeAllowed = false;
                 $Backup_Upgrade_Interface = "owner_job";
                 try {
@@ -607,8 +607,10 @@ include 'html_head.php';
             );
             }
         }
-        foreach ($directoriessss as $directory) {
-            createDirectory($directory);
+        if ($Backup_Upgrade_Interface !== "owner_job") {
+            foreach ($directoriessss as $directory) {
+                createDirectory($directory);
+            }
         }
         $connection = false;
         if (function_exists('ssh2_connect')) {

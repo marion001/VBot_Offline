@@ -295,6 +295,8 @@ def atomic_json_write(path, value):
                 json.dump(value, handle, ensure_ascii=False, indent=4)
                 handle.flush()
                 os.fsync(handle.fileno())
+            if (ROOT / ".vbot-managed-permissions").is_file() and path in (ROOT / "Config.json", UPDATE_RESULT):
+                subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True)
             os.replace(temp_name, path)
         finally:
             if os.path.exists(temp_name):
@@ -316,6 +318,9 @@ def atomic_copy_file(source, destination):
             os.chmod(temp_name, stat.S_IMODE(source.stat().st_mode))
         except OSError:
             pass
+        if (ROOT / ".vbot-managed-permissions").is_file() and destination.is_file() and not destination.is_symlink():
+            acl = subprocess.check_output(["getfacl", "-cpE", "--", str(destination)])
+            subprocess.run(["setfacl", "--set-file=-", "--", temp_name], input=acl, check=True)
         os.replace(temp_name, destination)
     except Exception as error:
         raise OSError(f"Không thể sao chép {source} -> {destination}: {error}") from error
@@ -325,6 +330,8 @@ def atomic_copy_file(source, destination):
 
 def apply_project_permissions(root):
     root = Path(root)
+    if (root / ".vbot-managed-permissions").is_file():
+        return
     excluded_roots = {root / "TTS_Audio", root / "Media", root / "html"}
     changed = 0
     already_correct = 0

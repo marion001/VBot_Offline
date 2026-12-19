@@ -1014,8 +1014,10 @@ include 'html_head.php';
                 });
             }
         }
-        foreach ($directoriessss as $directory) {
-            createDirectory($directory);
+        if (!in_array($Backup_Upgrade_Program, ['managed_update_started', 'standalone_update_started', 'managed_update_failed'], true)) {
+            foreach ($directoriessss as $directory) {
+                createDirectory($directory);
+            }
         }
         $connection = false;
         if (function_exists('ssh2_connect')) {

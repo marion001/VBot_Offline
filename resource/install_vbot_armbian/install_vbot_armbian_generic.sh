@@ -13,8 +13,11 @@ requirements=
 lan=
 passwordless=false
 python_archive=
+airplay=false
+bluetooth_audio=false
 archive_sha256=a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a
-python_lock=/var/lib/vbot-armbian/python-requirements.txt
+state_dir=/var/lib/vbot-armbian
+python_lock=$state_dir/python-requirements.txt
 reference_manifest=$vbot_root/resource/pip_list_lib_armbian_bookworm_aarch64.txt
 apt_requirements=(
     acl sudo git curl openssh-server dbus-user-session rsync
@@ -36,8 +39,8 @@ python_imports=(
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
-    echo 'Usage: bash install_vbot_armbian_generic.sh --check | --verify'
-    echo '       sudo bash install_vbot_armbian_generic.sh --install [--lan CIDR] [--requirements FILE | --python-archive n5.tar] [--sudo-nopasswd]'
+    echo 'Usage: bash install_vbot_armbian_generic.sh --check [--airplay] [--bluetooth-audio] | --verify'
+    echo '       sudo bash install_vbot_armbian_generic.sh --install [--lan CIDR] [--requirements FILE | --python-archive n5.tar] [--sudo-nopasswd] [--airplay] [--bluetooth-audio]'
     echo '       sudo bash install_vbot_armbian_generic.sh --repair-deps [--requirements FILE]'
 }
 
@@ -220,7 +223,7 @@ install_python_dependencies() {
     check_native_dependencies
     install -Dm644 "$resolved_lock" "$python_lock"
     dpkg-query -W -f='${Package}\t${Version}\n' "${apt_requirements[@]}" > "$work/apt-versions.tsv"
-    install -Dm644 "$work/apt-versions.tsv" /var/lib/vbot-armbian/apt-versions.tsv
+    install -Dm644 "$work/apt-versions.tsv" "$state_dir/apt-versions.tsv"
 }
 
 mode=${1:---check}
@@ -236,15 +239,37 @@ while (($#)); do
             esac
             shift 2 ;;
         --sudo-nopasswd) passwordless=true; shift ;;
+        --airplay) airplay=true; shift ;;
+        --bluetooth-audio) bluetooth_audio=true; shift ;;
         *) usage; exit 2 ;;
     esac
 done
+
+if [[ $airplay == true || $bluetooth_audio == true ]]; then
+    [[ $mode == --check || $mode == --install ]] ||
+        fail '--airplay and --bluetooth-audio are supported with --check or --install.'
+fi
+
+if [[ $mode == --verify || $mode == --repair-deps ]]; then
+    if [[ -f $state_dir/airplay.enabled ]]; then airplay=true; fi
+    if [[ -f $state_dir/bluetooth-audio.enabled ]]; then bluetooth_audio=true; fi
+fi
+
+media_units=()
+if [[ $airplay == true ]]; then
+    apt_requirements+=(shairport-sync)
+    media_units+=(shairport-sync.service)
+fi
+if [[ $bluetooth_audio == true ]]; then
+    apt_requirements+=(bluez-alsa-utils libasound2-plugin-bluez)
+    media_units+=(bluetooth.service bluealsa.service bluealsa-aplay.service)
+fi
 
 case "$mode" in
     --help|-h) usage; exit ;;
     --verify)
         [[ $(id -un) == "$account" ]] || fail "Run --verify as $account"
-        for unit in apache2 ssh mosquitto avahi-daemon; do systemctl is-active "$unit"; done
+        for unit in apache2 ssh mosquitto avahi-daemon "${media_units[@]}"; do systemctl is-active "$unit"; done
         systemctl --user is-active VBot_Offline.service
         [[ -r $python_lock ]] || fail 'Python version record missing. Run --repair-deps as root first.'
         check_python_versions "$python_lock"
@@ -392,6 +417,12 @@ install -d -o "$account" -g "$account" -m750 Backup_Upgrade
 install -d -o "$account" -g "$account" -m2750 Backup_Upgrade/Backup_Config
 setfacl -m u:www-data:--x Backup_Upgrade
 setfacl -m u:www-data:rwx Backup_Upgrade/Backup_Config
+install -d -o "$account" -g "$account" -m2750 html/Backup_Upgrade
+setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:"$account":rwx html/Backup_Upgrade
+for scratch in html/Backup_Upgrade/{Download,Extract,Backup_Interface,Backup_Program}; do
+    install -d -o "$account" -g "$account" -m2750 "$scratch"
+    setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:"$account":rwx "$scratch"
+done
 for relative in html/includes/other_data/VBot_Server_Data html/includes/other_data/VBot_Client_Data html/includes/other_data/WebUI_Login_Security resource/log; do
     install -d -o "$account" -g "$account" -m2750 "$relative"
     setfacl -m u:www-data:rwx "$relative"
@@ -476,5 +507,15 @@ curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/
 if ! curl -fsS -o /dev/null --max-time 5 --retry 15 --retry-delay 3 --retry-connrefused \
     http://127.0.0.1/vbot_api_external/; then
     fail 'VBot API did not become ready. Check systemctl --user status VBot_Offline and the user journal as pi.'
+fi
+if (( ${#media_units[@]} )); then
+    systemctl enable --now "${media_units[@]}"
+    for unit in "${media_units[@]}"; do systemctl is-active "$unit"; done
+    if [[ $airplay == true ]]; then
+        install -m644 /dev/null "$state_dir/airplay.enabled"
+    fi
+    if [[ $bluetooth_audio == true ]]; then
+        install -m644 /dev/null "$state_dir/bluetooth-audio.enabled"
+    fi
 fi
 echo 'Installed common VBot runtime. Log in as pi and use --verify after the service starts.'

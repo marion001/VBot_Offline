@@ -81,7 +81,30 @@ Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `b
 | --- | --- |
 | Phần dùng chung từ lần cài Magicsee N5 | Tài khoản `pi`, mã VBot, pip cho Python hệ thống, kiểm tra phụ thuộc, Apache/PHP/SSH2, proxy API, Composer cho Google Drive, Apache ACL, thư mục sao lưu/quét thiết bị, service VBot, Mosquitto và Avahi. |
 | Tùy chọn | Dùng `--lan 192.168.1.0/24` để chọn CIDR LAN của bạn. Dùng `--requirements /đường/dẫn/requirements-box.txt` cho các phiên bản thay thế đã kiểm thử, dạng `gói==phiên_bản`. Dùng `--python-archive /đường/dẫn/n5.tar` để lấy riêng bộ gói Python đã thử từ bản sao Magicsee N5 cho ảnh có cùng ABI. Hai tùy chọn danh sách riêng và archive dùng riêng từng lần. Dùng `--sudo-nopasswd` nếu muốn cấp toàn quyền sudo không mật khẩu cho `pi`. |
-| Phần theo từng bo mạch | DTB, firmware UART Bluetooth, ALSA loopback, BlueALSA tùy biến, AEC3, AirPlay, Multiroom, EQ, HomeKit, BLE cấp Wi-Fi, AP dự phòng, DLNA và Spotify cần chuẩn bị riêng trước khi bật. Script giữ cấu hình boot của ảnh đang chạy và dùng âm thanh ALSA cơ bản. |
+| Dịch vụ âm thanh tùy chọn | Dùng `--airplay` để cài Shairport Sync của Bookworm. Dùng `--bluetooth-audio` để cài BlueALSA và plugin ALSA của Bookworm. |
+| Phần theo từng bo mạch | DTB, firmware UART Bluetooth, ALSA loopback, BlueALSA tùy biến, AEC3, Multiroom, EQ, HomeKit, BLE cấp Wi-Fi, AP dự phòng, DLNA và Spotify cần chuẩn bị riêng trước khi bật. Script giữ cấu hình boot của ảnh đang chạy và dùng âm thanh ALSA cơ bản. |
+
+### AirPlay, Bluetooth và các mục cài đặt trong FAQ
+
+Để cài cả hai dịch vụ cùng WebUI trong lần cài mới, chạy từ thư mục chứa script. Có thể bỏ tùy chọn của dịch vụ không dùng.
+
+```bash
+bash install_vbot_armbian_generic.sh --check --airplay --bluetooth-audio
+sudo bash install_vbot_armbian_generic.sh --install --airplay --bluetooth-audio
+```
+
+| Mục trong FAQ và WebUI | Trên các Box dùng bộ cài chung |
+| --- | --- |
+| WebUI, API VBot, thư viện Python và SpeexDSP | Cài tự động Apache, PHP, SSH2, proxy API, quyền dữ liệu WebUI và các thư viện đã chốt phiên bản. `--verify` kiểm tra lại WebUI và API. |
+| Google Drive, Google STT/TTS và các dịch vụ đám mây | Cài thư viện dùng chung. Người dùng nhập OAuth Desktop, token hoặc thông tin tài khoản của mình trong WebUI. |
+| AirPlay | `--airplay` cài [Shairport Sync của Bookworm](https://packages.debian.org/bookworm/shairport-sync) cho AirPlay audio cơ bản. Thử phát từ một thiết bị trong LAN và kiểm tra đầu ra ALSA mặc định của Box. Cấu hình AirPlay 2 và `nqptp` thuộc bộ cài Magicsee N5. |
+| Bluetooth audio | `--bluetooth-audio` bật BlueZ, `bluealsa` và `bluealsa-aplay` từ [gói Bookworm](https://packages.debian.org/bookworm/arm64/bluez-alsa-utils/filelist). Kiểm tra controller bằng `bluetoothctl list`, ghép đôi và thử từng chiều âm thanh. Codec AAC, Bluetooth Agent, A2DP Source riêng của VBot và PAN cần cấu hình riêng nếu sử dụng. |
+| Wi-Fi, BLE cấp Wi-Fi, AP dự phòng | Cài lần đầu qua Ethernet. Sau đó cấu hình Wi-Fi qua `Wifi.php` hoặc dùng lệnh SSH ở phần trên. BLE và AP cần driver và chế độ radio tương thích của từng Box. |
+| Home Assistant, HomeKit, Tuya, DLNA, Spotify và Multiroom | Thiết lập theo thiết bị, tài khoản và đường âm thanh đang dùng. |
+| Cloudflare Tunnel và Tailscale Funnel | Cài riêng khi cần truy cập từ ngoài. WebUI của bộ cài chung phục vụ LAN. |
+| ZRAM, log2ram, GPIO, IR, OLED và âm thanh I²S | Kiểm tra tính năng có sẵn của ảnh Armbian, chân trên bo mạch và driver trước khi cấu hình. |
+
+Sau khi cài, `--verify` kiểm tra các dịch vụ AirPlay và BlueALSA đã chọn. Trạng thái `active` cần được kiểm chứng thêm bằng một lần phát thật trên loa của Box.
 
 Mặc định script dùng **142 phiên bản Python đã đối chiếu** trong `resource/pip_list_lib_armbian_bookworm_aarch64.txt`. Các gói APT được lấy từ kho Bookworm của ảnh, chỉ cài thêm gói còn thiếu và ghi lại phiên bản thực vào `/var/lib/vbot-armbian/apt-versions.tsv`. Với Python, pip cài hoặc điều chỉnh đúng phiên bản đã khóa. SpeexDSP NS 0.1.2 được build từ revision cố định nếu chưa nạp được bản đúng. Script đối chiếu lại từng phiên bản, chạy `pip check`, thử import các mô-đun và kiểm tra thư viện động của các tệp `.so` ARM64. Khi dùng `--python-archive`, script kiểm tra SHA-256 rồi chỉ khôi phục gói Python. DTB, firmware, binary và cấu hình hệ thống của Magicsee N5 vẫn thuộc bộ cài riêng.
 
