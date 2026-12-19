@@ -81,7 +81,10 @@ def atomic(path,text):
 
 def ensure(root,reset=False):
     marker=Path('/os_image_created.txt')
-    kind=image_type(marker.read_text(encoding='utf-8-sig'))
+    marker_text=marker.read_text(encoding='utf-8-sig')
+    if 'armbian' in marker_text.lower():
+        print('AUDIO_HARDWARE_READY image=armbian card=custom');return
+    kind=image_type(marker_text)
     card='sndrpigooglevoi' if kind=='i2s' else 'wm8960soundcard'
     ids={p.read_text(encoding='utf-8',errors='replace').strip() for p in Path('/proc/asound').glob('card*/id')}
     if card not in ids:raise ValueError('Image '+kind+' nhưng chưa thấy card '+card+'; không sửa ALSA')
