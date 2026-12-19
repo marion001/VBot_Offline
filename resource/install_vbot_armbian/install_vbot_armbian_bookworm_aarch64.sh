@@ -62,11 +62,14 @@ case ${1:---check} in
  --verify)
   for unit in "${services[@]}"; do systemctl is-active "$unit" || fail "$unit unavailable"; done
   systemctl --user is-active VBot_Offline
+  bash "$HOME/VBot_Offline/resource/VBot_Permissions.sh" --check
   if python3 -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))["homekit"]["active"])' "$HOME/VBot_Offline/Config.json"; then
     systemctl --user is-active vbot-homekit
   fi
   bluealsactl status
   curl -fsS -o /dev/null http://127.0.0.1/
+  [[ $(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1/Backup_Upgrade/) == 403 ]] ||
+    fail "Apache must deny direct HTTP access to Backup_Upgrade"
   curl -fsS -o /dev/null http://127.0.0.1/vbot_api_external/
   /usr/bin/python3 -m pip check
   exit ;;
@@ -203,29 +206,10 @@ p.write_text(json.dumps(c,indent=2,ensure_ascii=False)+'\n')
 PY
 unset secret
 chmod 600 Config.json
-runuser -u pi -- touch Config.json.lock
-setfacl -m u:www-data:--x "$vbot_home"
-setfacl -m u:www-data:r-x "$root"
-setfacl -m u:www-data:r-- Config.json
-setfacl -m u:www-data:rw- Config.json.lock
-setfacl -R -m u:www-data:rX html
-install -d -o pi -g pi -m750 "$root/Backup_Upgrade"
-install -d -o pi -g pi -m2750 "$root/Backup_Upgrade/Backup_Config"
-setfacl -m u:www-data:--x "$root/Backup_Upgrade"
-setfacl -m u:www-data:rwx "$root/Backup_Upgrade/Backup_Config"
-install -d -o pi -g pi -m2750 "$root/html/Backup_Upgrade"
-setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:pi:rwx "$root/html/Backup_Upgrade"
-for scratch in "$root"/html/Backup_Upgrade/{Download,Extract,Backup_Interface,Backup_Program}; do
- install -d -o pi -g pi -m2750 "$scratch"
- setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:pi:rwx "$scratch"
-done
-for scan_data in VBot_Server_Data VBot_Client_Data; do
- scan_dir="$root/html/includes/other_data/$scan_data"
- install -d -o pi -g pi -m2750 "$scan_dir"
- setfacl -m u:www-data:rwx "$scan_dir"
- find "$scan_dir" -maxdepth 1 -type f \( -name '*.json' -o -name '*.json.lock' \) -exec setfacl -m u:www-data:rw- {} +
-done
 runuser -u pi -- touch .vbot-managed-permissions
+setfacl -R -m u:www-data:rX html
+runuser -u pi -- bash "$root/resource/VBot_Permissions.sh" --apply
+
 drive_dir=$vbot_home/_VBot_Library/google-api-php-client
 install -d -o pi -g pi -m755 "$drive_dir"
 runuser -u pi -- cp html/includes/other_data/Google_Driver_PHP/composer.{json,lock} "$drive_dir/"
@@ -237,7 +221,7 @@ else
  printf '127.0.1.1 VBot-Assistant-Armbian\n' >> /etc/hosts
 fi
 printf '%s\n' 'VBot Assistant OS Image Build: 19/12/2026-Armbian-Bookworm-aarch64' > /os_image_created.txt
-for path in html/Logs html/logs html/Backup_Upgrade Logs; do
+for path in html/Logs html/logs Logs; do
  if [[ -d $path ]]; then setfacl -R -m u:www-data:rwX "$path"; fi
 done
 for pair in dlna_renderer:dlna-renderer spotify:spotify-connect; do

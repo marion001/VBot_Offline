@@ -23,6 +23,11 @@ function vbotAtomicWriteFile($filePath, $content, $label = 'file', $alreadyLocke
         error_log('[PHP FILE ERROR] Thư mục không tồn tại: '.$directory);
         return false;
     }
+    $root = dirname(__DIR__);
+    if ($filePath === $root.'/resource/hass/Home_Assistant_Custom.json'
+        && is_file($root.'/.vbot-managed-permissions')) {
+        return vbotOwnerJsonWrite($filePath, $content);
+    }
     if (!is_writable($directory) && ($alreadyLocked || in_array(basename($filePath), ['stt_token_google_cloud.json', 'tts_token_google_cloud.json'], true))) {
         return vbotOwnerJsonWrite($filePath, $content);
     }
@@ -187,7 +192,23 @@ $Current_URL = $Protocol . $Domain . $Path;
 $Backup_dir = $HTML_VBot_Offline . '/Backup_Upgrade/Backup_Config/';
 
 // Kiểm tra file không tồn tại hoặc rỗng
+if (is_file($VBot_Offline . '.vbot-managed-permissions')) {
+    $Backup_dir = $VBot_Offline . 'Backup_Upgrade/Backup_Config/';
+}
 $Config = vbotConfigLoadRecover($Config_filePath, $Backup_dir, $Configuration_Load_Status, !empty($VBot_Config_Read_Only));
+if (!is_array($Config)) {
+    error_log('[PHP Config ERROR] '.$Config_filePath.' | '.($Configuration_Load_Status['error'] ?? 'Không đọc được cấu hình.'));
+    http_response_code(503);
+    $message = 'Tạm thời không đọc được cấu hình VBot. Hãy tải lại trang sau khi quá trình cập nhật hoàn tất.';
+    if (defined('VBOT_JSON_API') && VBOT_JSON_API === true) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    } else {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $message;
+    }
+    exit;
+}
 $VBot_Config_Load_Snapshot = $Config;
 //CSRF độc lập với đăng nhập: WebUI không yêu cầu mật khẩu vẫn phải có session/token hợp lệ.
 $requestMethod = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';

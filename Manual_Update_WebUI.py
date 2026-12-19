@@ -173,6 +173,10 @@ def atomic_json_write(path, value):
 def apply_project_permissions(root):
     root = Path(root)
     if (ROOT / ".vbot-managed-permissions").is_file():
+        helper = ROOT / "resource/VBot_Permissions.sh"
+        if not helper.is_file():
+            helper = ROOT / "VBot_Permissions.sh"
+        subprocess.run(["bash", str(helper), "--apply"], check=True)
         return
     excluded_roots = {root / "Backup_Upgrade"}
     changed = 0
@@ -575,6 +579,8 @@ def _update(args):
             log(f"Cập nhật WebUI bị dừng/lỗi: {reason}. Đang rollback", error=True)
             try:
                 rollback_transaction(rollback)
+                if (ROOT / ".vbot-managed-permissions").is_file():
+                    apply_project_permissions(HTML_ROOT)
             except Exception as rollback_error:
                 log(f"Rollback WebUI phát sinh lỗi: {rollback_error}", error=True)
                 raise RuntimeError(
@@ -610,6 +616,8 @@ def update(args):
     if not args.apply and args.rollback is None:
         return _update(args)
     with upgrade_guard():
+        if (ROOT / ".vbot-managed-permissions").is_file():
+            apply_project_permissions(HTML_ROOT)
         return _update(args)
 
 def default_update_branch():

@@ -331,6 +331,10 @@ def atomic_copy_file(source, destination):
 def apply_project_permissions(root):
     root = Path(root)
     if (root / ".vbot-managed-permissions").is_file():
+        helper = root / "resource/VBot_Permissions.sh"
+        if not helper.is_file():
+            helper = root / "VBot_Permissions.sh"
+        subprocess.run(["bash", str(helper), "--apply"], check=True)
         return
     excluded_roots = {root / "TTS_Audio", root / "Media", root / "html"}
     changed = 0
@@ -478,6 +482,15 @@ def restore_full_tree(source, destination, skip_html=False):
         raise RuntimeError("Backup không chứa tệp nào có thể khôi phục")
     return restored
 
+def verify_managed_api():
+    if (ROOT / ".vbot-managed-permissions").is_file():
+        subprocess.run([
+            "curl", "--fail", "--silent", "--show-error", "--output", "/dev/null",
+            "--max-time", "5", "--retry", "10", "--retry-delay", "2", "--retry-all-errors",
+            "http://127.0.0.1/vbot_api_external/",
+        ], check=True)
+
+
 def rollback_latest(args):
     search_paths = (
         ROOT / "Backup_Upgrade/Manual_Program",
@@ -509,6 +522,7 @@ def rollback_latest(args):
     time.sleep(3)
     if service(["is-active", "--quiet", args.service]).returncode:
         raise RuntimeError("Service không active sau rollback")
+    verify_managed_api()
     log(f"Rollback chương trình thành công từ: {archive.name}")
 
 def normalize_arch_tag(machine=None):
@@ -923,6 +937,7 @@ def _update(args):
                 healthy = service(["is-active", "--quiet", args.service])
                 if healthy.returncode:
                     raise RuntimeError("Service không active sau cập nhật: " + healthy.stdout.strip())
+                verify_managed_api()
                 log(f"Service {args.service} đang active")
             else:
                 log("Đã bỏ qua restart service theo tùy chọn --no-restart")
@@ -945,6 +960,8 @@ def _update(args):
                 log(f"Rollback mã nguồn phát sinh lỗi: {rollback_error}", error=True)
             try:
                 atomic_json_write(ROOT / "Config.json", read_json(rollback / "Config.json"))
+                if (ROOT / ".vbot-managed-permissions").is_file():
+                    apply_project_permissions(ROOT)
                 log("Đã khôi phục Config.json cũ")
             except Exception as config_error:
                 rollback_errors.append(f"Config.json: {config_error}")
@@ -971,6 +988,8 @@ def update(args):
     if not args.apply and args.rollback is None:
         return _update(args)
     with upgrade_guard():
+        if (ROOT / ".vbot-managed-permissions").is_file():
+            apply_project_permissions(ROOT)
         return _update(args)
 
 def main():

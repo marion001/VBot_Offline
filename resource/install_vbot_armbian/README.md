@@ -93,6 +93,8 @@ bash install_vbot_armbian_generic.sh --check --airplay --bluetooth-audio
 sudo bash install_vbot_armbian_generic.sh --install --airplay --bluetooth-audio
 ```
 
+Nếu muốn cài cả hai dịch vụ và dùng quyền sudo không mật khẩu cho tài khoản `pi` như trên Magicsee N5, chạy lệnh cài với `--install --airplay --bluetooth-audio --sudo-nopasswd`. WebUI dùng SSH dưới tài khoản `pi` cho những thao tác cần sudo, gồm kết nối Wi-Fi. Bộ cài giữ cấu hình mạng của ảnh Armbian đang dùng. `--check` và `--verify` báo khi NetworkManager chưa chạy hoặc driver chưa cung cấp giao diện Wi-Fi.
+
 | Mục trong FAQ và WebUI | Trên các Box dùng bộ cài chung |
 | --- | --- |
 | WebUI, API VBot, thư viện Python và SpeexDSP | Cài tự động Apache, PHP, SSH2, proxy API, quyền dữ liệu WebUI và các thư viện đã chốt phiên bản. `--verify` kiểm tra lại WebUI và API. |
@@ -114,6 +116,8 @@ Nếu VBot đã có trên Box và chỉ cần sửa thư viện, chạy:
 sudo bash install_vbot_armbian_generic.sh --repair-deps
 ```
 
+`--repair-deps` cũng áp lại ACL trên bản cài có dấu quản lý quyền. `--verify` đối chiếu các gói APT, dùng danh sách phiên bản Python đã lưu và kiểm tra lại quyền WebUI.
+
 Chế độ này cài APT/pip còn thiếu, khôi phục đúng các phiên bản đã ghi trong `/var/lib/vbot-armbian/python-requirements.txt` nếu có, rồi chạy kiểm tra lại. Cấu hình VBot, âm thanh và các unit đang dùng được giữ nguyên. Kết quả cũng là mốc so sánh của `Lib_pip.php` trên bản WebUI có hỗ trợ. Nếu một gói đúng phiên bản không có wheel tương thích, hãy xem lỗi build hoặc dùng archive đã xác minh khi cài mới. Google Drive vẫn cần thông tin OAuth cá nhân.
 
 Sau khi cài, đăng nhập SSH bằng `pi` và chạy từ thư mục chứa script:
@@ -121,6 +125,16 @@ Sau khi cài, đăng nhập SSH bằng `pi` và chạy từ thư mục chứa sc
 ```bash
 bash install_vbot_armbian_generic.sh --verify
 ```
+
+Hai bộ cài Armbian và hai updater dùng chung `VBot_Permissions.sh` để áp dụng và kiểm tra quyền thư mục chương trình, cấu hình, dữ liệu quét thiết bị và dữ liệu sao lưu. Trên bản cài Armbian được quản lý, có thể kiểm tra hoặc sửa lại quyền từ tài khoản `pi`:
+
+```bash
+cd ~/VBot_Offline
+bash resource/VBot_Permissions.sh --check
+bash resource/VBot_Permissions.sh --apply
+```
+
+`--check` đối chiếu ACL hiệu lực. Nếu `pi` có sudo không mật khẩu, lệnh còn thử tạo và xóa tệp dưới tài khoản Apache. `--verify` của bộ cài kiểm tra thêm vùng sao lưu trả HTTP 403 khi truy cập trực tiếp. Các bước OTA tự áp dụng quyền trước và sau khi thay tệp, kể cả khi khôi phục bản sao lưu.
 
 Mở WebUI tại IP của Box, chọn mic và loa rồi thử gọi VBot. Phần cài thủ công bên dưới giải thích cách kiểm tra từng lớp nếu có lỗi. Bộ cài chung chưa được chạy trọn quy trình trên từng model TV Box.
 

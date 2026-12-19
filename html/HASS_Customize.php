@@ -150,6 +150,7 @@ include 'html_head.php';
         <form id="hass-custom-form" class="row g-3 needs-validation" novalidate method="POST" enctype="multipart/form-data" action="" onsubmit="return validateFormVBot()">
             <?php
             $jsonFilePath = $VBot_Offline . $Config['home_assistant']['custom_commands']['custom_command_file'];
+            $managedPermissions = is_file($VBot_Offline . '.vbot-managed-permissions');
             // Mảng lưu thông báo
             $errorMessages = [];
             $successMessage = [];
@@ -211,7 +212,7 @@ include 'html_head.php';
                     $destinationDir = $directory_path . '/' . $Config['backup_upgrade']['custom_home_assistant']['backup_path'];
                     $destinationFile = $destinationDir . "/Home_Assistant_Custom_" . date('dmY_His') . ".json";
                     if (!is_dir($destinationDir)) {
-                        mkdir($destinationDir, 0777, true);
+                        mkdir($destinationDir, $managedPermissions ? 0770 : 0777, true);
                     vbotSetFullPermissions($destinationDir, 'thư mục backup Custom HASS');
                         $successMessage[] = "- Tạo thư mục sao lưu thành công: <b>$destinationDir</b>";
                     }
@@ -292,7 +293,7 @@ include 'html_head.php';
                     $errorMessages[] = $saveError;
                     error_log($saveError);
                 } else {
-                    if (!vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS')) {
+                    if (!$managedPermissions && !vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS')) {
                         error_log("Không thể đặt quyền 0777 cho tệp Custom Home Assistant: " . $jsonFilePath);
                     }
                     $successMessage[] = "Dữ liệu đã được lưu thành công!";
@@ -308,7 +309,7 @@ include 'html_head.php';
                     $destinationFile = $destinationDir . "/Home_Assistant_Custom_" . date('dmY_His') . ".json";
                     // Kiểm tra xem thư mục đích có tồn tại hay không, nếu không thì tạo mới
                     if (!is_dir($destinationDir)) {
-                        mkdir($destinationDir, 0777, true);
+                        mkdir($destinationDir, $managedPermissions ? 0770 : 0777, true);
                     vbotSetFullPermissions($destinationDir, 'thư mục backup Custom HASS');
                         $successMessage[] = "- Tạo thư mục sao lưu thành công: <b>$destinationDir</b>";
                     }
@@ -334,7 +335,7 @@ include 'html_head.php';
                 // Chỉ làm rỗng đúng tệp Custom Home Assistant, không xóa các JSON khác trong resource/hass.
                 $content = json_encode(["intents" => []], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 if ($content !== false && vbotAtomicWriteFile($jsonFilePath, $content, 'xóa Custom Home Assistant')) {
-                            if (!vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS khôi phục')) {
+                            if (!$managedPermissions && !vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS khôi phục')) {
                         error_log("Không thể đặt quyền 0777 cho tệp Custom Home Assistant: " . $jsonFilePath);
                     }
                     $successMessage[] = "Toàn bộ dữ liệu cấu hình đã được xóa thành công";
@@ -391,7 +392,7 @@ include 'html_head.php';
 					}
 					if ($uploadOk === 1) {
                                     if (vbotAtomicWriteFile($jsonFilePath, $jsonContent, 'khôi phục Custom Home Assistant tải lên')) {
-                                    if (!vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS khôi phục')) {
+                                    if (!$managedPermissions && !vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS khôi phục')) {
 								error_log("Không thể đặt quyền 0777 cho tệp Custom Home Assistant sau khi khôi phục: " . $jsonFilePath);
 							}
 							$successMessage[] =
@@ -420,7 +421,7 @@ include 'html_head.php';
 							} else {
 								$jsonContent = json_encode($validatedDocument, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                                 if (vbotAtomicWriteFile($jsonFilePath, $jsonContent, 'khôi phục Custom Home Assistant từ backup')) {
-									if (!vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS khôi phục')) {
+									if (!$managedPermissions && !vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS khôi phục')) {
 										error_log("Không thể đặt quyền 0777 cho tệp Custom Home Assistant sau khi khôi phục: " . $jsonFilePath);
 									}
 									$successMessage[] = "Đã khôi phục dữ liệu Custom Home Assistant từ tệp sao lưu trên hệ thống thành công";
@@ -561,7 +562,7 @@ include 'html_head.php';
                     "intents" => []
                 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 if (vbotAtomicWriteFile($jsonFilePath, $defaultContent, 'tạo Custom Home Assistant')) {
-                    if (!vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS')) {
+                    if (!$managedPermissions && !vbotSetFullPermissions($jsonFilePath, 'tệp Custom HASS')) {
                         error_log("Không thể đặt quyền 0777 cho tệp Custom Home Assistant: " . $jsonFilePath);
                     }
                 } else {

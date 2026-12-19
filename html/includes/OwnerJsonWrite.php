@@ -3,9 +3,14 @@
 function vbotOwnerJsonWrite($path, $content)
 {
     global $ssh_port, $ssh_user, $ssh_password;
-    $name = basename($path);
-    if (!in_array($name, ['Config.json', 'stt_token_google_cloud.json', 'tts_token_google_cloud.json'], true)
-        || dirname($path) !== dirname(__DIR__, 2) || is_link($path)
+    $root = dirname(__DIR__, 2);
+    $allowed = [
+        $root.'/Config.json',
+        $root.'/stt_token_google_cloud.json',
+        $root.'/tts_token_google_cloud.json',
+        $root.'/resource/hass/Home_Assistant_Custom.json',
+    ];
+    if (!in_array($path, $allowed, true) || is_link($path)
         || !function_exists('ssh2_connect') || !function_exists('posix_geteuid')
         || empty($ssh_user) || empty($ssh_port)) return false;
     $connection = @ssh2_connect('127.0.0.1', (int)$ssh_port);
@@ -14,7 +19,7 @@ function vbotOwnerJsonWrite($path, $content)
 import fcntl, json, os, subprocess, sys, tempfile
 path, size, uid = sys.argv[1:]
 directory = os.path.dirname(path)
-if os.geteuid() == 0 or os.stat(directory).st_uid != os.geteuid() or os.path.islink(path):
+if os.geteuid() == 0 or os.path.realpath(directory) != directory or os.stat(directory).st_uid != os.geteuid() or os.path.islink(path):
     sys.exit(1)
 data = sys.stdin.buffer.read(int(size))
 if len(data) != int(size) or not isinstance(json.loads(data), dict):

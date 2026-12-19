@@ -25,7 +25,8 @@ function vbotConfigLoadRecover($path, $backupDirectory, &$status, $readOnly=fals
         return null;
     }
     $lock = @fopen($path.'.lock', 'c+');
-    if (is_resource($lock)) @chmod($path.'.lock',0777);
+    $managed = is_file(dirname($path).'/.vbot-managed-permissions');
+    if (is_resource($lock) && !$managed) @chmod($path.'.lock',0777);
     if ($lock === false || !@flock($lock, LOCK_EX)) {
         if (is_resource($lock)) fclose($lock);
         $status['error'] = 'Không thể khóa Config.json để khôi phục.';
@@ -47,7 +48,7 @@ function vbotConfigLoadRecover($path, $backupDirectory, &$status, $readOnly=fals
                 $status['error'] = 'Không thể ghi nguyên tử Config.json khi khôi phục.';
                 return null;
             }
-            @chmod($path, 0777);
+            if (!$managed) @chmod($path, 0777);
             $status['recovered'] = true;
             $status['backup_file'] = basename($backup);
             return $candidate;
@@ -96,7 +97,7 @@ function vbotConfigWriteChanges($path, array $baseline, array $proposed, &$saved
         return false;
     }
     $lock = @fopen($lockPath, 'c+');
-    if (is_resource($lock)) @chmod($path.'.lock',0777);
+    if (is_resource($lock) && !is_file(dirname($path).'/.vbot-managed-permissions')) @chmod($path.'.lock',0777);
     if ($lock === false || !@flock($lock, LOCK_EX)) {
         $last = error_get_last();
         error_log('[PHP Config ERROR] Không khóa được Config.json để lưu: '.($last['message'] ?? $lockPath)
