@@ -81,8 +81,22 @@ boot=/boot/dtb/amlogic
 grep -Eq "^FDT=/dtb/amlogic/$dt(-rtl8723bs-test)?[.]dtb[[:space:]]*$" /boot/uEnv.txt || fail "Wrong FDT"
 check_assets
 cmp "$assets/$dt.dtb" "$boot/$dt.dtb" || fail "Base DTB mismatch"
-lan=$(ip -4 route show scope link | awk '$1 ~ /^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/ && $3 ~ /^e/ && !seen++ {print $1}')
-[[ $lan =~ ^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9./]+$ ]] || fail "Private Ethernet LAN required"
+lan_dev=$(ip -4 route get 1.1.1.1 2>/dev/null | awk 'NR == 1 {for (i=1; i<NF; i++) if ($i=="dev") {print $(i+1); exit}}') ||
+  fail "Connect to a private network using Wi-Fi or Ethernet before installing"
+[[ -n $lan_dev ]] || fail "No active IPv4 network interface found"
+lan=$(ip -4 route show dev "$lan_dev" scope link | awk '$1 ~ /^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/ && !seen++ {print $1}')
+python3 - "$lan" <<'PY' || fail "The active network must have a private IPv4 subnet"
+import ipaddress
+import sys
+
+try:
+    subnet = ipaddress.IPv4Network(sys.argv[1], strict=True)
+except ValueError:
+    sys.exit(1)
+private = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+sys.exit(0 if any(subnet.subnet_of(ipaddress.IPv4Network(net)) for net in private) else 1)
+PY
+echo "WebUI network: $lan on $lan_dev"
 if [[ -e $root && $src != "$root" ]]; then fail "Existing project at $root. Run from it."; fi
 ensure_root_space
 if id pi >/dev/null 2>&1; then
