@@ -286,11 +286,17 @@ if ($Config['contact_info']['user_login']['active']) {
 }
 
 $directoryPath_Backup_Config = $Config['backup_upgrade']['config_json']['backup_path'];
+$managedConfigBackup = is_file(rtrim($VBot_Offline, '/').'/.vbot-managed-permissions')
+  && rtrim($directoryPath_Backup_Config, '/\\') === 'Backup_Upgrade/Backup_Config';
+if ($managedConfigBackup) {
+  $directoryPath_Backup_Config = rtrim($VBot_Offline, '/').'/Backup_Upgrade/Backup_Config';
+}
+
 if ($Config['backup_upgrade']['config_json']['active'] === true) {
   if (!is_dir($directoryPath_Backup_Config)) {
-    if (!mkdir($directoryPath_Backup_Config, 0777, true) && !is_dir($directoryPath_Backup_Config)) {
+    if (!@mkdir($directoryPath_Backup_Config, $managedConfigBackup ? 0750 : 0777, true) && !is_dir($directoryPath_Backup_Config)) {
       error_log('[PHP Config ERROR] Không thể tạo thư mục backup Config: ' . $directoryPath_Backup_Config, 0);
-    } elseif (!vbotConfigSetFullPermissions($directoryPath_Backup_Config, 'thư mục backup Config')) {
+    } elseif (!$managedConfigBackup && !vbotConfigSetFullPermissions($directoryPath_Backup_Config, 'thư mục backup Config')) {
       //Lỗi chi tiết đã được ghi vào Vbot_error.log.
     }
   }
@@ -564,7 +570,11 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
     $newFileName = 'Config_' . $dateTime->format('dmY_His') . '_' . bin2hex(random_bytes(6)) . '.json';
     $destinationFile_Backup_Config = $directoryPath_Backup_Config . '/' . $newFileName;
     if (is_dir($directoryPath_Backup_Config) && copy($Config_filePath, $destinationFile_Backup_Config)) {
-      vbotConfigSetFullPermissions($destinationFile_Backup_Config, 'bản backup Config');
+      if ($managedConfigBackup) {
+        chmod($destinationFile_Backup_Config, 0640);
+      } else {
+        vbotConfigSetFullPermissions($destinationFile_Backup_Config, 'bản backup Config');
+      }
       $files_ConfigJso_BUP = (glob($directoryPath_Backup_Config . '/*.json') ?: []);
       $backupLimit = max(1, intval($Config['backup_upgrade']['config_json']['limit_backup_files']));
       
@@ -7923,7 +7933,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                   <label class="col-sm-3 col-form-label text-primary"><b>Hoặc Chọn Tệp Khôi Phục:</b></label>
                   <div class="col-sm-9">
                     <?php
-                    $jsonFiles = (glob($Config['backup_upgrade']['config_json']['backup_path'] . '/*.json') ?: []);
+                    $jsonFiles = (glob($directoryPath_Backup_Config . '/*.json') ?: []);
                     $co_tep_BackUp_ConfigJson = true;
                     if (empty($jsonFiles)) {
                       $co_tep_BackUp_ConfigJson = false;
@@ -8166,7 +8176,7 @@ document.getElementById('hass-refresh-states').addEventListener('click', async f
         if (get_value_backup_config === "") {
           showMessagePHP("Không có tệp nào được chọn để tải xuống");
         } else {
-          filePath = "<?php echo $directory_path; ?>/" + get_value_backup_config;
+          filePath = <?php echo json_encode(rtrim($managedConfigBackup ? $VBot_Offline : $directory_path, '/').'/'); ?> + get_value_backup_config;
           deleteFile(filePath);
         }
       } else {
@@ -8181,7 +8191,7 @@ document.getElementById('hass-refresh-states').addEventListener('click', async f
         if (get_value_backup_config === "") {
           showMessagePHP("Không có tệp nào được chọn để tải xuống");
         } else {
-          filePath = "<?php echo $directory_path; ?>/" + get_value_backup_config;
+          filePath = <?php echo json_encode(rtrim($managedConfigBackup ? $VBot_Offline : $directory_path, '/').'/'); ?> + get_value_backup_config;
           downloadFile(filePath);
         }
       } else {
@@ -8197,7 +8207,7 @@ document.getElementById('hass-refresh-states').addEventListener('click', async f
         if (get_value_backup_config === "") {
           showMessagePHP("Không có tệp nào được chọn để xem nội dung");
         } else {
-          filePath = "<?php echo $directory_path; ?>/" + get_value_backup_config;
+          filePath = <?php echo json_encode(rtrim($managedConfigBackup ? $VBot_Offline : $directory_path, '/').'/'); ?> + get_value_backup_config;
           read_loadFile(filePath);
           document.getElementById('name_file_showzz').textContent = "Tên File: " + filePath.split('/').pop();
           $('#myModal_Config').modal('show');

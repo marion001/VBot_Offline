@@ -65,7 +65,7 @@ include 'html_head.php';
         function parsePipFile($filename)
         {
           if (!file_exists($filename)) {
-            die("<p class='message'>File <strong>$filename</strong> không tồn tại!</p>");
+            throw new RuntimeException("Thiếu danh sách phiên bản pip: ".basename($filename));
           }
           $lines = file($filename, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
           $startIndex = 0;
@@ -111,24 +111,35 @@ include 'html_head.php';
         ?>
         <?php
         if (isset($_POST['check_versions'])) {
+          try {
           //Chạy lệnh lấy dữu liệu pip của user
-          $CMD = "pip list";
-          $connection = ssh2_connect($ssh_host, $ssh_port);
-          if (!$connection) {
-            die("<center><h1><font color='red'>Không thể kết nối tới máy chủ SSH, Hãy Kiểm Tra Lại</font><br/><a href='Lib_pip.php'>Quay Lại</a></h1></center>");
+          $python = dirname(rtrim($VBot_Offline, '/')).'/VBot_venv/bin/python';
+          $venvArg = escapeshellarg($python);
+          $CMD = 'if [ -x '.$venvArg.' ]; then printf "VBOT_VENV\\n"; exec '.$venvArg
+               .' -m pip list --format=json --disable-pip-version-check; fi; exec python3 -m pip list --format=json --disable-pip-version-check';
+          if (!function_exists('ssh2_connect')) {
+            throw new RuntimeException('PHP chưa có extension SSH2.');
           }
-          if (!ssh2_auth_password($connection, $ssh_user, $ssh_password)) {
-            die("<center><h1><font color='red'>Xác thực SSH không thành công, Hãy kiểm tra lại thông tin đăng nhập SSH</font> <br/><a href='Lib_pip.php'>Quay Lại</a></h1></center>");
+          $connection = @ssh2_connect($ssh_host, $ssh_port);
+          if (!$connection || !@ssh2_auth_password($connection, $ssh_user, $ssh_password)) {
+            throw new RuntimeException('Không thể đăng nhập SSH. Kiểm tra thông tin SSH trong cấu hình VBot.');
           }
-          $stream = ssh2_exec($connection, $CMD);
+          $stream = @ssh2_exec($connection, $CMD);
+          if (!$stream) throw new RuntimeException('Không thể chạy lệnh kiểm tra pip qua SSH.');
           stream_set_blocking($stream, true);
           $stream_out = ssh2_fetch_stream($stream, SSH2_STREAM_STDIO);
-          $output = "$GET_current_USER@$HostName:~ $ $CMD\n";
-          $output .= stream_get_contents($stream_out);
-          $filePath = $VBot_Offline . 'resource/pip_list_lib_user.txt';
-          file_put_contents($filePath, $output);
-          #chmod($filePath, 0777);
-          //END Chạy lệnh lấy dữ liệu pip của user
+          $output = stream_get_contents($stream_out);
+          $venvMode = strpos($output, "VBOT_VENV\n") === 0;
+          $packageRows = json_decode($venvMode ? substr($output, strlen("VBOT_VENV\n")) : $output, true);
+          $userPackages = [];
+          foreach (is_array($packageRows) ? $packageRows : [] as $row) {
+            if (is_string($row['name'] ?? null) && is_string($row['version'] ?? null)) {
+              $userPackages[$row['name']] = $row['version'];
+            }
+          }
+          if (!$userPackages) {
+            throw new RuntimeException('Không đọc được danh sách pip từ môi trường Python của VBot.');
+          }
           $urlParts = parse_url($Github_Repo_Vbot);
           $pathParts = explode('/', trim($urlParts['path'], '/'));
           $userName = $pathParts[0];
@@ -140,22 +151,37 @@ include 'html_head.php';
           $updateBranch = vbotDefaultUpdateBranch($Config ?? null);
           $isArm64 = vbotIsArm64();
           $isPep668 = !empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: []);
-          $pipInstallPrefix = $isPep668 ? 'pip3 install --break-system-packages ' : 'pip install ';
+          $pipInstallPrefix = (!$venvMode && $isPep668) ? 'python3 -m pip install --break-system-packages ' : 'python3 -m pip install ';
           $remotePipListPath = $isArm64 ? 'resource/pip_list_lib_arm64.txt' : 'resource/pip_list_lib.txt';
           $localPipListPath = $VBot_Offline . $remotePipListPath;
           if (!file_exists($localPipListPath)) {
             $localPipListPath = $VBot_Offline . 'resource/pip_list_lib.txt';
           }
-          $mainPackages_git = @file_get_contents("https://raw.githubusercontent.com/$userName/$repoName/refs/heads/" . rawurlencode($updateBranch) . "/$remotePipListPath", false, $pipHttpCtx);
-          if ($mainPackages_git === FALSE) {
-            $mainPackages = parsePipFile($localPipListPath);
+          $boxManifest = rtrim($VBot_Offline, '/').'/resource/pip_list_lib_armbian_bookworm_aarch64.txt';
+          $osRelease = (string) @file_get_contents('/etc/os-release');
+          $isVBotBox = $isArm64 && PHP_INT_SIZE === 8
+            && preg_match('/^VERSION_CODENAME="?bookworm"?$/m', $osRelease)
+            && is_file('/os_image_created.txt')
+            && strpos((string) @file_get_contents('/os_image_created.txt'), 'Armbian-Bookworm-aarch64') !== false;
+          if ($isVBotBox && !$venvMode) {
+            $pipInstallPrefix = 'python3 -m pip install --user --break-system-packages ';
+          }
+          if ($isVBotBox) {
+            $mainPackages = parsePipFile($boxManifest);
           } else {
-            $mainPackages = parsePipString($mainPackages_git);
+            $mainPackages_git = @file_get_contents("https://raw.githubusercontent.com/$userName/$repoName/refs/heads/" . rawurlencode($updateBranch) . "/$remotePipListPath", false, $pipHttpCtx);
+            $mainPackages = $mainPackages_git === false ? parsePipFile($localPipListPath) : parsePipString($mainPackages_git);
           }
-          if ($isArm64) {
-            unset($mainPackages['snowboy']);
-          }
-          $userPackages = parsePipFile($VBot_Offline . 'resource/pip_list_lib_user.txt');
+          $normalize = static function ($packages) {
+            $result = [];
+            foreach ($packages as $name => $version) {
+              $result[preg_replace('/[-_.]+/', '-', strtolower($name))] = $version;
+            }
+            return $result;
+          };
+          $mainPackages = $normalize($mainPackages);
+          $userPackages = $normalize($userPackages);
+          if ($isArm64) unset($mainPackages['snowboy']);
           // Kiểm tra thư viện thiếu
           $missingPackages = array_diff_key($mainPackages, $userPackages);
           // Kiểm tra thư viện sai phiên bản
@@ -260,9 +286,7 @@ include 'html_head.php';
           } else {
             echo "<h4 class='card-title text-success'><center>Tất cả các thư viện python pip đều đúng phiên bản</center></h4>";
 
-//$filePath = $VBot_Offline . 'resource/pip_list_lib_user.txt';
-
-$packages = parsePipFile($filePath);
+$packages = $userPackages;
 
 echo '<table class="table table-striped table-hover table-bordered border-primary">
     <tr>
@@ -288,6 +312,9 @@ foreach ($packages as $name => $version) {
 }
 
 echo "</table>";
+          }
+          } catch (Throwable $error) {
+            echo '<p class="text-danger">'.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8').'</p>';
           }
         }
         ?>

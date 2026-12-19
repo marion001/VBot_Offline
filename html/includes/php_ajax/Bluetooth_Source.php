@@ -11,10 +11,12 @@ try {
     $action=$_POST['action']??'';
     if (!is_string($action) || !in_array($action,['input_connection_limit','connection_limit','key_list','key_learn','key_save','key_delete','voice_bindings_get','voice_binding_save','voice_binding_delete','voice_backup_list','voice_backup_create','voice_backup_read','voice_backup_restore','voice_backup_delete','voice_import_json','status','scan','install','pair','connect','select','disconnect','device_disconnect','sink_connect','sink_disconnect','forget','local','autoconnect'],true)) throw new InvalidArgumentException('Thao tác không hợp lệ');
     $vbotRoot=rtrim($VBot_Offline,'/\\');
-    $isArm64=in_array(strtolower((string)php_uname('m')),['aarch64','arm64'],true);
+    $isArm64=vbotIsArm64();
     $arm64BtBin=$vbotRoot.'/resource/bluetooth/bin/arm64/vbot-bt-source-watch';
     $rustBtBin=($isArm64 && is_file($arm64BtBin)) ? $arm64BtBin : ($vbotRoot.'/resource/bluetooth/bin/vbot-bt-source-watch');
-    if (in_array($action,['status','connect','select','disconnect','device_disconnect','sink_connect','sink_disconnect','local','autoconnect'],true) && is_file($rustBtBin) && is_executable($rustBtBin)) {
+    if ($action === 'status') {
+        $command=['/usr/bin/python3',$vbotRoot.'/resource/bluetooth/source_manager.py','status'];
+    } elseif (in_array($action,['connect','select','disconnect','device_disconnect','sink_connect','sink_disconnect','local','autoconnect'],true) && is_file($rustBtBin) && is_executable($rustBtBin)) {
         $command=['sudo','-n',$rustBtBin,$action,'--root='.$vbotRoot];
     } else {
         $command=['sudo','-n','python3',$vbotRoot.'/resource/bluetooth/source_manager.py',$action];

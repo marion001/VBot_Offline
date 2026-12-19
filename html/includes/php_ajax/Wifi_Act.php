@@ -238,17 +238,23 @@ if (isset($_GET['Scan_Wifi_List'])) {
             'data' => null
         ], 401);
     }
-    $stream = ssh2_exec($connection, "sudo nmcli --escape yes -t -f SSID,BSSID,MODE,CHAN,RATE,SIGNAL,BARS,SECURITY dev wifi");
+    $scanCmd = '/usr/bin/nmcli --wait 15 --escape yes -t -f SSID,BSSID,MODE,CHAN,RATE,SIGNAL,BARS,SECURITY device wifi list --rescan yes';
+    $stream = @ssh2_exec($connection, 'LC_ALL=C.UTF-8 '.$scanCmd." 2>&1; printf '\\nVBOT_WIFI_EXIT:%s\\n' $?");
     if (!$stream) {
         vbotApiJsonResponse(['success' => false, 'message' => 'Không thể thực thi lệnh quét WiFi.', 'data' => null], 502);
     }
     stream_set_blocking($stream, true);
-    $stream_out = ssh2_fetch_stream($stream, SSH2_STREAM_STDIO);
-    $result = stream_get_contents($stream_out);
-    if (!$result) {
+    stream_set_timeout($stream, 20);
+    $result = (string) stream_get_contents($stream);
+    fclose($stream);
+    if (!preg_match('/\\nVBOT_WIFI_EXIT:(\\d+)\\s*$/D', $result, $scanExit, PREG_OFFSET_CAPTURE)) {
+        vbotApiJsonResponse(['success'=>false, 'message'=>'Quét WiFi không trả về trạng thái qua SSH.', 'data'=>null], 502);
+    }
+    $result = substr($result, 0, $scanExit[0][1]);
+    if ((int)$scanExit[1][0] !== 0) {
         vbotApiJsonResponse([
             'success' => false,
-            'message' => 'Lỗi khi lấy dữ liệu WiFi từ SSH.',
+            'message' => 'Quét WiFi thất bại. '.trim($result),
             'data' => null
         ], 502);
     }

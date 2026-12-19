@@ -791,6 +791,8 @@ Nếu giao diện chưa nhận JavaScript/CSS mới, tải lại bằng `Ctrl + 
 
 ## Cài đặt và khởi chạy
 
+Nếu bạn dùng **TV Box chạy Armbian**, xem hướng dẫn chọn ảnh theo model, cài tự động trên Bookworm ARM64 và kiểm tra WebUI, âm thanh sau khi cài. [Hướng dẫn cài VBot trên TV Box Armbian](resource/install_vbot_armbian/README.md)
+
 ### Cách khuyến nghị: sử dụng image VBot
 
 Image dựng sẵn cho Raspberry Pi (Pi Zero 2W → Pi 5) được cung cấp tại Google Drive chính thức:
@@ -1286,3 +1288,10 @@ VBot Assistant hướng tới một nền tảng loa thông minh tiếng Việt 
 
 ## Home Assistant Custom Component (HASS)
 <img width="2688" height="1360" alt="Image" src="https://github.com/user-attachments/assets/b917e0a2-e6ff-452c-9823-14d04e664791" />
+
+## Cài VBot trên TV Box chạy Armbian
+
+VBot đã được cài và chạy thực tế trên **Magicsee N5**, chip **Amlogic S905X**, **RAM 2 GB**, **ROM 16 GB**, chạy **Armbian Bookworm ARM64**. Máy thử chạy VBot bằng Python hệ thống và dùng ReSpeaker USB cho âm thanh.
+
+- **Magicsee N5** có bộ cài riêng để cấu hình dịch vụ, thư viện, Bluetooth và WebUI. [Hướng dẫn cài Magicsee N5](resource/install_vbot_armbian/install_vbot_armbian_bookworm_aarch64.MD)
+- **TV Box khác** cần chọn ảnh Armbian và DTB theo đúng bo mạch, rồi cài VBot theo kiến trúc và phiên bản Python của ảnh. [Hướng dẫn từng bước cho TV Box Armbian](resource/install_vbot_armbian/README.md)
