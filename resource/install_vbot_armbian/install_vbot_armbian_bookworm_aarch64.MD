@@ -5,9 +5,17 @@ Bộ cài dùng tài khoản `pi`, chạy VBot bằng `/usr/bin/python3` và l�
 ## Chuẩn bị thẻ mới
 
 1. Đưa bản ARM64 tương thích với CPython 3.11 và mã WebUI cập nhật lên nhánh `main-arm64`.
-2. Flash ảnh Armbian Bookworm ARM64 cho Magicsee N5. Giữ thẻ đang chạy làm bản dự phòng.
+2. Flash ảnh Ophub [`Armbian_26.11.0_amlogic_s905x_bookworm_6.12.120_server_2026.12.01.img.gz`](https://github.com/ophub/amlogic-s9xxx-armbian/releases/download/Armbian_bookworm_arm64_server_2026.12/Armbian_26.11.0_amlogic_s905x_bookworm_6.12.120_server_2026.12.01.img.gz). Đây là ảnh Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box đã thử. Giữ thẻ đang chạy làm bản dự phòng.
 3. Chép `install_vbot_armbian_bookworm_aarch64.sh` và thư mục `Armbian_Backup/Magicsee_N5` vào thư mục gốc của phân vùng boot. Thư mục sao lưu cần có `n5.tar`, hai tệp DTB, `rtl8723bs_config.bin` và `SHA256SUMS`. Giữ DTB gốc trong `uEnv.txt` cho lần boot đầu.
-4. Cắm Ethernet, boot Box và SSH dưới tài khoản `root`. Box cần Internet để tải mã nguồn và các gói phụ thuộc.
+4. Boot Box, kết nối Wi-Fi hoặc Ethernet, rồi SSH dưới tài khoản `root`. Box cần Internet để tải mã nguồn và các gói phụ thuộc.
+
+### Kết nối Wi-Fi khi chưa có SSH
+
+Cắm màn hình HDMI và bàn phím, đăng nhập trực tiếp trên Box rồi chạy `nmtui`. Chọn **Activate a connection**, chọn mạng Wi-Fi và nhập mật khẩu. Dùng `ip -4 -br address` để xem IP của Wi-Fi mà router đã cấp. Sau đó có thể SSH vào IP đó. Nếu không thấy adapter Wi-Fi, xem `nmcli device status` để kiểm tra driver và trạng thái thiết bị.
+
+Bộ cài lấy mạng con riêng từ giao diện đang được dùng cho tuyến IPv4 ra Internet và giới hạn WebUI trong mạng con đó. NetworkManager quản lý kết nối Wi-Fi thông thường. Bộ cài tắt unit AP cũ có tên `wifi-connect.service`.
+
+Nếu Box đã được cài riêng `vbot-wifi-manager.service`, service này vẫn tự chạy cùng NetworkManager. Khi không có LAN hoặc Wi-Fi đang kết nối, nó chờ khoảng 45 giây và thử hồ sơ Wi-Fi đã lưu trước khi bật AP `VBot_Assistant`. Dùng mật khẩu trong `/etc/vbot-wifi-manager/ap-passphrase` và mở `http://192.168.4.1`. Portal tắt khi có LAN hoặc khi Box đã nhận địa chỉ IP từ Wi-Fi nhà.
 
 ## Cài và kiểm tra
 
