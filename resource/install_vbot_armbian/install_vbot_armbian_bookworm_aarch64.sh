@@ -104,10 +104,8 @@ if id pi >/dev/null 2>&1; then
 else
  useradd -m -U -s /bin/bash pi
 fi
-read -rsp "Password for local pi and VBot SSH: " secret </dev/tty; echo
-read -rsp "Confirm password: " again </dev/tty; echo
-[[ -n $secret && $secret == "$again" ]] || fail "Passwords do not match"
-unset again
+secret="${VBOT_SSH_PASSWORD:-vbot123}"
+echo "Using default account: pi | password: ${secret} (change after setup with 'passwd pi')"
 work=$(mktemp -d /var/tmp/vbot-n5.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 tar -xf "$assets/n5.tar" -C "$work"

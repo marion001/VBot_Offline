@@ -26,7 +26,7 @@ bash /boot/install_vbot_armbian_bookworm_aarch64.sh --check &&
 bash /boot/install_vbot_armbian_bookworm_aarch64.sh --install
 ```
 
-`--check` kiểm tra mã băm. Khi phân vùng gốc thiếu chỗ, `--install` kiểm tra bố cục thẻ và mở rộng ext4 nếu phù hợp. Bộ cài hỏi mật khẩu của `pi`, thiết lập sudo không mật khẩu cho tài khoản này và cấu hình DTB cùng firmware Bluetooth.
+`--check` kiểm tra mã băm. Khi phân vùng gốc thiếu chỗ, `--install` kiểm tra bố cục thẻ và mở rộng ext4 nếu phù hợp. Bộ cài **tự động tạo tài khoản SSH mặc định là `pi` / mật khẩu `vbot123`** (không cần nhập tay), thiết lập sudo không mật khẩu cho tài khoản này và cấu hình DTB cùng firmware Bluetooth. *(Khuyến nghị đổi lại mật khẩu bằng lệnh `passwd pi` sau khi cài xong nếu cần bảo mật).*
 
 Khi bộ cài báo `Installed.`, reboot rồi SSH bằng `pi` để kiểm tra:
 
