@@ -20,6 +20,52 @@ Bộ cài tự động Magicsee N5 kiểm tra DTB gốc và thiết bị Bluetoo
 
 Cách này dùng Wi-Fi nhà để truy cập VBot, nên vẫn áp dụng được trên Box không phát được AP cấu hình.
 
+### Kiểm tra và kết nối Wi-Fi qua SSH
+
+Dùng các lệnh dưới đây khi muốn kiểm tra nhanh hoặc khi WebUI chưa hoạt động. Giữ dây LAN trong lúc SSH. Nếu đang dùng tài khoản `root`, bỏ tiền tố `sudo`. Box khác có thể có tên giao diện Wi-Fi khác `wlan0`. Dùng tên hiển thị ở bước đầu.
+
+1. Kiểm tra NetworkManager, trạng thái radio và tên giao diện:
+
+   ```bash
+   systemctl is-active NetworkManager
+   nmcli device status
+   nmcli radio wifi
+   ip -4 -br address
+   ```
+
+2. Bật radio nếu đang tắt, rồi quét mạng:
+
+   ```bash
+   sudo nmcli radio wifi on
+   sudo nmcli --wait 15 device wifi list ifname wlan0 --rescan yes
+   ```
+
+3. Kết nối Wi-Fi. Thay `TEN_WIFI` bằng SSID của bạn. `--ask` sẽ hỏi mật khẩu trong terminal, tránh ghi mật khẩu vào lịch sử lệnh:
+
+   ```bash
+   sudo nmcli --ask --wait 30 device wifi connect "TEN_WIFI" ifname wlan0
+   nmcli -f NAME,TYPE,DEVICE connection show --active
+   ```
+
+   NetworkManager lưu hồ sơ khi kết nối thành công. Nếu đã lưu hồ sơ nhưng chưa bật tự kết nối, lấy tên hồ sơ ở lệnh trên rồi dùng `sudo nmcli connection modify "TEN_HO_SO" connection.autoconnect yes`.
+
+4. Xác nhận IP và đường kết nối qua Wi-Fi trước khi rút LAN:
+
+   ```bash
+   ip -4 -br address show dev wlan0
+   ip -4 route show default dev wlan0
+   ```
+
+   Từ máy khác trong cùng mạng, mở WebUI hoặc SSH vào IP Wi-Fi vừa thấy. Phiên SSH đang mở qua LAN có thể ngắt khi rút dây.
+
+Nếu `nmcli device status` không thấy giao diện Wi-Fi, kiểm tra driver bằng `iw dev` và nhật ký kernel. Nếu giao diện có mặt nhưng không quét được, kiểm tra `rfkill list` nếu máy có công cụ này. Nếu quét được nhưng kết nối thất bại, xem mật khẩu, tín hiệu và log NetworkManager:
+
+```bash
+sudo journalctl -b -u NetworkManager -n 60 --no-pager
+```
+
+Nếu đã cài Wi-Fi Manager riêng, dùng `systemctl is-active vbot-wifi-manager` và `sudo journalctl -b -u vbot-wifi-manager -n 60 --no-pager` để kiểm tra AP dự phòng. Wi-Fi client kết nối được với router chưa xác nhận rằng card cũng phát được AP.
+
 ## Cài tự động trên các TV Box Bookworm ARM64 khác
 
 Sau khi Box boot đúng ảnh và SSH qua Ethernet, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) lên Box. Chạy hai lệnh sau ở thư mục chứa script:
