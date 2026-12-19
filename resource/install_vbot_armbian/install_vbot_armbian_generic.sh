@@ -204,8 +204,8 @@ install_python_dependencies() {
         [[ ! -d $box_site || -z $(find "$box_site" -mindepth 1 -maxdepth 1 -print -quit) ]] ||
             fail 'The verified archive requires an empty Python user package directory.'
         tar -xOf "$python_archive" python.gz | tar --no-same-owner -xz -C "$work"
-        archive_site="$work/home/tuyen/VBot_venv/lib/python3.11/site-packages"
-        [[ -d $archive_site ]] || fail 'Python package directory was not found in the archive.'
+        archive_site=$(find "$work/home" -maxdepth 5 -type d -path '*/VBot_venv/lib/python3.11/site-packages' 2>/dev/null | head -n 1 || true)
+        [[ -n $archive_site && -d $archive_site ]] || fail 'Python package directory was not found in the archive.'
         as_vbot mkdir -p "$box_site"
         rsync -a --chown="$account:$(id -gn "$account")" --exclude=__pycache__ "$archive_site/" "$box_site/"
     fi
@@ -463,7 +463,7 @@ Description=VBot Offline
 [Service]
 WorkingDirectory=$vbot_root
 Environment=OPENBLAS_NUM_THREADS=1
-ExecStart=/usr/bin/python3 -u -c "import VBot; VBot.main()"
+ExecStart=/usr/bin/python3 -u $vbot_root/Start.py
 Restart=on-failure
 RestartSec=10
 [Install]

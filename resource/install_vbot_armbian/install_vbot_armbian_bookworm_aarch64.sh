@@ -144,28 +144,44 @@ cp -a /boot/uEnv.txt /etc/apache2/sites-available/000-default.conf "$root/Config
 for file in /etc/asound.conf /etc/shairport-sync.conf /etc/bluetooth/main.conf; do
  if [[ -f $file ]]; then cp -a "$file" "$backup/"; fi
 done
-find "$stage/etc/systemd" "$stage/home/tuyen/.config" "$stage/etc/apache2" "$stage/usr/local/sbin" -type f ! -name wifi-connect -exec sed -i 's/\btuyen\b/pi/g' {} +
+archive_home=$(find "$stage/home" -mindepth 1 -maxdepth 1 -type d ! -name pi -printf '%p\n' 2>/dev/null | head -n 1 || true)
+archive_user=${archive_home:+$(basename -- "$archive_home")}
+rewrite_dirs=("$stage/etc/systemd" "$stage/etc/apache2" "$stage/usr/local/sbin")
+[[ -n ${archive_home:-} && -d $archive_home/.config ]] && rewrite_dirs+=("$archive_home/.config")
+[[ -d $stage/home/pi/.config ]] && rewrite_dirs+=("$stage/home/pi/.config")
+if [[ -n ${archive_user:-} ]]; then
+ find "${rewrite_dirs[@]}" -type f ! -name wifi-connect -exec sed -i "s|\b${archive_user}\b|pi|g" {} +
+fi
 sed -i "s|192\.168\.14\.0/24|$lan|g" "$stage/etc/apache2/sites-available/000-default.conf"
 for tree in usr opt lib etc; do rsync -a "$stage/$tree/" "/$tree/"; done
 ln -sfn /opt/node-v22.22.3-linux-arm64/bin/npm /usr/local/bin/npm
 ln -sfn /opt/node-v22.22.3-linux-arm64/bin/npx /usr/local/bin/npx
 ldconfig
-rsync -a --chown=pi:pi "$stage/home/pi/" "$vbot_home/"
-rsync -a --chown=pi:pi --exclude=VBot_venv "$stage/home/tuyen/" "$vbot_home/"
+[[ -d $stage/home/pi ]] && rsync -a --chown=pi:pi "$stage/home/pi/" "$vbot_home/"
+if [[ -n ${archive_home:-} && -d $archive_home ]]; then
+ rsync -a --chown=pi:pi --exclude=VBot_venv "$archive_home/" "$vbot_home/"
+fi
 vbot_user_site=$(runuser -u pi -- /usr/bin/python3 -m site --user-site)
 [[ $vbot_user_site == "$vbot_home/.local/lib/python3.11/site-packages" ]] || fail "Unexpected Python user site"
 runuser -u pi -- mkdir -p "$vbot_user_site"
-rsync -a --chown=pi:pi --exclude=__pycache__ "$stage/home/tuyen/VBot_venv/lib/python3.11/site-packages/" "$vbot_user_site/"
+if [[ -n ${archive_home:-} && -d $archive_home/VBot_venv/lib/python3.11/site-packages ]]; then
+ rsync -a --chown=pi:pi --exclude=__pycache__ "$archive_home/VBot_venv/lib/python3.11/site-packages/" "$vbot_user_site/"
+fi
 runuser -u pi -- /usr/bin/python3 -m pip install --user --break-system-packages picovoice==3.0.4 pvrhino==3.0.3 pvporcupine==3.0.3
 runuser -u pi -- /usr/bin/python3 -c 'import picovoice, pvrhino, pvporcupine'
 runuser -u pi -- /usr/bin/python3 -m pip check
 sed -i -e 's|/home/pi/VBot_venv/bin/python|/usr/bin/python3|g' -e 's|/home/pi/VBot_venv/bin:||g' \
+ -e "s|^ExecStart=.*|ExecStart=/usr/bin/python3 -u $root/Start.py|" \
  "$vbot_home/.config/systemd/user/VBot_Offline.service"
 cd "$root"
-runuser -u pi -- python3 - 3<<<"$secret" <<'PY'
+VBOT_ARCHIVE_USER="${archive_user:-}" runuser -u pi -- python3 - 3<<<"$secret" <<'PY'
 import json,os,pathlib
 p=pathlib.Path('Config.json')
-c=json.loads(p.read_text().replace('/home/tuyen/', '/home/pi/'))
+raw=p.read_text()
+old_user=os.environ.get('VBOT_ARCHIVE_USER','').strip()
+if old_user and old_user != 'pi':
+    raw=raw.replace(f'/home/{old_user}/', '/home/pi/')
+c=json.loads(raw)
 c['ssh_server'].update(ssh_username='pi',ssh_password=os.fdopen(3).read().rstrip('\n'),ssh_port=22)
 c['xiaozhi']['auto_reconnect']=True
 s=c['smart_config']
@@ -274,5 +290,11 @@ if [[ -f /etc/sudoers.d/armbian-newt-colors && ! -L /etc/sudoers.d/armbian-newt-
 fi
 runuser -u pi -- sudo -n /usr/bin/true
 systemctl restart apache2
+# Khoi tao softvol VBot_DAC_Speaker va luu vao asound.state de khong bao loi luc moi boot
+if aplay -l 2>/dev/null | grep -q 'ArrayUAC10'; then
+ aplay -D default -q /dev/zero -d 0 -f S16_LE -r 16000 -c 2 2>/dev/null || true
+ amixer -c ArrayUAC10 sset VBot_DAC_Speaker 55% >/dev/null 2>&1 || true
+ alsactl store >/dev/null 2>&1 || true
+fi
 sync
 echo "Installed. Backup $backup. Reboot, log in as pi and run bash $script_dir/$script_name --verify."
