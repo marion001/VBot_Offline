@@ -144,12 +144,12 @@ if (isset($_POST['Connect_Wifi'])) {
                     vbotApiJsonResponse(['success' => false, 'message' => 'UUID kết nối WiFi không hợp lệ.'], 400);
                 }
                 vbotWifiRequireProfileType($wifiUuid);
-                $command = 'sudo nmcli --wait 25 connection up uuid ' . escapeshellarg($wifiUuid);
+                $command = 'sudo nmcli --wait 60 connection up uuid ' . escapeshellarg($wifiUuid);
             } elseif ($action == 'connect_and_save_wifi') {
                 if ($password !== '') {
-                    $command = 'sudo nmcli --wait 25 device wifi connect ' . escapeshellarg($ssid) . ' password ' . escapeshellarg($password);
+                    $command = 'sudo nmcli --wait 60 device wifi connect ' . escapeshellarg($ssid) . ' password ' . escapeshellarg($password);
                 } else {
-                    $command = 'sudo nmcli --wait 25 device wifi connect ' . escapeshellarg($ssid);
+                    $command = 'sudo nmcli --wait 60 device wifi connect ' . escapeshellarg($ssid);
                 }
             } else {
                 vbotApiJsonResponse(['success' => false, 'message' => 'Hành động không hợp lệ.'], 400);
@@ -166,7 +166,10 @@ if (isset($_POST['Connect_Wifi'])) {
             $resultError = trim(stream_get_contents($stream_err));
             if ($resultError !== '') {
                 error_log('Connect WiFi failed: '.$resultError);
-                vbotApiJsonResponse(['success' => false, 'message' => 'Không thể kết nối tới WiFi đã chọn.'], 502);
+                $errMsg = stripos($resultError, 'Timeout') !== false
+                    ? 'Kết nối WiFi quá thời gian chờ (60 giây). Vui lòng thử lại hoặc kiểm tra tín hiệu/mật khẩu.'
+                    : 'Không thể kết nối tới WiFi đã chọn.';
+                vbotApiJsonResponse(['success' => false, 'message' => $errMsg], 502);
             }
             vbotApiJsonResponse(['success' => true, 'message' => htmlspecialchars(trim($result), ENT_QUOTES, 'UTF-8')]);
         } else {

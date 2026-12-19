@@ -252,7 +252,7 @@ Chạy bằng tài khoản `pi` từ thư mục dự án. Kiểm tra Python có 
 ```bash
 cd ~/VBot_Offline
 /usr/bin/python3 -c 'import VBot; print(VBot.__file__)'
-OPENBLAS_NUM_THREADS=1 /usr/bin/python3 -u -c 'import VBot; VBot.main()'
+OPENBLAS_NUM_THREADS=1 /usr/bin/python3 -u Start.py
 ```
 
 Chờ log báo VBot sẵn sàng, gọi từ đánh thức, thử nghe phản hồi và kiểm tra API theo cổng trong `Config.json`. Sau đó dừng lần chạy thủ công bằng Ctrl+C trước khi khởi chạy một bản khác.
@@ -267,7 +267,7 @@ Description=VBot Offline
 Type=simple
 WorkingDirectory=/home/pi/VBot_Offline
 Environment=OPENBLAS_NUM_THREADS=1
-ExecStart=/usr/bin/python3 -u -c "import VBot; VBot.main()"
+ExecStart=/usr/bin/python3 -u /home/pi/VBot_Offline/Start.py
 Restart=on-failure
 RestartSec=10
 
