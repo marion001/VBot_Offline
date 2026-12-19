@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt Cho Nhà Thông Minh</title>
-  <meta name="description" content="VBot Assistant (VBot Offline) — Nền tảng loa thông minh và trợ lý ảo tiếng Việt chạy song song 32-bit (Bullseye) & 64-bit ARM64 (Bookworm) từ Pi Zero 2W đến Pi 5, hỗ trợ VBot Client ESP32-S3 & loa Phicomm R1, microWakeWord v2 Offline, AI Streaming TTS cuốn chiếu, 2 Micro Stereo Dual-AEC3, Home Assistant WebSocket Realtime, Tuya Local, Multiroom Audio, AirPlay 2, Spotify Connect & Lịch Âm - Dương Việt Nam.">
-  <meta name="keywords" content="VBot, VBot Assistant, VBot Offline, VBot 64-bit, VBot ARM64, Raspberry Pi 5, Raspberry Pi Zero 2W, VBot Client, ESP32-S3 VBot, Phicomm R1 VBot, loa thông minh tiếng Việt, microWakeWord, WebRTC AEC3, trợ lý ảo tiếng Việt, Home Assistant tiếng Việt, Tuya Local, Multiroom Audio, Vũ Tuyển">
+  <meta name="description" content="VBot Assistant là nền tảng loa thông minh và trợ lý ảo tiếng Việt cho Raspberry Pi 32-bit và 64-bit, TV Box Armbian Bookworm ARM64, VBot Client ESP32-S3 và loa Phicomm R1. Hỗ trợ điều khiển nhà thông minh qua Home Assistant và Tuya Local.">
+  <meta name="keywords" content="VBot, VBot Assistant, VBot Offline, VBot 64-bit, VBot ARM64, Raspberry Pi 5, Raspberry Pi Zero 2W, TV Box Armbian, Magicsee N5, VBot Client, ESP32-S3 VBot, Phicomm R1 VBot, loa thông minh tiếng Việt, microWakeWord, WebRTC AEC3, trợ lý ảo tiếng Việt, Home Assistant tiếng Việt, Tuya Local, Multiroom Audio, Vũ Tuyển">
   <meta name="author" content="Vũ Tuyển">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" id="canonicalLink" href="./">
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="VBot Assistant">
   <meta property="og:url" id="ogUrlMeta" content="./">
   <meta property="og:title" content="VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt">
-  <meta property="og:description" content="Biến Raspberry Pi (32-bit &amp; 64-bit từ Pi Zero 2W tới Pi 5), ESP32-S3 &amp; Phicomm R1 thành hệ sinh thái loa thông minh tiếng Việt: microWakeWord v2 Offline, Streaming AI TTS, 2 Mic Stereo Dual-AEC3, Home Assistant Realtime, Tuya Local, Multiroom, AirPlay 2 &amp; Spotify Connect.">
+  <meta property="og:description" content="Trợ lý ảo tiếng Việt cho Raspberry Pi và TV Box Armbian Bookworm ARM64, kết nối với loa vệ tinh ESP32-S3, Phicomm R1 và nhà thông minh Home Assistant.">
   <meta property="og:image" id="ogImageMeta" content="img/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -23,7 +23,7 @@
   <meta property="og:locale" content="vi_VN">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="VBot Assistant — Loa Thông Minh &amp; Trợ Lý Ảo Tiếng Việt">
-  <meta name="twitter:description" content="Trợ lý ảo tiếng Việt mã nguồn mở cho Raspberry Pi, ESP32-S3 Client, loa Phicomm R1 và Home Assistant.">
+  <meta name="twitter:description" content="Trợ lý ảo tiếng Việt mã nguồn mở cho Raspberry Pi, TV Box Armbian ARM64, ESP32-S3 Client, loa Phicomm R1 và Home Assistant.">
   <meta name="twitter:image" id="twitterImageMeta" content="img/og-banner.png">
   <meta name="theme-color" content="#07111a">
 
@@ -43,13 +43,13 @@
         "alternateName": ["VBot Offline", "VBot Assistant Việt Nam"],
         "url": "./",
         "inLanguage": "vi-VN",
-        "description": "Trang giới thiệu chính thức hệ sinh thái loa thông minh và trợ lý ảo tiếng Việt VBot Assistant (VBot Offline trên Raspberry Pi, VBot Client ESP32-S3, loa Phicomm R1 và Home Assistant Custom Component)."
+        "description": "Trang giới thiệu chính thức VBot Assistant, trợ lý ảo tiếng Việt cho Raspberry Pi và TV Box Armbian ARM64, hỗ trợ VBot Client ESP32-S3, loa Phicomm R1 và Home Assistant."
       },
       {
         "@type": "SoftwareApplication",
         "name": "VBot Assistant (VBot Offline)",
         "applicationCategory": "HomeAutomationApplication",
-        "operatingSystem": "Raspberry Pi OS 64-bit (Bookworm aarch64), Raspberry Pi OS 32-bit (Bullseye armhf), Linux ARM, ESP32-S3, Android 5.1.1 (Phicomm R1)",
+        "operatingSystem": "Raspberry Pi OS 64-bit (Bookworm aarch64), Raspberry Pi OS 32-bit (Bullseye armhf), Armbian Bookworm ARM64 (TV Box), Linux ARM, ESP32-S3, Android 5.1.1 (Phicomm R1)",
         "softwareVersion": "1.5.7",
         "dateModified": "2026-12-17",
         "url": "./",
@@ -120,6 +120,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Bạn cần Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh WM8960, ReSpeaker hoặc I2S (INMP441 + MAX98357A). Dùng nhánh 64-bit (main-arm64, Bookworm) để chạy trọn vẹn từ Pi Zero 2W tới Pi 5, hoặc nhánh 32-bit (main, Bullseye) cho cấu hình 32-bit truyền thống."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "VBot có chạy trên TV Box Armbian không?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Có. VBot Server đã được cài và kiểm tra trên Magicsee N5 (Amlogic S905X, RAM 2 GB, bộ nhớ 16 GB) chạy Armbian Bookworm ARM64. Các TV Box khác có thể dùng bộ cài chung nếu có ảnh Armbian tương thích. Hỗ trợ Wi-Fi, Bluetooth và âm thanh phụ thuộc phần cứng và driver của từng model."
             }
           },
           {
@@ -1152,6 +1160,11 @@
       padding: 28px;
       box-shadow: var(--shadow);
     }
+    .armbian-card .section-head { margin-bottom: 24px; }
+    .armbian-card .panel h3 { margin-bottom: 10px; }
+    .armbian-card .panel p { margin-bottom: 16px; }
+    .armbian-card ol { margin-top: 24px; padding-left: 1.4rem; }
+    .armbian-card li + li { margin-top: 8px; }
     .scan-tool-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -1926,6 +1939,7 @@
           </h1>
           <p class="hero-desc">
             <strong>VBot Assistant</strong> chạy song song <strong>32-bit (Bullseye)</strong> &amp; <strong>64-bit ARM64 (Bookworm — Pi Zero 2W → Pi 5)</strong>, tích hợp <strong>microWakeWord v2 Offline</strong>, 2 Micro Stereo + Dual-AEC3, AI Streaming TTS cuốn chiếu, Home Assistant Realtime, Tuya Local, Multiroom Audio, AirPlay 2 &amp; Spotify Connect.
+            VBot Server cũng có <a href="#armbian">bộ cài cho TV Box Armbian ARM64</a>.
           </p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link" target="_blank" rel="noopener noreferrer">
@@ -2035,7 +2049,7 @@
         <div class="section-head">
           <span class="section-kicker">Tính năng cốt lõi</span>
           <h2>Mọi thứ bạn cần ở một chiếc loa thông minh thực thụ</h2>
-          <p>Thiết kế tối ưu riêng cho phần cứng Raspberry Pi, kết hợp tốc độ xử lý cục bộ siêu nhanh với trí tuệ nhân tạo hiện đại.</p>
+          <p>Chạy VBot Server trên Raspberry Pi hoặc <a href="#armbian">TV Box dùng Armbian Bookworm ARM64</a> để xử lý giọng nói và điều khiển thiết bị trong mạng nội bộ.</p>
         </div>
 
         <div class="features-grid">
@@ -2132,14 +2146,14 @@
         <div class="section-head">
           <span class="section-kicker">Hệ sinh thái 4 mảnh ghép toàn diện</span>
           <h2>VBot Server, ESP32-S3, Phicomm R1 &amp; Home Assistant</h2>
-          <p>Chuyển nhanh giữa các tab bên dưới để khám phá chi tiết loa chủ Raspberry Pi, loa vệ tinh ESP32-S3, ứng dụng loa Phicomm R1 và tích hợp Home Assistant.</p>
+          <p>Khám phá VBot Server trên Raspberry Pi và TV Box Armbian, loa vệ tinh ESP32-S3, ứng dụng Phicomm R1 và tích hợp Home Assistant.</p>
         </div>
 
         <div class="product-tabs-wrap">
           <div class="product-tabs-toolbar">
             <div class="product-tabs-bar" role="tablist" aria-label="Các thành phần hệ sinh thái VBot">
               <button type="button" class="product-tab-btn active" data-product-tab="server" role="tab" aria-selected="true">
-                🧠 VBot Server (Raspberry Pi)
+                🧠 VBot Server
               </button>
               <button type="button" class="product-tab-btn" data-product-tab="client" role="tab" aria-selected="false">
                 📡 VBot Client (ESP32-S3)
@@ -2175,6 +2189,7 @@
                   <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link" target="_blank" rel="noopener noreferrer">Tải IMG 32-bit</a>
 				  <a class="btn btn-success" href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank" rel="noopener noreferrer">Truy Cập Tài Liệu Full Trên Google Drive</a>
                   <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/tree/main-arm64" target="_blank" rel="noopener noreferrer">GitHub 64-bit</a>
+                  <a class="btn btn-secondary" href="#armbian">Cài trên TV Box Armbian</a>
                   <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/tree/main" target="_blank" rel="noopener noreferrer">GitHub 32-bit</a>
                 </div>
               </div>
@@ -2551,6 +2566,7 @@
           <span class="section-kicker">Bắt đầu nhanh</span>
           <h2>Cài đặt đơn giản trong 3 bước (32-bit &amp; 64-bit)</h2>
           <p>Chọn ảnh hệ điều hành VBot OS IMG dựng sẵn cho <strong>64-bit (Pi Zero 2W → Pi 5)</strong> hoặc <strong>32-bit (Bullseye)</strong> — ghi thẻ nhớ và chạy ngay, hoặc tự cài trên OS trắng chỉ với 1 lệnh.</p>
+          <p>Dùng TV Box? Xem <a href="#armbian">hướng dẫn cài VBot trên Armbian</a>.</p>
         </div>
 
         <div class="install-grid">
@@ -2620,6 +2636,30 @@
               <button type="button" class="copy-btn" data-copy="git clone -b main-arm64 https://github.com/marion001/VBot_Offline.git && sudo bash VBot_Offline/resource/tools/install_vbot_arm64_bookworm.sh">Sao chép 64-bit</button>
             </div>
           </div>
+        </div>
+
+        <div class="scan-tool-card armbian-card" id="armbian" style="scroll-margin-top: 90px;">
+          <div class="section-head">
+            <h2>Cài VBot Server trên TV Box Armbian</h2>
+            <p>Đã cài thực tế trên <strong>Magicsee N5</strong> với chip <strong>Amlogic S905X</strong>, RAM <strong>2 GB</strong> và bộ nhớ trong <strong>16 GB</strong>. VBot dùng <strong>Armbian Bookworm ARM64</strong> và nhánh <code>main-arm64</code>.</p>
+          </div>
+          <div class="install-grid">
+            <div class="panel">
+              <h3>Magicsee N5</h3>
+              <p>Dùng ảnh Armbian và bộ cài dành riêng cho Magicsee N5. Hướng dẫn có các bước chuẩn bị thẻ nhớ, DTB, firmware và gói cấu hình của model này.</p>
+              <a class="btn btn-primary" href="https://github.com/marion001/VBot_Offline/blob/main-arm64/resource/install_vbot_armbian/install_vbot_armbian_bookworm_aarch64.MD">Hướng dẫn Magicsee N5</a>
+            </div>
+            <div class="panel">
+              <h3>Các TV Box khác</h3>
+              <p>Chọn ảnh Armbian Bookworm ARM64 phù hợp với bo mạch. Bộ cài chung cài VBot, WebUI, Apache, thư viện Python và dịch vụ hệ thống. Có tùy chọn AirPlay cơ bản và Bluetooth audio. Khả năng dùng từng tính năng phụ thuộc driver và phần cứng của Box.</p>
+              <a class="btn btn-secondary" href="https://github.com/marion001/VBot_Offline/blob/main-arm64/resource/install_vbot_armbian/README.md">Hướng dẫn cho Box khác</a>
+            </div>
+          </div>
+          <ol>
+            <li>Cắm dây LAN, khởi động Box từ ảnh phù hợp rồi SSH để chạy bộ cài.</li>
+            <li>Mở WebUI bằng IP của Box. Trong <code>Config.php</code>, chọn mic USB và đầu ra âm thanh như ReSpeaker hoặc USB sound card, rồi thử thu và phát.</li>
+            <li>Nếu muốn dùng Wi-Fi, kết nối trong <code>Wifi.php</code>. Mở lại WebUI bằng IP Wi-Fi để kiểm tra trước khi rút dây LAN.</li>
+          </ol>
         </div>
 
         <!-- VBot Device Manager (VBotScanDevice.exe) LAN & Bluetooth Scanner -->
@@ -2967,6 +3007,10 @@
           <details class="faq-item">
             <summary>Cần chuẩn bị phần cứng gì để tự làm loa thông minh VBot?</summary>
             <p>Bạn chỉ cần một bo mạch Raspberry Pi Zero 2W, Pi 3B/3B+, Pi 4 hoặc Pi 5, thẻ nhớ MicroSD từ 16GB trở lên, nguồn 5V ổn định và mạch âm thanh WM8960, ReSpeaker 2-Mic hoặc I2S (INMP441 / 2× INMP441 Stereo + MAX98357A) hoặc USB Soundcard. Sau đó ghi ảnh VBot OS IMG vào thẻ nhớ (hoặc cài lên OS mới theo <code>README_CAI_DAT_OS_MOI.md</code>) là sử dụng được ngay.</p>
+          </details>
+          <details class="faq-item">
+            <summary>VBot có chạy trên TV Box Armbian không?</summary>
+            <p>Có. VBot Server đã được cài và kiểm tra trên Magicsee N5 (Amlogic S905X, RAM 2 GB, bộ nhớ 16 GB) chạy Armbian Bookworm ARM64. Các TV Box khác có thể dùng bộ cài chung nếu có ảnh Armbian tương thích. Hỗ trợ Wi-Fi, Bluetooth và âm thanh phụ thuộc phần cứng và driver của từng model. <a href="#armbian">Xem hướng dẫn cài TV Box</a>.</p>
           </details>
           <details class="faq-item">
             <summary>Tôi có cần biết lập trình để dùng VBot không? Có thể tự viết thêm tính năng không?</summary>
