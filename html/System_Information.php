@@ -214,18 +214,19 @@ include 'html_head.php';
               </div>
             </div>
             <?php
-            // Lấy thông tin tiến trình CPU từ lệnh ps
-            $processes = (string) @shell_exec('ps aux --sort=-%cpu');
-            $lines = $processes !== '' ? explode("\n", trim($processes)) : [];
-            $totalCpuUsage = 0;
-            foreach ($lines as $index => $line) {
-              if ($index == 0) {
-                continue;
-              }
-              $fields = preg_split('/\s+/', $line, -1, PREG_SPLIT_NO_EMPTY);
-              if (is_array($fields) && count($fields) >= 11) {
-                $totalCpuUsage += floatval($fields[2]);
-              }
+            $readCpu = static function () {
+              $lines = @file('/proc/stat');
+              if (!$lines || !preg_match('/^cpu\s+(.+)$/', trim($lines[0]), $match)) return null;
+              $ticks = array_map('floatval', preg_split('/\s+/', $match[1]));
+              $ticks = array_pad($ticks, 8, 0);
+              return [array_sum(array_slice($ticks, 0, 8)), $ticks[3] + $ticks[4]];
+            };
+            $before = $readCpu();
+            usleep(150000);
+            $after = $readCpu();
+            $totalCpuUsage = 'N/A';
+            if ($before && $after && $after[0] > $before[0]) {
+              $totalCpuUsage = round(max(0, min(100, 100 * (1 - ($after[1] - $before[1]) / ($after[0] - $before[0])))), 1) . '%';
             }
             // Lấy thông tin CPU trực tiếp từ tệp /proc/cpuinfo & device-tree (tương thích 64-bit / Pi 5)
             $cpuInfo = (string)@file_get_contents('/proc/cpuinfo');
@@ -242,10 +243,6 @@ include 'html_head.php';
               if (strpos($line, 'processor') !== false) {
                 $cpuCores++;
               }
-              if (strpos($line, 'BogoMIPS') !== false && $cpuMHz === 0) {
-                $parts_line = explode(':', $line, 2);
-                $cpuMHz = trim($parts_line[1] ?? '');
-              }
               if (strpos($line, 'Serial') !== false && $cpuSerial === '') {
                 $parts_line = explode(':', $line, 2);
                 $cpuSerial = trim($parts_line[1] ?? '');
@@ -258,7 +255,7 @@ include 'html_head.php';
             if ($cpuSerial === '' && is_readable('/proc/device-tree/serial-number')) {
               $cpuSerial = trim(str_replace("\0", '', (string)@file_get_contents('/proc/device-tree/serial-number')));
             }
-            foreach (['/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq', '/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq'] as $freqPath) {
+            foreach (['/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq', '/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq'] as $freqPath) {
               if (is_readable($freqPath)) {
                 $freqKhz = intval(trim((string)@file_get_contents($freqPath)));
                 if ($freqKhz > 0) {
@@ -298,9 +295,9 @@ include 'html_head.php';
                       <i class="bi bi-cpu-fill"></i>
                     </div>
                     <div class="ps-3">
-                      <h6><?php echo $totalCpuUsage; ?>%</h6>
+                      <h6><?php echo $totalCpuUsage; ?></h6>
                       <span class="text-success small pt-1 fw-bold">Số lõi: </span> <span class="text-danger small pt-2 ps-1"><?php echo $cpuCores; ?></span>
-                      <br /><span class="text-success small pt-1 fw-bold">Tần số: </span> <span class="text-danger small pt-2 ps-1"><?php echo $cpuMHz; ?>MHz</span>
+                      <br /><span class="text-success small pt-1 fw-bold">Tần số: </span> <span class="text-danger small pt-2 ps-1"><?php echo $cpuMHz > 0 ? $cpuMHz . ' MHz' : 'N/A'; ?></span>
                       <br />
 					  <span class="text-success small pt-1 fw-bold">Nhiệt độ: </span>
 						<span class="small pt-2 ps-1">

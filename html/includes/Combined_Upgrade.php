@@ -264,6 +264,9 @@ if (!function_exists('vbotCombinedMergeConfigValues')) {
             }
         };
         $mergeFn($newData, $oldData);
+        if (is_array($oldData['smart_config']['audio_devices'] ?? null) && is_array($newData['smart_config'] ?? null)) {
+            $newData['smart_config']['audio_devices'] ??= $oldData['smart_config']['audio_devices'];
+        }
         $encoded = json_encode($newData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($encoded === false) {
             return false;

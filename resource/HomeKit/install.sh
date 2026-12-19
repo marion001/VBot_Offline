@@ -150,7 +150,7 @@ for (const dependency of ["@homebridge/hap-nodejs", "qrcode"]) {
 # Dọn dependency do phiên bản installer cũ từng cài nhầm cạnh mã nguồn.
 if [[ -d "$SCRIPT_DIR/node_modules/@homebridge/hap-nodejs" ]]; then
   resolved_script_dir="$(cd "$SCRIPT_DIR" && pwd -P)"
-  if [[ "$resolved_script_dir" == "/home/pi/VBot_Offline/resource/HomeKit" ]]; then
+  if [[ "$resolved_script_dir" == "$VBOT_ROOT/resource/HomeKit" ]]; then
     rm -rf -- "$resolved_script_dir/node_modules"
     rm -f -- "$resolved_script_dir/package-lock.json"
     echo "Đã dọn node_modules cũ khỏi thư mục mã nguồn"
@@ -169,7 +169,7 @@ homekit_enable_state="$(systemctl --user is-enabled vbot-homekit.service 2>/dev/
 systemctl --user is-active --quiet vbot-homekit.service &&
   die "vbot-homekit.service vẫn đang chạy sau khi cài đặt"
 
-echo "Đã cài VBot HomeKit. Cấu hình: /home/pi/VBot_Offline/Config.json -> homekit"
+echo "Đã cài VBot HomeKit. Cấu hình: $VBOT_CONFIG_PATH -> homekit"
 echo "Service không tự enable khi boot; vòng đời được quản lý bởi VBot_Offline.service"
 echo "Trình cài đặt không khởi động VBot hoặc HomeKit. Hãy chủ động chạy VBot để kiểm tra cơ chế khởi động HomeKit."
 echo "Xem log: journalctl --user -u vbot-homekit.service -f"

@@ -2,6 +2,7 @@
 if (PHP_SAPI !== 'cli' && !headers_sent() && extension_loaded('zlib') && !ini_get('zlib.output_compression') && ob_get_level() === 0) {
     @ob_start('ob_gzhandler');
 }
+require_once __DIR__.'/includes/AudioDevices.php';
 require_once __DIR__.'/includes/AEC3Settings.php';
 $aec3ConfigError='';
 #Code By: Vũ Tuyển
@@ -236,7 +237,7 @@ function vbotConfigWriteJson($filePath, array $data, $label)
     if (!vbotConfigWriteChanges($filePath, $VBot_Config_Load_Snapshot, $data, $saved)) return false;
     $Config = $saved;
     $VBot_Config_Load_Snapshot = $saved;
-    vbotConfigSetFullPermissions($filePath, $label);
+    if (is_writable(dirname($filePath))) vbotConfigSetFullPermissions($filePath, $label);
     return true;
   }
   $encoded = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -592,6 +593,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   }
 
   #CẬP NHẬT CÁC GIÁ TRỊ TRONG mic
+  vbotSaveAudioDevices($Config, $_POST);
   $Config['smart_config']['mic']['id'] = intval($_POST['mic_id']);
   $Config['smart_config']['mic']['scan_on_boot'] = isset($_POST['mic_scan_on_boot']) ? true : false;
   $allowedDualMicModes = ['auto_beamforming', 'fixed_front', 'best_snr_switch', 'left_only', 'right_only'];
@@ -1701,59 +1703,35 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   // Lưu dữ liệu radio đã cập nhật vào cấu hình
   $Config['media_player']['news_paper_data'] = $updated_news_paper_data;
 
-  #Cập Nhật File JSon STT Google Cloud
+  $tokenErrors = [];
+  $tokenFields = [
+    ['tts_ggcloud_json_file_token', $tts_token_google_cloud, 'TTS Google Cloud']
+  ];
   $selectedStt = $_POST['stt_select'] ?? '';
-  if ($selectedStt === "stt_ggcloud") {
-
-    #Cập nhật json stt Google Cloud V1
-    $json_data_goolge_cloud_stt = trim($_POST['stt_ggcloud_json_file_token'] ?? '');
-    if ($json_data_goolge_cloud_stt === '') {
-      $json_data_goolge_cloud_stt = '{}';
+  if ($selectedStt === 'stt_ggcloud') {
+    $tokenFields[] = ['stt_ggcloud_json_file_token', $stt_token_google_cloud, 'STT Google Cloud V1'];
+  } elseif ($selectedStt === 'stt_ggcloud_v2') {
+    $tokenFields[] = ['stt_ggcloud_v2_json_file_token', $stt_token_google_cloud, 'STT Google Cloud V2'];
+  }
+  foreach ($tokenFields as [$field, $path, $label]) {
+    if (!isset($_POST[$field])) continue;
+    $value = $_POST[$field];
+    if (is_string($value) && trim($value) === '') continue;
+    if (!is_string($value) || !is_object(json_decode($value))) {
+      $tokenErrors[] = "Token $label phải là một đối tượng JSON hợp lệ.";
+      continue;
     }
-    json_decode($json_data_goolge_cloud_stt);
-    if (json_last_error() === JSON_ERROR_NONE) {
-      if (!vbotConfigWriteFile($stt_token_google_cloud, $json_data_goolge_cloud_stt, 'token STT Google Cloud V1')) {
-        $messages[] = 'Lỗi: Không thể lưu token STT Google Cloud V1.';
-      }
-      //$messages[] = 'Dữ liệu stt_token_google_cloud đã được lưu vào file thành công.';
-    } else {
-      $messages[] = 'Lỗi: Dữ liệu stt_token_google_cloud không phải là JSON hợp lệ.';
-    }
-  } else if ($selectedStt === "stt_ggcloud_v2") {
-
-    #Cập nhật json stt Google Cloud V2
-    $json_data_goolge_cloud_stt = trim($_POST['stt_ggcloud_v2_json_file_token'] ?? '');
-    if ($json_data_goolge_cloud_stt === '') {
-      $json_data_goolge_cloud_stt = '{}';
-    }
-    json_decode($json_data_goolge_cloud_stt);
-    if (json_last_error() === JSON_ERROR_NONE) {
-      if (!vbotConfigWriteFile($stt_token_google_cloud, $json_data_goolge_cloud_stt, 'token STT Google Cloud V2')) {
-        $messages[] = 'Lỗi: Không thể lưu token STT Google Cloud V2.';
-      }
-      //$messages[] = 'Dữ liệu stt_token_google_cloud đã được lưu vào file thành công.';
-    } else {
-      $messages[] = 'Lỗi: Dữ liệu stt_token_google_cloud không phải là JSON hợp lệ.';
+    $value = trim(str_replace("\r\n", "\n", $value));
+    $previous = @file_get_contents($path);
+    if ($previous !== false && trim(str_replace("\r\n", "\n", $previous)) === $value) continue;
+    if (!vbotAtomicWriteFile($path, $value, 'token '.$label)) {
+      $tokenErrors[] = "Không thể lưu token $label.";
     }
   }
-
-  #Cập nhật tts Google Cloud
-  $json_data_goolge_cloud_tts = trim($_POST['tts_ggcloud_json_file_token'] ?? '');
-  if ($json_data_goolge_cloud_tts === '') {
-    $json_data_goolge_cloud_tts = '{}';
-  }
-  json_decode($json_data_goolge_cloud_tts);
-  if (json_last_error() === JSON_ERROR_NONE) {
-    if (!vbotConfigWriteFile($tts_token_google_cloud, $json_data_goolge_cloud_tts, 'token TTS Google Cloud')) {
-      $messages[] = 'Lỗi: Không thể lưu token TTS Google Cloud.';
-    }
-    //$messages[] = 'Dữ liệu tts_token_google_cloud đã được lưu vào file thành công.';
-  } else {
-    $messages[] = 'Lỗi: Dữ liệu tts_token_google_cloud không phải là JSON hợp lệ.';
-  }
+  foreach ($tokenErrors as $error) $messages[] = 'Lỗi: '.$error;
   $configSaved = $aec3ConfigError==='' && $lanConfigError==='' && vbotConfigWriteJson($Config_filePath, $Config, 'Config.json');
   if ($configSaved) {
-    $messages[] = "Cấu hình đã được lưu thành công!";
+    $messages[] = $tokenErrors ? 'Đã lưu Config.json nhưng chưa lưu đủ token Google Cloud.' : 'Cấu hình đã được lưu thành công!';
     if (isset($_POST['speaker_eq_present']) && !empty($Config['media_player']['equalizer']['active'])) {
       try {
         require_once __DIR__.'/includes/EqualizerRuntime.php';
@@ -1773,7 +1751,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   }
 
   #Đồng thời Restart VBot nếu được nhấn
-  if ($configSaved && $_POST['all_config_save'] === 'and_restart_VBot') {
+  if ($configSaved && !$tokenErrors && $_POST['all_config_save'] === 'and_restart_VBot') {
     $CMD = "systemctl --user restart VBot_Offline.service";
     if (!function_exists('ssh2_connect')) {
       $messages[] = 'Không thể khởi động lại VBot vì PHP chưa cài extension SSH2.';
@@ -3469,6 +3447,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       <h5 class="card-title" title="Âm Lượng (Volume)/Audio Out">Cài Đặt Mic &nbsp;<i class="bi bi-question-circle-fill" onclick="show_message('Bạn có thể tham khảo hướng dẫn tại đây: <a href=\'FAQ.php\' target=\'_blank\'>Hướng Dẫn</a> <br/> Lưu Ý: Nếu Bạn Sử Dụng Mic I2S: INMP441 kết hợp với MAX98357 Thì Cần Flash IMG (VBot I2S) Và Phải Đặt ID Mic Luôn Luôn Là (-1) Nhé')"></i> &nbsp;:</h5>
                       <div class="alert alert-primary" role="alert">
 					  <?php
+                      vbotAudioSelect($Config, 'capture');
                       echo input_field('mic_id', 'ID Mic', $Config['smart_config']['mic']['id'] ?? -1, 'required', 'number', '', '', '', 'Bạn có thể tham khảo hướng dẫn tại đây: <a href="FAQ.php" target="_blank">Hướng Dẫn</a> <br/> Lưu Ý: Nếu Bạn Sử Dụng Mic I2S: INMP441 kết hợp với MAX98357 Thì Cần Flash IMG (VBot I2S) Và Phải Đặt ID Mic Luôn Luôn Là (-1) Nhé', 'border-success', 'Tìm Kiếm ID Mic', "scan_audio_devices('scan_mic')", 'btn btn-success border-success', 'onclick', '_blank');
                       ?>
                       <div class="row mb-3">
@@ -3624,6 +3603,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       <h5 class="card-title" title="Âm Lượng (Volume)/Audio Out">Âm Lượng (Volume)/Audio Out &nbsp;<i class="bi bi-question-circle-fill" onclick="show_message('<font color=green>- Trương trình sẽ tương tác và thay đổi âm lượng của trình phát VLC <br/>- Sẽ không can thiệp vào âm lượng trên hệ thống của thiết bị (Trương trình sẽ bị giới hạn mức âm lượng, nếu âm lượng của hệ thống alsamixer đầu ra bị hạn chế hoặc được đặt ở mức thấp)</font><br/>Bạn có thể tham khảo hướng dẫn tại đây: <a href=\'FAQ.php\' target=\'_blank\'> Hướng Dẫn</a>')"></i> &nbsp;:</h5>
                       <div class="alert alert-primary" role="alert">
 					  <?php
+                      vbotAudioSelect($Config, 'playback');
                       echo input_field('alsamixer_name', 'Tên thiết bị (alsamixer) ', htmlspecialchars((string)($Config['smart_config']['speaker']['system']['alsamixer_name'] ?? '')), '', 'text', '', '', '', 'Tên của thiết bị âm thanh đầu ra trong alsamixer, cần điền đúng tên thiết bị âm thanh đầu ra hiện tại của alsamixer<br/><br/>- nếu không biết đâu là thiết bị âm thanh đầu ra thì bạn có thể phát 1 bài nhạc bằng vlc ví dụ: <b>$: vlc 1.mp3</b> sau đó vào alsamixer bằng lệnh: <b>$: alsamixer</b> thay đổi âm lượng của các thiết bị có trong đó để xác định xem đâu là tên thiết bị đầu ra', 'border-success', 'Tìm Kiếm', "scan_audio_devices('scan_alsamixer')", 'btn btn-success border-success', 'onclick', '_blank');
                       echo input_field('bot_volume', 'Âm lượng', $Config['smart_config']['speaker']['volume'] ?? 50, 'required', 'number', '1', '0', '100', 'Đặt mức âm lượng mặc định khi bắt đầu khởi chạy chương trình', 'border-success', '', '', '', '', '');
                       echo input_field('bot_volume_min', 'Giới hạn âm lượng thấp nhất', $Config['smart_config']['speaker']['volume_min'] ?? 0, 'required', 'number', '1', '0', '100', 'Mức âm lượng thấp nhất cho phép khi giảm âm lượng, thấp nhất là 0', 'border-success', '', '', '', '', '');

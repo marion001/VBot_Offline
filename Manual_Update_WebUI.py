@@ -117,7 +117,7 @@ def package_rollback(rollback, prefix, release_date, version, limit=5):
             if not package.getmembers():
                 raise RuntimeError("Tệp backup vừa nén không chứa dữ liệu")
         os.replace(temp_name, archive)
-        os.chmod(archive, 0o777)
+        os.chmod(archive, 0o600)
         shutil.rmtree(rollback)
     finally:
         if os.path.exists(temp_name):
@@ -172,7 +172,9 @@ def apply_project_permissions(root):
 
     def chmod_path(path):
         nonlocal changed, already_correct
-        mode = 0o777
+        if path.is_symlink():
+            return
+        mode = stat.S_IMODE(path.stat().st_mode) & ~0o022
         try:
             os.chmod(path, mode)
             changed += 1
@@ -204,7 +206,7 @@ def apply_project_permissions(root):
                 continue
             chmod_path(path)
     log(
-        f"Đã cập nhật quyền 0777 cho {changed} file/thư mục trong {root} "
+        f"Đã cập nhật quyền an toàn cho {changed} file/thư mục trong {root} "
         f"({already_correct} mục đã đúng quyền); "
         f"đã loại trừ Backup_Upgrade, __pycache__, liên kết mềm và {skipped_locks} file *.lock"
     )
@@ -506,6 +508,9 @@ def _update(args):
         work = Path(temp)
         repo_root = safe_extract(acquire_zip(args, work), work / "extract")
         source, checked = validate_package(repo_root)
+        owner = "includes/OwnerJsonWrite.php"
+        if (HTML_ROOT / owner).exists() and not (source / owner).is_file():
+            raise RuntimeError("OTA package lacks OwnerJsonWrite for Armbian")
         log(f"Gói WebUI hợp lệ, đã lint {checked} tệp PHP")
         if not args.apply:
             log("Đã hoàn tất chế độ --check-only, không có dữ liệu nào được cập nhật")
@@ -545,7 +550,7 @@ def _update(args):
         try:
             log("Đang sao chép các tệp WebUI mới...")
             copy_transaction(source, rollback, keep_paths, replace_json)
-            log("Đang áp dụng quyền 0777 cho WebUI, bỏ qua html/Backup_Upgrade và *.lock...")
+            log("Đang áp dụng quyền an toàn cho WebUI, bỏ qua html/Backup_Upgrade và *.lock...")
             apply_project_permissions(HTML_ROOT)
             try:
                 rollback_archive = package_rollback(
@@ -613,6 +618,8 @@ def default_update_branch():
     except Exception:
         pass
     machine = str(platform.machine() or "").strip().lower()
+    if machine in ("arm64", "aarch64") and __import__("struct").calcsize("P") == 4:
+        machine = "armv7l"
     return "main-arm64" if machine in ("aarch64", "arm64") else "main"
 
 
@@ -661,6 +668,8 @@ def main():
         return 130
     except Exception as error:
         log(f"Lỗi cập nhật WebUI: {error}", error=True)
+        if not args.apply and args.rollback is None:
+            return 1
         result = {"target": "interface", "status": "error", "message": f"Cập nhật giao diện VBot thất bại: {error}", "started_at": started_at, "finished_at": int(time.time())}
         atomic_json_write(UPDATE_RESULT, result)
         return 1

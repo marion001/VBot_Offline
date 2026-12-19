@@ -101,6 +101,18 @@ include 'html_head.php';
                 <div class="col-lg-12">
                     <div class="card">
                         <div class="card-body"><br/>
+<?php
+$links = json_decode((string) @shell_exec('ip -j -4 addr show up scope global'), true);
+foreach (is_array($links) ? $links : [] as $link) {
+    $iface = $link['ifname'] ?? '';
+    if (!preg_match('/^[A-Za-z0-9_.-]+$/', $iface) || !is_link('/sys/class/net/'.$iface.'/device') ||
+        is_dir('/sys/class/net/'.$iface.'/wireless') ||
+        trim((string) @file_get_contents('/sys/class/net/'.$iface.'/type')) !== '1') continue;
+    foreach (($link['addr_info'] ?? []) as $address) {
+        echo '<div class="alert alert-info">Ethernet (LAN) · '.htmlspecialchars($iface.' · '.($address['local'] ?? '').'/'.($address['prefixlen'] ?? ''), ENT_QUOTES, 'UTF-8').'</div>';
+    }
+}
+?>
 <div id="wifiInfoResult"></div>
 <input type="hidden" id="wifi-profile-uuid" value=""><center>
 <div class="border rounded p-3 mb-3">
@@ -541,7 +553,13 @@ include 'html_head.php';
                         var fileListDiv = document.getElementById('wifiInfoResult');
                         try {
                             var response = JSON.parse(xhr.responseText);
-                            if (response.success) {
+                            if (response.success && response.data && typeof response.data === 'object') {
+                                const data = response.data;
+                                for (const key of ['IP', 'DNS', 'Gateway', 'ESSID']) {
+                                    const value = data[key];
+                                    data[key] = Array.isArray(value) ? value.join(', ') :
+                                        (typeof value === 'string' && value !== 'N/A' ? value : '');
+                                }
                                 //console.log('Dữ liệu Wi-Fi:' +xhr.responseText);
 								var safeWifiValue = function(value) {
 									return vbotEscapeHtml(value == null ? '' : value);
@@ -553,17 +571,20 @@ include 'html_head.php';
       tableHTML += '<th scope="col" class="text-danger" style="text-align: center; vertical-align: middle;">DNS</th>';
       tableHTML += '<th scope="col" class="text-danger" style="text-align: center; vertical-align: middle;">Gateway</th></tr></thead>';
   tableHTML += '<tbody><tr style="text-align: center; vertical-align: middle;"><td class="text-success">'+safeWifiValue(response.data.DHCP_Mode)+'</td><td class="text-success">'+safeWifiValue(response.data.IP)+'</td><td><p class="text-success">'+safeWifiValue(response.data.DNS)+'</p><hr/><p class="text-primary">'+safeWifiValue(response.data.DNS_Mode)+'</p></td><td><p class="text-success">'+safeWifiValue(response.data.Gateway)+'</p><hr/> <p class="text-primary">'+safeWifiValue(response.data.Gateway_Mode)+'</p></td></tr></tbody></table>';
-                            fileListDiv.innerHTML = tableHTML;
+                            fileListDiv.innerHTML = data.connected === false ?
+                                '<div class="alert alert-info">Wi-Fi chưa kết nối.</div>' : tableHTML;
 							document.getElementById('connected_network_name').value = response.data.ESSID;
 							document.getElementById('connected_network_name1').value = response.data.ESSID;
                             document.getElementById('wifi-profile-uuid').value=response.data.uuid || '';
                             if(window.wifiPopulateConfig) window.wifiPopulateConfig(response.data);
                             if(window.wifiLoadTransaction) window.wifiLoadTransaction();
-							document.getElementById('dia_chi_ip_tinh').value = response.data.IP.split('/')[0] || '';
-							document.getElementById('ip_gateway_modem').value = response.data.Gateway;
-							const dnsArray = response.data.DNS.split(',').map(d => d.trim());
-							if (dnsArray.length > 0) document.getElementById('set_dns_1').value = dnsArray[0];
-							if (dnsArray.length > 1) document.getElementById('set_dns_2').value = dnsArray[1];
+                            if (!document.querySelector('#exampleModal_ipDong.show, #exampleModal_dns_only.show')) {
+                                document.getElementById('dia_chi_ip_tinh').value = data.IP.split('/')[0];
+                                document.getElementById('ip_gateway_modem').value = data.Gateway;
+                                const dnsArray = data.DNS.split(',').map(d => d.trim());
+                                document.getElementById('set_dns_1').value = dnsArray[0] || '';
+                                document.getElementById('set_dns_2').value = dnsArray[1] || '';
+                            }
                             } else {
                                 show_message('Lỗi:' + response.message);
                             }

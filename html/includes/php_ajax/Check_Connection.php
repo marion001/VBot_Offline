@@ -50,12 +50,15 @@ function vbotCollectChmodPermissionIssues($dir, array $excludedItems, array &$is
 {
     $items = @scandir($dir);
     if ($items === false) {
-        $issues[] = ['path' => $dir, 'mode' => 'không thể đọc'];
+        $issues[] = ['path' => $dir, 'mode' => 'không thể đọc',
+            'kind' => $dir === realpath(dirname(__DIR__, 3)) ? 'root_access' : 'access'];
         return;
     }
     foreach ($items as $item) {
-        if (vbotIsExcludedChmodItem($item, $excludedItems)) {continue;}
+        if ($item === '.' || $item === '..' || vbotIsExcludedChmodItem($item, $excludedItems)) {continue;}
         $path = $dir . DIRECTORY_SEPARATOR . $item;
+        clearstatcache(true, $path);
+        if (is_link($path) || in_array(@filetype($path), ["fifo", "socket", "char", "block"], true)) {continue;}
         $filePermissions = @fileperms($path);
         $permissions = ($filePermissions === false) ? 'không xác định' : substr(sprintf('%o', $filePermissions), -3);
         if ($permissions !== '777') {
@@ -304,6 +307,9 @@ if (isset($_GET['mic_ab_audio'])) {
 }
 
 if (isset($_GET['check_chmod_permissions'])) {
+    if (is_file(rtrim($VBot_Offline, '/').'/.vbot-managed-permissions')) {
+        vbotApiJsonResponse(['success' => true, 'count' => 0, 'issues' => []]);
+    }
     $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_chmod_scan_cache.json';
     $forceScan = isset($_GET['force']) && (string)$_GET['force'] !== '0';
     $cacheTtl = 180;
@@ -312,7 +318,7 @@ if (isset($_GET['check_chmod_permissions'])) {
         if ($age >= 0 && $age < $cacheTtl) {
             $cachedRaw = @file_get_contents($cacheFile);
             $cachedData = is_string($cachedRaw) ? json_decode($cachedRaw, true) : null;
-            if (is_array($cachedData) && isset($cachedData['issues']) && is_array($cachedData['issues'])) {
+            if (($cachedData['scan_version'] ?? 0) === 3 && is_array($cachedData['issues'] ?? null)) {
                 vbotApiJsonResponse([
                     'success' => true,
                     'cached'  => true,
@@ -342,7 +348,7 @@ if (isset($_GET['check_chmod_permissions'])) {
         if ($realBasePath !== false) {vbotCollectChmodPermissionIssues($realBasePath, $effectiveExcluded, $issues);
         }
     }
-    $payloadJson = json_encode(['ts' => time(), 'issues' => $issues], JSON_UNESCAPED_UNICODE);
+    $payloadJson = json_encode(['scan_version' => 3, 'ts' => time(), 'issues' => $issues], JSON_UNESCAPED_UNICODE);
     if (is_string($payloadJson)) {
         @file_put_contents($cacheFile, $payloadJson, LOCK_EX);
         @chmod($cacheFile, 0666);

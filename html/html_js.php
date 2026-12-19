@@ -2040,7 +2040,7 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
 //Hàm gửi yêu cầu tới Command.php
 function command_php(command_line, reload_page = null) {
     const allowedCommands = [
-        'chmod_vbot', 'owner_vbot', 'apache_restart', 'restart_alsa', 'reload_services',
+        'chmod_vbot', 'repair_vbot_scan', 'owner_vbot', 'apache_restart', 'restart_alsa', 'reload_services',
         'serial_getty_ttyS0_start', 'serial_getty_ttyS0_stop',
         'serial_getty_ttyS0_enable', 'serial_getty_ttyS0_disable', 'reboot_os',
         'fix_asound_airplay', 'ifconfig_os', 'lscpu_os', 'hostnamectl_os',
