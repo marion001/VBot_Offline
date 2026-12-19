@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # VBOT_PAN_WIFI_RECOVERY_V5
+VBOT_HOME=$(cd "$(dirname "$0")" && pwd)
+case "$VBOT_HOME" in
+  */resource/wifi_manager) VBOT_HOME=$(dirname "$(dirname "$(dirname "$VBOT_HOME")")") ;;
+  /usr/local/sbin) VBOT_HOME=$(getent passwd "$(id -un)" | cut -d: -f6) ;;
+esac
+VBOT_ROOT="$VBOT_HOME/VBot_Offline"
+VBOT_USER=$(stat -c %U "$VBOT_HOME")
 export LC_ALL=C.UTF-8
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 _vbot_elf_ok() {
@@ -19,7 +26,7 @@ _vbot_pick_bin() {
     esac
     echo "$base/$name"
 }
-WIFI_WD_BIN="$(_vbot_pick_bin /home/pi/VBot_Offline/resource/wifi_manager/bin vbot-wifi-watchdog)"
+WIFI_WD_BIN="$(_vbot_pick_bin "$VBOT_ROOT"/resource/wifi_manager/bin vbot-wifi-watchdog)"
 if [ "${VBOT_USE_BASH_WIFI_CONNECT:-0}" != "1" ] && _vbot_elf_ok "$WIFI_WD_BIN"; then
     exec "$WIFI_WD_BIN" --wifi-only
 fi
@@ -322,11 +329,11 @@ raise SystemExit(0 if pending else 1)' ; then
         OFFLINE_SINCE=0
         CURRENT_IP=$(ip -4 -o addr show dev wlan0 scope global | awk '{split($4,a,"/"); print a[1]; exit}')
         CURRENT_SSID=$(iwgetid -r)
-        OLD_IP=$(cat /home/pi/ip.txt 2>/dev/null)
-        OLD_WIFI=$(cat /home/pi/wifi.txt 2>/dev/null)
+        OLD_IP=$(cat "$VBOT_HOME"/ip.txt 2>/dev/null)
+        OLD_WIFI=$(cat "$VBOT_HOME"/wifi.txt 2>/dev/null)
         if [ -n "$CURRENT_SSID" ] && [ -n "$CURRENT_IP" ] && { [ "$OLD_IP" != "$CURRENT_IP" ] || [ "$OLD_WIFI" != "$CURRENT_SSID" ]; }; then
-            printf '%s\n' "$CURRENT_IP" >/home/pi/ip.txt
-            printf '%s\n' "$CURRENT_SSID" >/home/pi/wifi.txt
+            printf '%s\n' "$CURRENT_IP" >"$VBOT_HOME"/ip.txt
+            printf '%s\n' "$CURRENT_SSID" >"$VBOT_HOME"/wifi.txt
             # Wi-Fi-only variant: do not announce the IP address.
         fi
         if ! systemctl is-active --quiet apache2; then

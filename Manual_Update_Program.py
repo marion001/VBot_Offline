@@ -191,7 +191,7 @@ def package_rollback(rollback, prefix, release_date, version, limit=5):
             if not package.getmembers():
                 raise RuntimeError("Tệp backup vừa nén không chứa dữ liệu")
         os.replace(temp_name, archive)
-        os.chmod(archive, 0o777)
+        os.chmod(archive, 0o600)
         shutil.rmtree(rollback)
     finally:
         if os.path.exists(temp_name):
@@ -207,6 +207,8 @@ def merge_config(template, old):
             continue
         if isinstance(old_value, dict) and isinstance(result[key], dict):
             result[key] = merge_config(result[key], old_value)
+            if key == "smart_config" and isinstance(old_value.get("audio_devices"), dict):
+                result[key].setdefault("audio_devices", old_value["audio_devices"])
         else:
             result[key] = old_value
     return result
@@ -331,7 +333,9 @@ def apply_project_permissions(root):
 
     def chmod_path(path):
         nonlocal changed, already_correct
-        mode = 0o777
+        if path.is_symlink():
+            return
+        mode = stat.S_IMODE(path.stat().st_mode) & ~0o022
         try:
             os.chmod(path, mode)
             changed += 1
@@ -363,7 +367,7 @@ def apply_project_permissions(root):
                 continue
             chmod_path(path)
     log(
-        f"Đã cập nhật quyền 0777 cho {changed} file/thư mục trong {root} "
+        f"Đã cập nhật quyền an toàn cho {changed} file/thư mục trong {root} "
         f"({already_correct} mục đã đúng quyền); "
         f"đã loại trừ TTS_Audio, Media, toàn bộ html, __pycache__, liên kết mềm và {skipped_locks} file *.lock"
     )
@@ -502,6 +506,8 @@ def rollback_latest(args):
 
 def normalize_arch_tag(machine=None):
     raw = str(machine or platform.machine() or "").strip().lower()
+    if machine is None and raw in ("aarch64", "arm64") and __import__("struct").calcsize("P") == 4:
+        return "armhf"
     if raw in ("aarch64", "arm64"):
         return "aarch64"
     if raw in ("armv7l", "armv6l", "armhf", "arm"):
@@ -779,6 +785,7 @@ def service(command):
 @contextlib.contextmanager
 def upgrade_guard():
     """Giữ khóa nâng cấp thật; tự phục hồi marker nếu lần chạy trước bị dừng."""
+    acquired = False
     lock = UPGRADE_LOCK.open("a+")
     try:
         if fcntl is not None:
@@ -787,6 +794,7 @@ def upgrade_guard():
             except BlockingIOError as error:
                 raise RuntimeError("Một tiến trình cập nhật khác đang hoạt động") from error
         # Đã lấy được flock nên marker hiện có chắc chắn là cờ bị sót.
+        acquired = True
         if MARKER.exists():
             MARKER.unlink()
             log(f"Đã xóa marker cập nhật bị sót: {MARKER}")
@@ -794,7 +802,8 @@ def upgrade_guard():
         log("Đã bật khóa nâng cấp dùng chung và marker bảo vệ Config.json")
         yield
     finally:
-        MARKER.unlink(missing_ok=True)
+        if acquired:
+            MARKER.unlink(missing_ok=True)
         if fcntl is not None:
             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
         lock.close()
@@ -810,6 +819,8 @@ def _update(args):
         work = Path(temp)
         source = safe_extract(acquire_zip(args, work), work / "extract")
         validate_package(source)
+        if (ROOT / "Audio_Devices.py").exists() and not (source / "Audio_Devices.py").is_file() and not list(source.glob("Audio_Devices*.so")):
+            raise RuntimeError("OTA package lacks Audio_Devices for Armbian")
         log(f"Gói cập nhật hợp lệ: {source.name}")
         if not args.apply:
             log("Đã hoàn tất chế độ --check-only; không có dữ liệu nào được cập nhật")
@@ -893,7 +904,7 @@ def _update(args):
             atomic_copy_file(rollback / "Config.json", ROOT / "Config.json.bak")
             atomic_json_write(ROOT / "Config.json", merged_config)
             log("Đã cài Config.json mới và tạo Config.json.bak")
-            log("Đang áp dụng quyền 0777 cho phần chương trình, bỏ qua toàn bộ html và *.lock...")
+            log("Đang áp dụng quyền an toàn cho phần chương trình, bỏ qua toàn bộ html và *.lock...")
             apply_project_permissions(ROOT)
             if not args.no_restart:
                 log(f"Đang restart service: {args.service}")
@@ -1029,6 +1040,8 @@ def main():
         return 130
     except Exception as error:
         log(f"Lỗi cập nhật chương trình: {error}", error=True)
+        if not args.apply and args.rollback is None:
+            return 1
         result = {"target": "program", "status": "error", "message": f"Cập nhật chương trình VBot thất bại: {error}", "started_at": started_at, "finished_at": int(time.time()), "restart_required": restart_required, "service": args.service, "service_stopped_for_update": bool(getattr(args, "service_stopped_for_update", False)), "sound_notification": not args.no_result_sound}
         atomic_json_write(UPDATE_RESULT, result)
         try:

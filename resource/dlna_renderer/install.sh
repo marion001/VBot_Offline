@@ -52,7 +52,10 @@ sh ./configure --prefix=/usr/local --with-gstreamer
 make -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 make install
 
-install -D -m 0644 "$ROOT/resource/dlna_renderer/vbot-mpris.conf" \
+owner=$(stat -c %U "$(dirname "$ROOT")")
+case "$owner" in root|*[!A-Za-z0-9_-]*|'') echo "Invalid service account" >&2; exit 1;; esac
+sed "s/user=\"pi\"/user=\"$owner\"/" "$ROOT/resource/dlna_renderer/vbot-mpris.conf" > "$BUILD_ROOT/vbot-mpris.conf"
+install -D -m 0644 "$BUILD_ROOT/vbot-mpris.conf" \
   /etc/dbus-1/system.d/vbot-mpris.conf
 if command -v dbus-send >/dev/null 2>&1; then
   dbus-send --system --type=method_call --print-reply \

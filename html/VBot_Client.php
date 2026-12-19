@@ -330,14 +330,14 @@ if ($Config['contact_info']['user_login']['active']) {
                                     document.getElementById('vbot_Client_Scan_devices').innerHTML = 'Không tìm thấy thiết bị VBot Client nào';
                                 }
                             } else {
-                                show_message('Lỗi: <font color="red">' + (response.message || response.error || 'Không rõ lỗi') + '</font>');
+                                show_message('Lỗi: <font color="red">' + (response.message || response.messager || response.error || 'Không rõ lỗi') + '</font>');
                             }
                         } catch (error) {
                             document.getElementById('vbot_Client_Scan_devices').innerHTML = 'Lỗi xử lý dữ liệu.';
                         }
                     } else {
                         const response = vbotParseApiResponse(xhr);
-                        show_message((response && (response.message || response.error)) || ('Lỗi HTTP: ' + xhr.status));
+                        show_message((response && (response.message || response.messager || response.error)) || ('Lỗi HTTP: ' + xhr.status));
                     }
                 }
             };

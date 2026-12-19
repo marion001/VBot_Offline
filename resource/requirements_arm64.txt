@@ -30,7 +30,10 @@ schedule>=1.2.0
 beautifulsoup4>=4.12.0
 
 # --- Audio / TTS / STT / Wakeword / Media (không gồm snowboy 32-bit) ---
-pvporcupine==3.0.5
+# picovoice 3.0.4 requires these exact engine versions.
+pvporcupine==3.0.3
+picovoice==3.0.4
+pvrhino==3.0.3
 pvrecorder>=1.2.3
 pymicro-features>=2.0.0
 python-vlc>=3.0.20123

@@ -439,7 +439,7 @@ ap['agc'] = {
 }
 aec = ap.setdefault('aec3', {})
 aec['active'] = True
-aec['library'] = '/home/pi/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so'
+aec['library'] = str(root.parent / 'VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so')
 aec['output'] = 'linear'
 aec['playback_device'] = aec.get('playback_device') or 'default'
 aec['playback_latency_ms'] = 100
@@ -470,7 +470,7 @@ mr['vlc_loopback_output_device'] = 'vbot_aec_media'
 mr['vlc_loopback_capture_device'] = 'plughw:Loopback,1,1'
 
 lan_pjsip = cfg.setdefault('lan_calls', {}).setdefault('pjsip', {})
-lan_pjsip['runtime'] = lan_pjsip.get('runtime') or '/home/pi/VBot_AEC3/pjsip'
+lan_pjsip['runtime'] = lan_pjsip.get('runtime') or str(root.parent / 'VBot_AEC3/pjsip')
 lan_pjsip['sip_port'] = 5060
 lan_pjsip.setdefault('rtp_port', 40000)
 lan_pjsip.setdefault('codec', 'G722/16000/1')

@@ -24,9 +24,9 @@ except ImportError:
 def read_info_startup(iface_name="wlan0"):
     """Lấy địa chỉ IP của interface mạng"""
     try:
-        ip_result = subprocess.run(['ip', 'addr', 'show', iface_name], capture_output=True, text=True)
+        ip_result = subprocess.run(['ip', '-4', 'route', 'get', '1.1.1.1'], timeout=3, capture_output=True, text=True)
         ip_output = ip_result.stdout
-        ip_match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)', ip_output)
+        ip_match = re.search(r'\bsrc\s+(\d+\.\d+\.\d+\.\d+)', ip_output)
         return ip_match.group(1) if ip_match else None
     except Exception:
         return None

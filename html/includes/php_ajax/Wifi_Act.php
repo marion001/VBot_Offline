@@ -470,12 +470,7 @@ if (isset($_GET['Wifi_Network_Information'])) {
 		$wifiData['Tx_Excessive_Retries'] = '0';
 		$wifiData['Invalid_Misc'] = '0';
 		$wifiData['Missed_Beacon'] = '0';
-		vbotApiJsonResponse([
-			'success' => true,
-			'message' => 'Lấy thông tin Wi-Fi thành công (iw).',
-			'data' => $wifiData
-		]);
-	}
+	} else {
     $wifiData = [];
 	$wifiData['interface'] = $wifiInterface;
     preg_match('/ESSID:"([^"]+)"/', $wifiInfo, $essidMatches);
@@ -513,7 +508,10 @@ if (isset($_GET['Wifi_Network_Information'])) {
     $wifiData['Tx_Excessive_Retries'] = isset($txExcessiveRetriesMatches[1]) ? $txExcessiveRetriesMatches[1] : 'N/A';
     $wifiData['Invalid_Misc'] = isset($invalidMiscMatches[1]) ? $invalidMiscMatches[1] : 'N/A';
     $wifiData['Missed_Beacon'] = isset($missedBeaconMatches[1]) ? $missedBeaconMatches[1] : 'N/A';
+    }
     $wifiData['uuid'] = $activeUuid;
+    $wifiData['connected'] = $activeUuid !== '' ||
+        (bool)preg_match('/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i', $wifiData['Access_Point'] ?? '');
     $net = networkInfo($activeUuid ?: null);
     if ($activeUuid !== '' && !empty($net['ssid'])) {
         $wifiData['ESSID'] = $net['ssid'];

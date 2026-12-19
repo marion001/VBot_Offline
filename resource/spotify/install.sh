@@ -32,7 +32,7 @@ DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -y \
 
 ARCH=$(uname -m)
 DPKG_ARCH=$(dpkg --print-architecture 2>/dev/null || echo "")
-if [ "$DPKG_ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ]; then
+if [ "$DPKG_ARCH" = "arm64" ] || { [ -z "$DPKG_ARCH" ] && [ "$ARCH" = "aarch64" ]; }; then
   ASSET_NAME="go-librespot_linux_arm64.tar.gz"
 elif [ "$DPKG_ARCH" = "armhf" ] || [ "$ARCH" = "armv7l" ] || [ "$ARCH" = "armv6l" ]; then
   ASSET_NAME="go-librespot_linux_armv6_rpi.tar.gz"
@@ -87,7 +87,8 @@ fi
 
 install -D -m 0755 "$TMP_DIR/go-librespot" /usr/local/bin/go-librespot
 mkdir -p "$ROOT/resource/spotify/runtime"
-chmod 0777 "$ROOT/resource/spotify/runtime"
+chown --reference="$(dirname "$ROOT")" "$ROOT/resource/spotify/runtime"
+chmod 0750 "$ROOT/resource/spotify/runtime"
 
 # Đồng bộ systemd service qua Sync_System_Services (hỗ trợ cả bản .py lẫn Cython .so)
 python3 -c "import sys; sys.path.insert(0, sys.argv[sys.argv.index('--root')+1]); import Sync_System_Services as sync; sys.exit(sync.main())" \

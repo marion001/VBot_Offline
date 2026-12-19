@@ -41,13 +41,15 @@
     content.style.maxWidth = '230px';
     const title = document.createElement('h4');
     title.className = 'text-danger';
-    title.textContent = 'Cấp Quyền Chmod';
+    const rootAccess = issues.some(issue => issue.kind === 'root_access');
+    const accessError = rootAccess || issues.some(issue => issue.kind === 'access');
+    title.textContent = accessError ? 'Không đọc được thư mục' : 'Cấp Quyền Chmod';
     const summaryText = document.createElement('p');
     summaryText.className = 'text-primary mb-1';
     summaryText.append('Có: ');
     const count = document.createElement('b');
     count.textContent = String(issues.length);
-    summaryText.append(count, ' file, thư mục chưa có quyền 0777');
+    summaryText.append(count, accessError ? ' mục cần kiểm tra quyền truy cập' : ' file, thư mục chưa có quyền 0777');
     const details = document.createElement('details');
     details.className = 'mb-2 small';
     const summary = document.createElement('summary');
@@ -74,14 +76,19 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn-sm btn-warning py-0 px-2';
-    button.textContent = 'Cấp quyền 0777';
+    button.textContent = rootAccess ? 'Cho Web UI đọc danh sách' : (accessError ? 'Quét lại' : 'Cấp quyền 0777');
     button.addEventListener('click', function (event) {
       event.stopPropagation();
       try {
-        sessionStorage.removeItem('vbot_chmod_scan_cache_v1');
+        sessionStorage.removeItem('vbot_chmod_scan_cache_v2');
         sessionStorage.setItem('vbot_chmod_force_rescan_v1', '1');
       } catch (e) {}
-      if (typeof command_php === 'function') command_php('chmod_vbot', true);
+      if (accessError && !rootAccess) return location.reload();
+      if (typeof command_php !== 'function') return alert('Chưa tải được chức năng quản lý quyền. Hãy tải lại trang.');
+      if (rootAccess) return command_php('repair_vbot_scan', true);
+      if (confirm('Cấp 0777 cho toàn bộ dự án sẽ cho mọi tài khoản trên máy sửa cả mã nguồn và tệp cấu hình. Tiếp tục?')) {
+        command_php('chmod_vbot', true);
+      }
     });
     content.append(title, summaryText, details, button);
     item.append(icon, content);
@@ -92,7 +99,7 @@
   function scanChmodPermissionsInBackground() {
     if (window.vbotChmodPermissionScanStarted) return;
     window.vbotChmodPermissionScanStarted = true;
-    const cacheKey = 'vbot_chmod_scan_cache_v1';
+    const cacheKey = 'vbot_chmod_scan_cache_v2';
     const forceKey = 'vbot_chmod_force_rescan_v1';
     const cacheTtlMs = 5 * 60 * 1000;
     let forceRescan = false;
@@ -126,7 +133,7 @@
         try {
           sessionStorage.setItem(cacheKey, JSON.stringify({ts: Date.now(), issues: issues}));
         } catch (e) {}
-        renderChmodNotification(issues);
+        renderChmodNotification(response.issues || []);
       }
     }).catch(function (error) {
       console.warn('Không thể kiểm tra quyền chmod nền:', error);

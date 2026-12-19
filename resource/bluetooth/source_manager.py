@@ -254,7 +254,7 @@ def install(fix_coexistence=True):
             'active': subprocess.run(['systemctl', 'is-active', '--quiet', unit], timeout=5).returncode == 0,
             'enabled': subprocess.run(['systemctl', 'is-enabled', '--quiet', unit], timeout=5).returncode == 0,
         }
-    backup = Path('/home/pi/VBot_AEC3/bluetooth_source_backups') / (time.strftime('%Y%m%d_%H%M%S') + '_' + str(os.getpid()))
+    backup = root.parent / 'VBot_AEC3/bluetooth_source_backups' / (time.strftime('%Y%m%d_%H%M%S') + '_' + str(os.getpid()))
     backup.mkdir(parents=True, exist_ok=True)
     for path, snapshot in snapshots.items():
         if snapshot is not None:

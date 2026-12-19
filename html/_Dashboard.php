@@ -558,6 +558,46 @@ include 'html_head.php';
         $programUpgradeMarker = null;
         $interfaceUpgradeAllowed = true;
         if ($Backup_Upgrade_Interface === "yes_interface_upgrade") {
+            if (!is_writable($VBot_Offline)) {
+                $interfaceUpgradeAllowed = false;
+                $Backup_Upgrade_Interface = "owner_job";
+                try {
+                    if (!empty($_POST['web_interface_cloud_backup_khi_cap_nhat'])) {
+                        throw new RuntimeException("Hãy sao lưu lên Drive riêng trước khi cập nhật bằng tài khoản chủ dự án.");
+                    }
+                    $project = realpath($VBot_Offline);
+                    if (!$project || !is_file($project.'/Update_Owner.py') || !function_exists('ssh2_connect')) {
+                        throw new RuntimeException("Thiếu Update_Owner.py hoặc PHP SSH2.");
+                    }
+                    $local = @ssh2_connect('127.0.0.1', (int)$ssh_port);
+                    if (!$local || !@ssh2_auth_password($local, $ssh_user, $ssh_password)) {
+                        throw new RuntimeException("Không đăng nhập được SSH nội bộ.");
+                    }
+                    $python = dirname($project).'/VBot_venv/bin/python';
+                    $args = ['systemd-run','--user','--collect','--no-block','--unit=vbot-dashboard-ota',
+                        '--working-directory='.$project, is_executable($python) ? $python : '/usr/bin/python3',
+                        $project.'/Update_Owner.py'];
+                    if (!empty($_POST['update_both_program_and_webui'])) $args[] = '--both';
+                    foreach (['keep_the_file_folder'=>'--keep=', 'exclude_files_folder'=>'--backup-exclude=',
+                              'exclude_file_format'=>'--backup-exclude-format='] as $field=>$prefix) {
+                        foreach ((array)($_POST[$field] ?? []) as $value) {
+                            if (is_string($value) && trim($value) !== '') $args[] = $prefix.$value;
+                        }
+                    }
+                    $cmd = implode(' ', array_map('escapeshellarg', $args));
+                    $stream = @ssh2_exec($local, $cmd.' 2>&1 && echo VBOT_JOB_OK');
+                    if (!$stream) throw new RuntimeException("Không gửi được lệnh cập nhật.");
+                    stream_set_blocking($stream, true);
+                    $reply = stream_get_contents($stream);
+                    fclose($stream);
+                    if (strpos($reply, 'VBOT_JOB_OK') === false) {
+                        throw new RuntimeException("Không tạo được tác vụ hoặc đã có cập nhật đang chạy.");
+                    }
+                    $messages[] = "Đã gửi yêu cầu kiểm tra và cập nhật kèm sao lưu cục bộ. Xem journalctl --user -u vbot-dashboard-ota.";
+                } catch (Throwable $e) {
+                    $messages[] = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
+                }
+            } else {
             $interfaceUpgradeAllowed = vbotAcquireUpgradeLock(
                 $VBot_Offline,
                 $messages,
@@ -565,6 +605,7 @@ include 'html_head.php';
                 $upgradeLockHandle,
                 $programUpgradeMarker
             );
+            }
         }
         foreach ($directoriessss as $directory) {
             createDirectory($directory);

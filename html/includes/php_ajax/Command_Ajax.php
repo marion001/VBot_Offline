@@ -33,7 +33,7 @@ if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $action = isset($_POST['action']) ? (string) $_POST['action'] : '';
 $allowedActions = [
-    'chmod_vbot', 'owner_vbot', 'apache_restart', 'restart_alsa', 'reload_services',
+    'chmod_vbot', 'repair_vbot_scan', 'owner_vbot', 'apache_restart', 'restart_alsa', 'reload_services',
     'serial_getty_ttyS0_start', 'serial_getty_ttyS0_stop',
     'serial_getty_ttyS0_enable', 'serial_getty_ttyS0_disable',
     'reboot_os',
@@ -134,6 +134,9 @@ if ($action === 'owner_vbot' && !preg_match('/^[a-z_][a-z0-9_-]*[$]?$/i', (strin
 }
 
 $commands = [];
+// Resolve Python on the SSH host, where the VBot account can access its venv.
+$vbotPip = 'py='.escapeshellarg(dirname(rtrim($VBot_Offline, '/')).'/VBot_venv/bin/python')
+    .'; if [ ! -x "$py" ]; then py=python3; fi; "$py" -m pip ';
 $responseOutput = '';
 $commandLog = '';
 $outputActions = [
@@ -151,6 +154,7 @@ $outputActions = [
 ];
 $successMessages = [
     'chmod_vbot' => 'Đã cấp quyền 0777 cho VBot và WebUI.',
+    'repair_vbot_scan' => 'Web UI đã có thể đọc danh sách thư mục VBot.',
     'owner_vbot' => 'Đã chuyển chủ sở hữu VBot và WebUI sang tài khoản '.$ssh_user.'.',
     'apache_restart' => 'Đã lên lịch khởi động lại Apache2.',
     'restart_alsa' => 'Đã khởi động lại dịch vụ ALSA.',
@@ -230,7 +234,18 @@ $successMessages = [
     'expand_rootfs_reboot' => 'Đã chạy mở rộng phân vùng thẻ nhớ (raspi-config --expand-rootfs) và lên lịch khởi động lại hệ thống.',
 ];
 
-if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
+if ($action === 'repair_vbot_scan') {
+    $root = realpath(dirname(__DIR__, 3));
+    $uid = function_exists('posix_geteuid') ? posix_geteuid() : 0;
+    if (!$root || $root === '/' || $root !== realpath($VBot_Offline) || $uid <= 0) {
+        vbotApiJsonResponse(['success'=>false, 'message'=>'Không xác định được thư mục hoặc tài khoản Web UI.'], 400);
+    }
+    if (!is_readable($root) || !is_executable($root)) {
+        $acl = 'u:'.$uid.':'.(is_writable($root) ? 'rwx' : 'r-x');
+        $maskOption = (fileperms($root) & 0070) === 0070 ? '-n ' : '';
+        $commands[] = ['command'=>'setfacl '.$maskOption.'-m '.escapeshellarg($acl).' -- '.escapeshellarg($root), 'label'=>$root];
+    }
+} elseif ($action === 'chmod_vbot' || $action === 'owner_vbot') {
     $targets = array_values(array_unique([
         rtrim($VBot_Offline, '/'),
         rtrim($HTML_VBot_Offline, '/'),
@@ -360,8 +375,8 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
         vbotApiJsonResponse(['success' => false, 'status' => 'error', 'message' => 'Phiên bản được chọn không hợp lệ.'], 400);
     }
     if ($action === 'install_picovoice') {
-        $pipFlag = (!empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: [])) ? '--break-system-packages ' : '';
-        $commands[] = ['command' => 'python3 -m pip install '.$pipFlag.escapeshellarg('picovoice=='.$version), 'label' => 'picovoice '.$version];
+        $pipFlag = (!empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: [])) ? '$(if [ "$py" = python3 ]; then echo --break-system-packages; fi) ' : '';
+        $commands[] = ['command' => $vbotPip.'install '.$pipFlag.escapeshellarg('picovoice=='.$version), 'label' => 'picovoice '.$version];
     } else {
         $destination = rtrim($VBot_Offline, '/').'/resource/picovoice/library';
         $url = 'https://github.com/Picovoice/porcupine/archive/refs/tags/v'.$version.'.zip';
@@ -479,9 +494,9 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
         'list_systemctl_enabled' => 'systemctl list-unit-files --state=enabled --no-pager --no-legend',
         'os_image_created' => "if [ -f /os_image_created.txt ]; then cat /os_image_created.txt; else printf 'Không lấy được thông tin phiên bản OS IMG'; fi",
         'sudo_alsactl_store' => 'sudo alsactl store',
-        'pip_show_all_lib' => 'pip list',
-        'pvporcupine_info' => 'pip show pvporcupine',
-        'picovoice_info' => 'pip show picovoice',
+        'pip_show_all_lib' => $vbotPip.'list',
+        'pvporcupine_info' => $vbotPip.'show pvporcupine',
+        'picovoice_info' => $vbotPip.'show picovoice',
         'alsamixer_soundcard_start' => 'sudo systemctl start wm8960-soundcard.service',
         'alsamixer_soundcard_stop' => 'sudo systemctl stop wm8960-soundcard.service',
         'alsamixer_soundcard_enable' => 'sudo systemctl enable /usr/src/wm8960-soundcard-1.0/wm8960-soundcard.service',
@@ -553,7 +568,7 @@ if ($action === 'chmod_vbot' || $action === 'owner_vbot') {
             .' --root '.escapeshellarg(rtrim($VBot_Offline, '/')).' --only bluetooth_agent --apply --install',
         'install_bluetooth_config_main' => 'sudo test -f '.escapeshellarg(rtrim($VBot_Offline, '/').'/resource/bluetooth/install_config_bluetooth.sh')
             .' && sudo bash '.escapeshellarg(rtrim($VBot_Offline, '/').'/resource/bluetooth/install_config_bluetooth.sh'),
-        'check_version_picovoice_porcupine' => 'pip show picovoice pvporcupine',
+        'check_version_picovoice_porcupine' => $vbotPip.'show picovoice 2>&1 && "$py" -m pip show pvporcupine',
         'list_time_zones' => 'timedatectl list-timezones', 'check_time_zones' => 'timedatectl',
         'fix_time_zones' => 'sudo test -f '.escapeshellarg(rtrim($VBot_Offline, '/').'/resource/timesyncd.conf')
             .' && sudo cp -- '.escapeshellarg(rtrim($VBot_Offline, '/').'/resource/timesyncd.conf').' /etc/systemd/timesyncd.conf'
@@ -594,6 +609,11 @@ foreach ($commands as $commandItem) {
     $commandLog .= "\n".($cleanOutput !== '' ? $cleanOutput : '[Khong co du lieu tra ve]');
     if ($exitCode !== 0) {
         error_log('Command AJAX '.$action.' failed for '.$commandLabel.' (exit '.$exitCode.'): '.$cleanOutput);
+        if (in_array($action, ['picovoice_info', 'check_version_picovoice_porcupine'], true)
+            && strpos($cleanOutput, 'Package(s) not found: picovoice') !== false) {
+            $cleanOutput = 'Môi trường Python đang kiểm tra chưa có gói picovoice. '
+                .'Trong mục Thư viện Picovoice Porcupine, chọn phiên bản rồi nhấn Cài Đặt Picovoice.';
+        }
         vbotApiJsonResponse([
             'success' => false,
             'status' => 'error',
@@ -602,9 +622,6 @@ foreach ($commands as $commandItem) {
             'command_log' => $commandLog,
             'data' => $commandLog,
         ], 500);
-    }
-    if (in_array($action, ['chmod_vbot', 'owner_vbot'], true)) {
-        @unlink(rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_chmod_scan_cache.json');
     }
     if (in_array($action, $outputActions, true)) {
         $responseOutput .= ($responseOutput === '' ? '' : "\n").$cleanOutput;
@@ -615,6 +632,13 @@ foreach ($commands as $commandItem) {
     }
 }
 
+if (in_array($action, ['chmod_vbot', 'owner_vbot', 'repair_vbot_scan'], true)) {
+    @unlink(rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vbot_chmod_scan_cache.json');
+    clearstatcache();
+    if (@scandir($VBot_Offline) === false) {
+        vbotApiJsonResponse(['success'=>false, 'message'=>'Web UI vẫn không đọc được thư mục gốc. Kiểm tra ACL và quyền thư mục cha.'], 500);
+    }
+}
 $responsePayload = [
     'success' => true,
     'status' => 'success',

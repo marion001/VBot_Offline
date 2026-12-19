@@ -8,6 +8,7 @@
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 require_once __DIR__ . '/includes/Google_Drive_Token.php';
+require_once __DIR__ . '/includes/OwnerJsonWrite.php';
 
 //Khóa liên tiến trình dùng chung với Lib_System.py và ghi file bằng rename nguyên tử.
 if (!function_exists('vbotAtomicWriteFile')) {
@@ -21,6 +22,9 @@ function vbotAtomicWriteFile($filePath, $content, $label = 'file', $alreadyLocke
     if (!is_dir($directory)) {
         error_log('[PHP FILE ERROR] Thư mục không tồn tại: '.$directory);
         return false;
+    }
+    if (!is_writable($directory) && ($alreadyLocked || in_array(basename($filePath), ['stt_token_google_cloud.json', 'tts_token_google_cloud.json'], true))) {
+        return vbotOwnerJsonWrite($filePath, $content);
     }
     $lockHandle = $alreadyLocked ? null : @fopen($filePath.'.lock', 'c+');
     if (!$alreadyLocked && is_resource($lockHandle)) @chmod($filePath.'.lock',0777);
@@ -419,6 +423,12 @@ if (!function_exists('vbotUpgradeValidatePackage')) {
         $root = rtrim($root, '/\\');
         if (!is_dir($root)) {
             return vbotUpgradeReportError($messages, $component, 'kiểm tra gói', 'Thư mục gói cập nhật không tồn tại: ' . $root);
+        }
+        if ($component === 'INTERFACE' && is_file(__DIR__.'/includes/OwnerJsonWrite.php')) {
+            $requiredPaths[] = (in_array('html/Configuration.php', $requiredPaths, true) ? 'html/' : '').'includes/OwnerJsonWrite.php';
+        }
+        if ($component === 'PROGRAM' && is_file(dirname(__DIR__).'/Audio_Devices.py') && !glob($root.'/Audio_Devices*.so')) {
+            $requiredPaths[] = 'Audio_Devices.py';
         }
         foreach ($requiredPaths as $relativePath) {
             $path = $root . '/' . ltrim($relativePath, '/\\');
@@ -884,6 +894,7 @@ if (count($files) > 0) {
 if (!function_exists('vbotHostArch')) {
     function vbotHostArch() {
         $m = strtolower(trim((string) php_uname('m')));
+        if (PHP_INT_SIZE === 4 && in_array($m, ['arm64','aarch64'], true)) $m = 'armv7l';
         if ($m === 'aarch64' || $m === 'arm64') return 'aarch64';
         if ($m === 'armv7l' || $m === 'armv6l' || $m === 'armhf' || $m === 'arm') return 'armhf';
         return $m;
