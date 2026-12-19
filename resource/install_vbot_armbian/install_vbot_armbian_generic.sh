@@ -12,20 +12,228 @@ branch=main-arm64
 requirements=
 lan=
 passwordless=false
+python_archive=
+archive_sha256=a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a
+python_lock=/var/lib/vbot-armbian/python-requirements.txt
+reference_manifest=$vbot_root/resource/pip_list_lib_armbian_bookworm_aarch64.txt
+apt_requirements=(
+    acl sudo git curl openssh-server dbus-user-session rsync
+    apache2 libapache2-mod-php php-cli php-curl php-mbstring php-xml php-zip php-ssh2 php-gd php-sqlite3 composer
+    python3-pip python3-dev python3-dbus python3-gi python3-pyaudio python3-nmap python3-requests
+    python3-numpy python3-psutil python3-pil python3-scipy python3-cairo python3-bs4 python3-pydbus
+    build-essential pkg-config swig libasound2-dev portaudio19-dev libspeexdsp-dev libffi-dev
+    libjpeg-dev zlib1g-dev libfreetype6-dev libopenjp2-7-dev libtiff-dev libwebp-dev libxml2-dev libxslt1-dev
+    alsa-utils libasound2 libportaudio2 libopus0 libsndfile1 libvlc5 vlc vlc-plugin-base ffmpeg
+    usbutils nmap iputils-ping iw rfkill dnsmasq-base mosquitto avahi-daemon bluez
+)
+python_imports=(
+    aiofiles aiohttp alsaaudio bs4 dbus edge_tts flask flask_cors gi
+    google.auth google.generativeai google.cloud.speech_v1p1beta1 google.cloud.texttospeech
+    Levenshtein micro_features_cpp numpy nmap opuslib paho.mqtt.client PIL psutil pyaudio pydbus
+    picovoice pvporcupine pvrhino pvrecorder pytubefix requests schedule scipy
+    sounddevice speexdsp_ns speech_recognition tinytuya usb.core vlc webrtcvad yt_dlp zeroconf
+)
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
     echo 'Usage: bash install_vbot_armbian_generic.sh --check | --verify'
-    echo '       sudo bash install_vbot_armbian_generic.sh --install [--lan CIDR] [--requirements FILE] [--sudo-nopasswd]'
+    echo '       sudo bash install_vbot_armbian_generic.sh --install [--lan CIDR] [--requirements FILE | --python-archive n5.tar] [--sudo-nopasswd]'
+    echo '       sudo bash install_vbot_armbian_generic.sh --repair-deps [--requirements FILE]'
+}
+
+missing_apt_packages() {
+    local package
+    for package in "${apt_requirements[@]}"; do
+        if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) != installed ]]; then
+            printf '%s\n' "$package"
+        fi
+    done
+}
+
+install_apt_dependencies() {
+    local -a missing
+    mapfile -t missing < <(missing_apt_packages)
+    if (( ${#missing[@]} > 0 )); then
+        apt-get update
+        apt-get install -y --no-install-recommends --no-remove "${missing[@]}"
+    fi
+}
+
+as_vbot() {
+    if [[ $(id -un) == "$account" ]]; then
+        "$@"
+    else
+        runuser -u "$account" -- "$@"
+    fi
+}
+
+check_python_dependencies() {
+    local status=0
+    as_vbot "$python" -m pip check || status=1
+    as_vbot "$python" - "${python_imports[@]}" <<'PY' || status=1
+import subprocess
+import sys
+
+failed = []
+for module in sys.argv[1:]:
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", "import importlib, sys; importlib.import_module(sys.argv[1])", module],
+            capture_output=True, text=True, timeout=25,
+        )
+    except subprocess.TimeoutExpired:
+        failed.append(f"{module}: import timed out")
+        continue
+    if result.returncode:
+        message = result.stderr.strip().splitlines()
+        detail = message[-1] if message else f"exit {result.returncode}"
+        failed.append(f"{module}: {detail}")
+if failed:
+    print("Python module checks failed:", *failed, sep="\n", file=sys.stderr)
+    sys.exit(1)
+print(f"Imported all {len(sys.argv) - 1} Python modules in the dependency check.")
+PY
+    return "$status"
+}
+
+write_python_lock() {
+    "$python" - "$reference_manifest" "$requirements" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+reference, overrides = sys.argv[1:]
+pattern = re.compile(r"([A-Za-z0-9][A-Za-z0-9_.-]*)(?:==|\s+)([A-Za-z0-9][A-Za-z0-9.!+_-]*)")
+packages = {}
+
+def record(line, *, pinned_only=False):
+    text = line.split("#", 1)[0].strip()
+    if not text:
+        return
+    match = pattern.fullmatch(text)
+    if not match or (pinned_only and "==" not in text):
+        raise SystemExit(f"Expected an exact Python package version: {text}")
+    name = re.sub(r"[-_.]+", "-", match[1].lower())
+    packages[name] = match[2]
+
+for line in Path(reference).read_text(encoding="utf-8").splitlines()[2:]:
+    record(line)
+if not packages:
+    raise SystemExit("The Armbian Python version manifest is empty.")
+if overrides:
+    for line in Path(overrides).read_text(encoding="utf-8").splitlines():
+        record(line, pinned_only=True)
+if packages.get("speexdsp-ns") != "0.1.2":
+    raise SystemExit("This installer builds SpeexDSP NS 0.1.2 from the pinned source revision.")
+for name, version in sorted(packages.items()):
+    print(f"{name}=={version}")
+PY
+}
+
+check_python_versions() {
+    local list=$1
+    as_vbot "$python" - "$list" <<'PY'
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+import sys
+
+locked = dict(line.split("==", 1) for line in Path(sys.argv[1]).read_text().splitlines() if line)
+bad = []
+for name, expected in locked.items():
+    try:
+        installed = version(name)
+    except PackageNotFoundError:
+        installed = "<missing>"
+    if installed != expected:
+        bad.append(f"{name}: expected {expected}, found {installed}")
+if bad:
+    print("Python version checks failed:", *bad, sep="\n", file=sys.stderr)
+    sys.exit(1)
+print(f"All {len(locked)} pinned Python package versions match.")
+PY
+}
+
+check_native_dependencies() {
+    local obj missing=0 report found=0
+    for obj in "$vbot_root"/*.cpython-311-aarch64-linux-gnu.so; do
+        [[ -f $obj ]] || continue
+        found=1
+        if ! report=$(ldd "$obj" 2>&1); then
+            printf 'Cannot inspect %s: %s\n' "$obj" "$report" >&2
+            missing=1
+        elif grep -q '=> not found' <<<"$report"; then
+            printf 'Missing shared libraries in %s:\n' "$obj" >&2
+            grep '=> not found' <<<"$report" >&2
+            missing=1
+        fi
+    done
+    if (( found )); then echo 'Checked shared-library links in the ARM64 extensions.'; fi
+    if (( missing )); then fail 'Install the Debian packages that provide the shared libraries listed above.'; fi
+}
+
+check_web_dependencies() {
+    as_vbot php -r '
+        foreach (["curl", "gd", "mbstring", "sqlite3", "ssh2", "xml", "zip"] as $name) {
+            if (!extension_loaded($name)) {
+                fwrite(STDERR, "Missing PHP extension: ".$name.PHP_EOL);
+                exit(1);
+            }
+        }
+        require $argv[1];
+        exit(class_exists("Google\\Service\\Drive") ? 0 : 1);
+    ' "$vbot_home/_VBot_Library/google-api-php-client/vendor/autoload.php"
+}
+
+install_python_dependencies() {
+    local requirements_for_box="$work/requirements-armbian.txt" archive_site box_site
+    local resolved_lock="$work/python-requirements.txt"
+    chmod o+x "$work"
+    if [[ $mode == --repair-deps && -z $requirements && -r $python_lock ]]; then
+        cp -- "$python_lock" "$resolved_lock"
+    else
+        write_python_lock > "$resolved_lock"
+    fi
+    grep -vx 'speexdsp-ns==0.1.2' "$resolved_lock" > "$requirements_for_box"
+    chmod 0644 "$resolved_lock" "$requirements_for_box"
+    if [[ -n $python_archive ]]; then
+        # Restore only the vetted CPython 3.11 package tree. The runtime and
+        # settings archives contain Magicsee-specific units and drivers.
+        box_site=$(as_vbot "$python" -m site --user-site)
+        [[ $box_site == "$vbot_home/.local/lib/python3.11/site-packages" ]] ||
+            fail 'Unexpected Python user package directory.'
+        [[ ! -d $box_site || -z $(find "$box_site" -mindepth 1 -maxdepth 1 -print -quit) ]] ||
+            fail 'The verified archive requires an empty Python user package directory.'
+        tar -xOf "$python_archive" python.gz | tar --no-same-owner -xz -C "$work"
+        archive_site="$work/home/tuyen/VBot_venv/lib/python3.11/site-packages"
+        [[ -d $archive_site ]] || fail 'Python package directory was not found in the archive.'
+        as_vbot mkdir -p "$box_site"
+        rsync -a --chown="$account:$(id -gn "$account")" --exclude=__pycache__ "$archive_site/" "$box_site/"
+    fi
+    as_vbot "$python" -m pip install --user --break-system-packages -r "$requirements_for_box"
+    if ! as_vbot "$python" -c 'from importlib.metadata import version; from speexdsp_ns import NoiseSuppression; raise SystemExit(version("speexdsp-ns") != "0.1.2")' >/dev/null 2>&1; then
+        # Rebuild the exact reference version if there is no usable installed copy.
+        as_vbot "$python" -m pip install --user --break-system-packages --force-reinstall --no-deps \
+            'git+https://github.com/TeaPoly/speexdsp-ns-python.git@8af784a230e23f4eeaa4a58111774ad0864b1f0b'
+    fi
+    check_python_versions "$resolved_lock"
+    check_python_dependencies
+    check_native_dependencies
+    install -Dm644 "$resolved_lock" "$python_lock"
+    dpkg-query -W -f='${Package}\t${Version}\n' "${apt_requirements[@]}" > "$work/apt-versions.tsv"
+    install -Dm644 "$work/apt-versions.tsv" /var/lib/vbot-armbian/apt-versions.tsv
 }
 
 mode=${1:---check}
 if (($#)); then shift; fi
 while (($#)); do
     case "$1" in
-        --lan|--requirements)
+        --lan|--requirements|--python-archive)
             (($# >= 2)) || fail "Missing value for $1"
-            if [[ $1 == --lan ]]; then lan=$2; else requirements=$(realpath -e -- "$2"); fi
+            case "$1" in
+                --lan) lan=$2 ;;
+                --requirements) requirements=$(realpath -e -- "$2") ;;
+                --python-archive) python_archive=$(realpath -e -- "$2") ;;
+            esac
             shift 2 ;;
         --sudo-nopasswd) passwordless=true; shift ;;
         *) usage; exit 2 ;;
@@ -38,11 +246,15 @@ case "$mode" in
         [[ $(id -un) == "$account" ]] || fail "Run --verify as $account"
         for unit in apache2 ssh mosquitto avahi-daemon; do systemctl is-active "$unit"; done
         systemctl --user is-active VBot_Offline.service
-        "$python" -m pip check
+        [[ -r $python_lock ]] || fail 'Python version record missing. Run --repair-deps as root first.'
+        check_python_versions "$python_lock"
+        check_python_dependencies
+        check_native_dependencies
+        check_web_dependencies
         curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/
         curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/vbot_api_external/
         exit ;;
-    --check|--install) ;;
+    --check|--install|--repair-deps) ;;
     *) usage; exit 2 ;;
 esac
 
@@ -53,6 +265,26 @@ esac
     fail 'Armbian installation could not be identified.'
 [[ $("$python" -c 'import sysconfig; print(sysconfig.get_config_var("SOABI"))') == cpython-311-aarch64-linux-gnu ]] ||
     fail 'Expected CPython 3.11 ARM64 for the main-arm64 release.'
+
+if [[ -n $python_archive ]]; then
+    [[ $mode != --repair-deps && -z $requirements ]] ||
+        fail '--python-archive is for a fresh installation and cannot be combined with --requirements.'
+    [[ $(sha256sum -- "$python_archive" | awk '{print $1}') == "$archive_sha256" ]] ||
+        fail 'Python archive SHA-256 does not match the verified Magicsee N5 backup.'
+fi
+
+if [[ $mode == --repair-deps ]]; then
+    (( EUID == 0 )) || fail 'Run --repair-deps with sudo.'
+    [[ -f $vbot_root/Config.json && -f $reference_manifest ]] ||
+        fail "Existing VBot installation or ARM64 version manifest not found at $vbot_root."
+    work=$(mktemp -d /var/tmp/vbot-generic.XXXXXXXX)
+    trap 'rm -rf -- "$work"' EXIT
+    export DEBIAN_FRONTEND=noninteractive
+    install_apt_dependencies
+    install_python_dependencies
+    echo 'Dependency repair complete. Restart VBot when ready, then run --verify as pi.'
+    exit
+fi
 
 if [[ -z $lan ]]; then
     lan=$(ip -4 route show scope link | awk '$1 ~ /^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/ && $3 ~ /^e/ && !seen++ {print $1}')
@@ -72,6 +304,11 @@ if id "$account" >/dev/null 2>&1; then
         fail 'Existing pi account has an unexpected home or UID.'
 fi
 echo "Preflight OK. WebUI LAN: $lan."
+if [[ $mode == --check ]]; then
+    echo 'APT packages to install if absent:'
+    missing_apt_packages
+    exit 0
+fi
 [[ $mode == --install ]] || exit 0
 (( EUID == 0 )) || fail 'Run --install with sudo.'
 [[ ! -e $vbot_root ]] || fail "Existing $vbot_root found. Back up the existing installation before running a fresh install."
@@ -88,13 +325,7 @@ read -rsp 'Password for the WebUI login page: ' webui_password </dev/tty; echo
 work=$(mktemp -d /var/tmp/vbot-generic.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends \
-    acl sudo git curl openssh-server dbus-user-session \
-    apache2 libapache2-mod-php php-cli php-curl php-mbstring php-xml php-zip php-ssh2 php-gd php-sqlite3 composer \
-    python3-pip python3-dev python3-dbus python3-gi python3-pyaudio python3-nmap python3-requests \
-    build-essential pkg-config libasound2-dev portaudio19-dev libspeexdsp-dev \
-    alsa-utils vlc ffmpeg usbutils nmap mosquitto avahi-daemon bluez
+install_apt_dependencies
 if ! id "$account" >/dev/null 2>&1; then
     useradd -m -U -s /bin/bash "$account"
 fi
@@ -102,23 +333,13 @@ usermod -aG sudo,audio,video,plugdev "$account"
 printf '%s:%s\n' "$account" "$vbot_password" | chpasswd
 runuser -u "$account" -- git clone --single-branch --branch "$branch" -- "$repo" "$vbot_root"
 cd "$vbot_root"
-for file in Config.json html/Configuration.php html/includes/OwnerJsonWrite.php Start.py; do
+for file in Config.json html/Configuration.php html/includes/OwnerJsonWrite.php Start.py resource/pip_list_lib_armbian_bookworm_aarch64.txt; do
     [[ -s $file ]] || fail "Missing release file: $file"
 done
 [[ -s VBot.py || -s VBot.cpython-311-aarch64-linux-gnu.so ]] ||
     fail 'The release does not contain VBot for CPython 3.11 ARM64.'
 
-if [[ -z $requirements ]]; then
-    # The upstream list includes a Pi-only physical LED driver.
-    requirements_for_box="$work/requirements-armbian.txt"
-    awk '!/^[[:space:]]*rpi-ws281x([[:space:]<>=!~;]|$)/' resource/requirements_arm64.txt > "$requirements_for_box"
-    chmod o+x "$work"
-    chmod 0644 "$requirements_for_box"
-else
-    requirements_for_box=$requirements
-fi
-runuser -u "$account" -- "$python" -m pip install --user --break-system-packages -r "$requirements_for_box"
-runuser -u "$account" -- "$python" -m pip check
+install_python_dependencies
 
 runuser -u "$account" -- "$python" - 3<<<"$vbot_password" 4<<<"$webui_password" <<'PY'
 import json
@@ -186,6 +407,7 @@ runuser -u "$account" -- cp html/includes/other_data/Google_Driver_PHP/composer.
 runuser -u "$account" -- composer --working-dir="$drive_dir" install --no-dev --no-interaction --prefer-dist
 setfacl -m u:www-data:--x "$vbot_home/_VBot_Library"
 setfacl -R -m u:www-data:rX "$drive_dir"
+check_web_dependencies
 
 api_port=$("$python" -c 'import json; n=int(json.load(open("Config.json"))["api"].get("port",5002)); assert 0<n<65536; print(n)')
 cat > /etc/apache2/sites-available/vbot-armbian.conf <<EOF
@@ -253,4 +475,8 @@ systemctl start "user@$uid.service"
 runuser -u "$account" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user daemon-reload
 runuser -u "$account" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user enable --now VBot_Offline.service
 curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/
+if ! curl -fsS -o /dev/null --max-time 5 --retry 15 --retry-delay 3 --retry-connrefused \
+    http://127.0.0.1/vbot_api_external/; then
+    fail 'VBot API did not become ready. Check systemctl --user status VBot_Offline and the user journal as pi.'
+fi
 echo 'Installed common VBot runtime. Log in as pi and use --verify after the service starts.'
