@@ -435,9 +435,16 @@ include_once 'Configuration.php';
           <li>
             <hr class="dropdown-divider">
           </li>
+          <li>
+            <button type="button" class="dropdown-item d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#donateAuthorModal">
+              <i class="bi bi-heart-fill text-danger"></i>
+              <span>Donate</span>
+            </button>
+          </li>
           <?php
           if ($Config['contact_info']['user_login']['active']) {
-            echo '<li>
+            echo '<li><hr class="dropdown-divider"></li>
+                    <li>
                       <a class="dropdown-item d-flex align-items-center" onclick="loading(\'show\')" href="Login.php?logout">
                         <font color=red><i class="bi bi-box-arrow-right"></i>
                         <span>Đăng xuất</span></font>
@@ -484,3 +491,20 @@ include_once 'Configuration.php';
     }
   </script>
 </header>
+<div class="modal fade" id="donateAuthorModal" tabindex="-1" aria-labelledby="donateAuthorModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content bg-dark text-light border-warning">
+      <div class="modal-header border-secondary py-2">
+        <h5 class="modal-title text-warning fw-semibold" id="donateAuthorModalLabel"><i class="bi bi-heart-fill text-danger me-1"></i> Donate Ủng Hộ Tác Giả</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <p class="small text-secondary mb-2">Cảm ơn bạn đã sử dụng <strong class="text-info">VBot Assistant</strong>! Mọi sự ủng hộ của bạn là động lực để tác giả tiếp tục duy trì và phát triển thêm nhiều tính năng mới.</p>
+        <img src="assets/img/Donate.jpg" alt="Donate Ủng Hộ Tác Giả" loading="lazy" class="img-fluid rounded border border-warning shadow" style="max-height:70vh;object-fit:contain">
+      </div>
+      <div class="modal-footer border-secondary py-2 justify-content-center">
+        <button type="button" class="btn btn-outline-warning btn-sm px-4" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>

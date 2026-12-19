@@ -449,15 +449,18 @@ include 'html_head.php';
                 </a>
               </div>
               <!-- End Logo -->
-              <div class="card">
+              <div class="card w-100">
                 <div class="card-body">
                   <!-- Default Tabs -->
-                  <ul class="nav nav-tabs" id="myTab" role="tablist">
+                  <ul class="nav nav-tabs flex-nowrap nav-fill" id="myTab" role="tablist">
                     <li class="nav-item" role="presentation">
-                      <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home" type="button" role="tab" aria-controls="home" aria-selected="true">Đăng Nhập</button>
+                      <button class="nav-link active text-nowrap px-2" id="home-tab" data-bs-toggle="tab" data-bs-target="#home" type="button" role="tab" aria-controls="home" aria-selected="true">Đăng Nhập</button>
                     </li>
                     <li class="nav-item" role="presentation">
-                      <button class="nav-link" id="quenmatkhau-tab" data-bs-toggle="tab" data-bs-target="#quenmatkhau" type="button" role="tab" aria-controls="quenmatkhau" aria-selected="false" tabindex="-1">Quên Mật Khẩu</button>
+                      <button class="nav-link text-nowrap px-2" id="quenmatkhau-tab" data-bs-toggle="tab" data-bs-target="#quenmatkhau" type="button" role="tab" aria-controls="quenmatkhau" aria-selected="false" tabindex="-1">Quên Mật Khẩu</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link text-danger text-nowrap px-2" id="donate-tab" data-bs-toggle="modal" data-bs-target="#donateAuthorModal" type="button"><i class="bi bi-heart-fill text-danger me-1"></i>Donate</button>
                     </li>
                   </ul>
                   <div class="tab-content pt-2">
@@ -516,6 +519,23 @@ include 'html_head.php';
     </div>
   </main>
   <!-- End #main -->
+  <div class="modal fade" id="donateAuthorModal" tabindex="-1" aria-labelledby="donateAuthorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-light border-warning">
+        <div class="modal-header border-secondary py-2">
+          <h5 class="modal-title text-warning fw-semibold" id="donateAuthorModalLabel"><i class="bi bi-heart-fill text-danger me-1"></i> Donate Ủng Hộ Tác Giả</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center">
+          <p class="small text-secondary mb-2">Cảm ơn bạn đã sử dụng <strong class="text-info">VBot Assistant</strong>! Mọi sự ủng hộ của bạn là động lực để tác giả tiếp tục duy trì và phát triển thêm nhiều tính năng mới.</p>
+          <img src="assets/img/Donate.jpg" alt="Donate Ủng Hộ Tác Giả" loading="lazy" class="img-fluid rounded border border-warning shadow" style="max-height:70vh;object-fit:contain">
+        </div>
+        <div class="modal-footer border-secondary py-2 justify-content-center">
+          <button type="button" class="btn btn-outline-warning btn-sm px-4" data-bs-dismiss="modal">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
   <p style="display: none;" id="loading_show"></p>
 
