@@ -8,9 +8,21 @@ Chương trình chạy trên IMG OS: **Armbian_bookworm_arm64_server_...**
 | --- | --- |
 | Magicsee N5, Amlogic S905X, RAM 2 GB, ROM 16 GB, ảnh Bookworm ARM64 đã thử | Dùng [bộ cài và hướng dẫn Magicsee N5](install_vbot_armbian_bookworm_aarch64.MD). |
 | TV Box khác đã boot Armbian Bookworm ARM64 và có CPython 3.11 | Dùng [bộ cài chung](install_vbot_armbian_generic.sh). |
-| Ảnh Armbian có ABI khác | Đối chiếu bản phát hành và cài thủ công theo các bước bên dưới. tìm đúng nhóm IMG **`Armbian_bookworm_arm64_server_...`** |
+| Ảnh Armbian có ABI khác | Chạy kiểm tra bên dưới. Nếu muốn dùng bộ cài hiện tại, chọn ảnh Bookworm ARM64 và DTB phù hợp với bo mạch. |
 
 Bộ cài tự động Magicsee N5 kiểm tra DTB gốc và thiết bị Bluetooth cụ thể trước khi cài. Giữ DTB, firmware, cấu hình ALSA và bộ thư viện đúng cho Box của bạn. Hai máy cùng SoC vẫn có thể dùng bo mạch và chip Wi-Fi hoặc Bluetooth khác nhau.
+
+## Kiểm tra tương thích trước khi cài
+
+Cắm LAN, SSH vào Box rồi chép [check_vbot_compatibility.sh](check_vbot_compatibility.sh) lên máy. Chạy trong thư mục chứa tệp:
+
+```bash
+bash check_vbot_compatibility.sh
+```
+
+Script chỉ đọc thông tin hệ thống. Kết quả **Đủ điều kiện cơ bản** cho phép chuyển sang bước kiểm tra riêng của bộ cài. Nếu báo **Chưa đủ điều kiện**, đọc các dòng `[CHƯA ĐẠT]` để biết cần xử lý gì. Ví dụ, Armbian Trixie có Python 3.13 sẽ báo khác ABI của bản VBot Bookworm dùng Python 3.11. Các dòng `[LƯU Ý]` về Wi-Fi, Bluetooth, mic hoặc loa giúp kiểm tra thiết bị tùy chọn.
+
+Thêm `--online` nếu muốn kiểm tra kết nối tới GitHub và kho Debian. Nếu bộ cài cần chỉ định mạng LAN, dùng cùng CIDR khi kiểm tra, ví dụ `bash check_vbot_compatibility.sh --lan 192.168.1.0/24`.
 
 ## Cắm LAN khi cài lần đầu
 
@@ -68,7 +80,7 @@ Nếu đã cài Wi-Fi Manager riêng, dùng `systemctl is-active vbot-wifi-manag
 
 ## Cài tự động trên các TV Box Bookworm ARM64 khác
 
-Sau khi Box boot đúng ảnh và SSH qua Ethernet, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) lên Box. Chạy hai lệnh sau ở thư mục chứa script:
+Sau khi `check_vbot_compatibility.sh` báo đủ điều kiện cơ bản, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) lên Box. Chạy `--check` của bộ cài trước. Nếu bước này đạt, chạy `--install`:
 
 ```bash
 bash install_vbot_armbian_generic.sh --check
