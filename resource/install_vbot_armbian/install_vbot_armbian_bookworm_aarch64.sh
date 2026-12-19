@@ -213,6 +213,12 @@ install -d -o pi -g pi -m750 "$root/Backup_Upgrade"
 install -d -o pi -g pi -m2750 "$root/Backup_Upgrade/Backup_Config"
 setfacl -m u:www-data:--x "$root/Backup_Upgrade"
 setfacl -m u:www-data:rwx "$root/Backup_Upgrade/Backup_Config"
+install -d -o pi -g pi -m2750 "$root/html/Backup_Upgrade"
+setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:pi:rwx "$root/html/Backup_Upgrade"
+for scratch in "$root"/html/Backup_Upgrade/{Download,Extract,Backup_Interface,Backup_Program}; do
+ install -d -o pi -g pi -m2750 "$scratch"
+ setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:pi:rwx "$scratch"
+done
 for scan_data in VBot_Server_Data VBot_Client_Data; do
  scan_dir="$root/html/includes/other_data/$scan_data"
  install -d -o pi -g pi -m2750 "$scan_dir"
@@ -242,6 +248,12 @@ for pair in dlna_renderer:dlna-renderer spotify:spotify-connect; do
 done
 a2enmod proxy proxy_http
 a2ensite 000-default
+cat > /etc/apache2/conf-available/vbot-backup-private.conf <<EOF
+<Directory "$root/html/Backup_Upgrade">
+    Require all denied
+</Directory>
+EOF
+a2enconf vbot-backup-private
 apachectl configtest
 install -Dm644 "$assets/rtl8723bs_config.bin" /lib/firmware/updates/rtl_bt/rtl8723bs_config.bin
 install -m644 "$assets/$dt-rtl8723bs-test.dtb" "$boot/"
