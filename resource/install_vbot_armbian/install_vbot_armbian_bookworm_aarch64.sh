@@ -292,7 +292,7 @@ runuser -u pi -- sudo -n /usr/bin/true
 systemctl restart apache2
 # Khoi tao softvol VBot_DAC_Speaker va luu vao asound.state de khong bao loi luc moi boot
 if aplay -l 2>/dev/null | grep -q 'ArrayUAC10'; then
- aplay -D default -q /dev/zero -d 0 -f S16_LE -r 16000 -c 2 2>/dev/null || true
+ head -c 6400 /dev/zero | timeout 5 aplay -D default -q -t raw -f S16_LE -r 16000 -c 2 2>/dev/null || true
  amixer -c ArrayUAC10 sset VBot_DAC_Speaker 55% >/dev/null 2>&1 || true
  alsactl store >/dev/null 2>&1 || true
 fi
