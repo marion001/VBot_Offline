@@ -80,10 +80,18 @@ Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `b
 | Nhóm cấu hình | Bộ cài chung |
 | --- | --- |
 | Phần dùng chung từ lần cài Magicsee N5 | Tài khoản `pi`, mã VBot, pip cho Python hệ thống, kiểm tra phụ thuộc, Apache/PHP/SSH2, proxy API, Composer cho Google Drive, Apache ACL, thư mục sao lưu/quét thiết bị, service VBot, Mosquitto và Avahi. |
-| Tùy chọn | Dùng `--lan 192.168.1.0/24` để chọn CIDR LAN của bạn. Dùng `--requirements /đường/dẫn/requirements-box.txt` nếu có bộ phụ thuộc đã kiểm thử cho ảnh. Dùng `--sudo-nopasswd` nếu muốn cấp toàn quyền sudo không mật khẩu cho `pi` như trên Box tham chiếu. |
+| Tùy chọn | Dùng `--lan 192.168.1.0/24` để chọn CIDR LAN của bạn. Dùng `--requirements /đường/dẫn/requirements-box.txt` cho các phiên bản thay thế đã kiểm thử, dạng `gói==phiên_bản`. Dùng `--python-archive /đường/dẫn/n5.tar` để lấy riêng bộ gói Python đã thử từ bản sao Magicsee N5 cho ảnh có cùng ABI. Hai tùy chọn danh sách riêng và archive dùng riêng từng lần. Dùng `--sudo-nopasswd` nếu muốn cấp toàn quyền sudo không mật khẩu cho `pi`. |
 | Phần theo từng bo mạch | DTB, firmware UART Bluetooth, ALSA loopback, BlueALSA tùy biến, AEC3, AirPlay, Multiroom, EQ, HomeKit, BLE cấp Wi-Fi, AP dự phòng, DLNA và Spotify cần chuẩn bị riêng trước khi bật. Script giữ cấu hình boot của ảnh đang chạy và dùng âm thanh ALSA cơ bản. |
 
-Mặc định script cài từ `resource/requirements_arm64.txt` của nhánh phát hành và bỏ driver LED GPIO dành riêng cho Pi. Nếu pip báo lỗi giải phụ thuộc trên ảnh của bạn, sử dụng danh sách đã rà cho Box. Google Drive vẫn cần thông tin OAuth cá nhân.
+Mặc định script dùng **142 phiên bản Python đã đối chiếu** trong `resource/pip_list_lib_armbian_bookworm_aarch64.txt`. Các gói APT được lấy từ kho Bookworm của ảnh, chỉ cài thêm gói còn thiếu và ghi lại phiên bản thực vào `/var/lib/vbot-armbian/apt-versions.tsv`. Với Python, pip cài hoặc điều chỉnh đúng phiên bản đã khóa. SpeexDSP NS 0.1.2 được build từ revision cố định nếu chưa nạp được bản đúng. Script đối chiếu lại từng phiên bản, chạy `pip check`, thử import các mô-đun và kiểm tra thư viện động của các tệp `.so` ARM64. Khi dùng `--python-archive`, script kiểm tra SHA-256 rồi chỉ khôi phục gói Python. DTB, firmware, binary và cấu hình hệ thống của Magicsee N5 vẫn thuộc bộ cài riêng.
+
+Nếu VBot đã có trên Box và chỉ cần sửa thư viện, chạy:
+
+```bash
+sudo bash install_vbot_armbian_generic.sh --repair-deps
+```
+
+Chế độ này cài APT/pip còn thiếu, khôi phục đúng các phiên bản đã ghi trong `/var/lib/vbot-armbian/python-requirements.txt` nếu có, rồi chạy kiểm tra lại. Cấu hình VBot, âm thanh và các unit đang dùng được giữ nguyên. Kết quả cũng là mốc so sánh của `Lib_pip.php` trên bản WebUI có hỗ trợ. Nếu một gói đúng phiên bản không có wheel tương thích, hãy xem lỗi build hoặc dùng archive đã xác minh khi cài mới. Google Drive vẫn cần thông tin OAuth cá nhân.
 
 Sau khi cài, đăng nhập SSH bằng `pi` và chạy từ thư mục chứa script:
 

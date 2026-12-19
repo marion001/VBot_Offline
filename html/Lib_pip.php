@@ -158,15 +158,26 @@ include 'html_head.php';
             $localPipListPath = $VBot_Offline . 'resource/pip_list_lib.txt';
           }
           $boxManifest = rtrim($VBot_Offline, '/').'/resource/pip_list_lib_armbian_bookworm_aarch64.txt';
+          $boxLock = '/var/lib/vbot-armbian/python-requirements.txt';
+          $hasBoxLock = is_file(rtrim($VBot_Offline, '/').'/.vbot-managed-permissions')
+            && is_readable($boxLock) && @fileowner($boxLock) === 0;
           $osRelease = (string) @file_get_contents('/etc/os-release');
           $isVBotBox = $isArm64 && PHP_INT_SIZE === 8
             && preg_match('/^VERSION_CODENAME="?bookworm"?$/m', $osRelease)
             && is_file('/os_image_created.txt')
             && strpos((string) @file_get_contents('/os_image_created.txt'), 'Armbian-Bookworm-aarch64') !== false;
-          if ($isVBotBox && !$venvMode) {
+          if (($isVBotBox || $hasBoxLock) && !$venvMode) {
             $pipInstallPrefix = 'python3 -m pip install --user --break-system-packages ';
           }
-          if ($isVBotBox) {
+          if ($hasBoxLock) {
+            $mainPackages = [];
+            foreach (@file($boxLock, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+              if (preg_match('/^([A-Za-z0-9][A-Za-z0-9_.-]*)==([A-Za-z0-9][A-Za-z0-9.!+_-]*)$/D', $line, $match)) {
+                $mainPackages[$match[1]] = $match[2];
+              }
+            }
+            if (!$mainPackages) throw new RuntimeException('Không đọc được danh sách phiên bản của bộ cài Armbian.');
+          } elseif ($isVBotBox) {
             $mainPackages = parsePipFile($boxManifest);
           } else {
             $mainPackages_git = @file_get_contents("https://raw.githubusercontent.com/$userName/$repoName/refs/heads/" . rawurlencode($updateBranch) . "/$remotePipListPath", false, $pipHttpCtx);
