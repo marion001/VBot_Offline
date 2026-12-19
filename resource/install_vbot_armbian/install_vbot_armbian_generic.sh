@@ -62,6 +62,16 @@ install_apt_dependencies() {
     fi
 }
 
+report_wifi_readiness() {
+    if ! command -v nmcli >/dev/null || ! systemctl is-active --quiet NetworkManager.service; then
+        echo 'Wi-Fi setup in Wifi.php requires an active NetworkManager. This image can still use Ethernet.' >&2
+    elif ! nmcli -t -f TYPE device status | awk '$0 == "wifi" {found=1} END {exit !found}'; then
+        echo 'NetworkManager is active but has no Wi-Fi interface. Check the Box driver or attach a supported USB Wi-Fi adapter.' >&2
+    else
+        echo 'NetworkManager detects a Wi-Fi interface.'
+    fi
+}
+
 as_vbot() {
     if [[ $(id -un) == "$account" ]]; then
         "$@"
@@ -269,6 +279,8 @@ case "$mode" in
     --help|-h) usage; exit ;;
     --verify)
         [[ $(id -un) == "$account" ]] || fail "Run --verify as $account"
+        missing=$(missing_apt_packages)
+        [[ -z $missing ]] || fail "APT packages missing. Run --repair-deps as root:"$'\n'"$missing"
         for unit in apache2 ssh mosquitto avahi-daemon "${media_units[@]}"; do systemctl is-active "$unit"; done
         systemctl --user is-active VBot_Offline.service
         [[ -r $python_lock ]] || fail 'Python version record missing. Run --repair-deps as root first.'
@@ -276,8 +288,12 @@ case "$mode" in
         check_python_dependencies
         check_native_dependencies
         check_web_dependencies
+        bash "$vbot_root/resource/VBot_Permissions.sh" --check
         curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/
+        [[ $(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1/Backup_Upgrade/) == 403 ]] ||
+            fail 'Apache must deny direct HTTP access to Backup_Upgrade.'
         curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/vbot_api_external/
+        report_wifi_readiness
         exit ;;
     --check|--install|--repair-deps) ;;
     *) usage; exit 2 ;;
@@ -302,11 +318,18 @@ if [[ $mode == --repair-deps ]]; then
     (( EUID == 0 )) || fail 'Run --repair-deps with sudo.'
     [[ -f $vbot_root/Config.json && -f $reference_manifest ]] ||
         fail "Existing VBot installation or ARM64 version manifest not found at $vbot_root."
+    if [[ -f $vbot_root/.vbot-managed-permissions ]]; then
+        [[ -s $vbot_root/resource/VBot_Permissions.sh ]] ||
+            fail 'Update the installed release to include resource/VBot_Permissions.sh before repairing managed permissions.'
+    fi
     work=$(mktemp -d /var/tmp/vbot-generic.XXXXXXXX)
     trap 'rm -rf -- "$work"' EXIT
     export DEBIAN_FRONTEND=noninteractive
     install_apt_dependencies
     install_python_dependencies
+    if [[ -f $vbot_root/.vbot-managed-permissions ]]; then
+        as_vbot bash "$vbot_root/resource/VBot_Permissions.sh" --apply
+    fi
     echo 'Dependency repair complete. Restart VBot when ready, then run --verify as pi.'
     exit
 fi
@@ -329,6 +352,7 @@ if id "$account" >/dev/null 2>&1; then
         fail 'Existing pi account has an unexpected home or UID.'
 fi
 echo "Preflight OK. WebUI LAN: $lan."
+report_wifi_readiness
 if [[ $mode == --check ]]; then
     echo 'APT packages to install if absent:'
     missing_apt_packages
@@ -341,7 +365,7 @@ fi
 [[ ! -e $vbot_home/.config/systemd/user/VBot_Offline.service ]] || fail 'An existing VBot user service was found.'
 
 vbot_password="${VBOT_SSH_PASSWORD:-vbot123}"
-echo "Using default account: ${account} | password: ${vbot_password} (change after setup with 'passwd ${account}')"
+echo "Installing for SSH account: $account"
 read -rsp 'Password for the WebUI login page (Enter = vbot123): ' webui_password </dev/tty; echo
 webui_password="${webui_password:-vbot123}"
 
@@ -356,7 +380,8 @@ usermod -aG sudo,audio,video,plugdev "$account"
 printf '%s:%s\n' "$account" "$vbot_password" | chpasswd
 runuser -u "$account" -- git clone --single-branch --branch "$branch" -- "$repo" "$vbot_root"
 cd "$vbot_root"
-for file in Config.json html/Configuration.php html/includes/OwnerJsonWrite.php Start.py resource/pip_list_lib_armbian_bookworm_aarch64.txt; do
+for file in Config.json html/Configuration.php html/includes/OwnerJsonWrite.php Start.py \
+    resource/pip_list_lib_armbian_bookworm_aarch64.txt resource/VBot_Permissions.sh; do
     [[ -s $file ]] || fail "Missing release file: $file"
 done
 [[ -s VBot.py || -s VBot.cpython-311-aarch64-linux-gnu.so ]] ||
@@ -407,28 +432,9 @@ path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encodin
 PY
 unset vbot_password webui_password
 chmod 0600 Config.json
-runuser -u "$account" -- touch Config.json.lock .vbot-managed-permissions
-setfacl -m u:www-data:--x "$vbot_home"
-setfacl -m u:www-data:r-x "$vbot_root"
-setfacl -m u:www-data:r-- Config.json
-setfacl -m u:www-data:rw- Config.json.lock
+runuser -u "$account" -- touch .vbot-managed-permissions
 setfacl -R -m u:www-data:rX html
-install -d -o "$account" -g "$account" -m750 Backup_Upgrade
-install -d -o "$account" -g "$account" -m2750 Backup_Upgrade/Backup_Config
-setfacl -m u:www-data:--x Backup_Upgrade
-setfacl -m u:www-data:rwx Backup_Upgrade/Backup_Config
-install -d -o "$account" -g "$account" -m2750 html/Backup_Upgrade
-setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:"$account":rwx html/Backup_Upgrade
-for scratch in html/Backup_Upgrade/{Download,Extract,Backup_Interface,Backup_Program}; do
-    install -d -o "$account" -g "$account" -m2750 "$scratch"
-    setfacl -m u:www-data:rwx,d:u:www-data:rwx,d:u:"$account":rwx "$scratch"
-done
-for relative in html/includes/other_data/VBot_Server_Data html/includes/other_data/VBot_Client_Data html/includes/other_data/WebUI_Login_Security resource/log; do
-    install -d -o "$account" -g "$account" -m2750 "$relative"
-    setfacl -m u:www-data:rwx "$relative"
-    find "$relative" -maxdepth 1 -type f \( -name '*.json' -o -name '*.json.lock' -o -name '*.log' \) \
-        -exec setfacl -m u:www-data:rw- {} +
-done
+as_vbot bash "$vbot_root/resource/VBot_Permissions.sh" --apply
 
 drive_dir=$vbot_home/_VBot_Library/google-api-php-client
 runuser -u "$account" -- mkdir -p "$drive_dir"
@@ -485,6 +491,7 @@ if [[ $passwordless == true ]]; then
     fi
     runuser -u "$account" -- sudo -n /usr/bin/true
 fi
+as_vbot bash "$vbot_root/resource/VBot_Permissions.sh" --check
 runuser -u "$account" -- mkdir -p "$vbot_home/.config/systemd/user"
 install -o "$account" -g "$account" -m644 /dev/stdin "$vbot_home/.config/systemd/user/VBot_Offline.service" <<EOF
 [Unit]
