@@ -53,6 +53,14 @@ if [[ $mode == --apply ]]; then
     fi
     setfacl -m "u:$web:--x" "$(dirname -- "$root")"
     setfacl -m "u:$web:r-x" "$root" "$root/html" "$root/html/includes" "$root/html/includes/other_data"
+    pycache=$root/__pycache__
+    safe_path "$pycache"
+    if [[ ! -d $pycache ]]; then mkdir -m750 -- "$pycache"; fi
+    if [[ ! -O $pycache ]]; then
+        sudo -n chown --no-dereference "$owner" -- "$pycache" ||
+            fail "Cannot repair owner of $pycache. Run chown for this directory as an administrator."
+    fi
+    setfacl -m "u:$web:r-x" "$pycache"
     setfacl -m "u:$web:--x" "$root/resource"
     setfacl -m "u:$web:r--" "$root/Config.json"
     setfacl -m "u:$web:rw-" "$root/Config.json.lock"
@@ -86,6 +94,7 @@ for path in "$root" "$root/html" "$root/html/includes" "$root/html/includes/othe
     require_acl "$path" r-x
 done
 require_acl "$root/resource" --x
+require_acl "$root/__pycache__" r-x
 require_acl "$root/Backup_Upgrade" --x
 require_acl "$root/Config.json" r--
 require_acl "$root/Config.json.lock" rw-

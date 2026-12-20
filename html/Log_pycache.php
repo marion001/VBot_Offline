@@ -8,7 +8,7 @@
 
 include 'Configuration.php';
 if ($Config['contact_info']['user_login']['active']) {
-  session_start();
+  if (session_status() !== PHP_SESSION_ACTIVE) session_start();
   // Kiểm tra xem người dùng đã đăng nhập chưa và thời gian đăng nhập
   if (
     !isset($_SESSION['user_login']) ||
@@ -26,15 +26,42 @@ if ($Config['contact_info']['user_login']['active']) {
 }
 // Đường dẫn tới thư mục
 $directory = $VBot_Offline . "__pycache__";
-// Xóa tất cả các tệp trong thư mục nếu yêu cầu POST 'delete' được gửi
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['delete_all_file'])) {
-  $files = (scandir($directory) ?: []);
-  $files = array_diff($files, array('.', '..'));
-  foreach ($files as $file) {
-    $filePath = $directory . '/' . $file;
-    if (is_file($filePath)) {
-      unlink($filePath); // Xóa file
+$cacheMessage = '';
+$cacheOk = false;
+$cachePattern = '/\A[a-zA-Z0-9_.-]+\.pyc\z/';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (isset($_POST['delete_all_file']) || isset($_POST['delete_cache_file']))) {
+  $all = isset($_POST['delete_all_file']);
+  $file = $_POST['delete_cache_file'] ?? '';
+  if (!$all && (!is_string($file) || !preg_match($cachePattern, $file))) {
+    $cacheMessage = 'Tên tệp cache không hợp lệ.';
+  } elseif (is_link($directory)) {
+    $cacheMessage = 'Đường dẫn cache không hợp lệ.';
+  } elseif (!is_dir($directory)) {
+    $cacheOk = true;
+  } elseif (is_file($VBot_Offline.'.vbot-managed-permissions') || !is_writable($directory)) {
+    $ssh = function_exists('ssh2_connect') ? @ssh2_connect('127.0.0.1', (int)$ssh_port) : false;
+    if ($ssh && @ssh2_auth_password($ssh, $ssh_user, $ssh_password)) {
+      $path = escapeshellarg($directory);
+      $name = escapeshellarg($all ? '*.pyc' : $file);
+      $command = "test ! -L $path && find -P $path -maxdepth 1 -type f -name $name -delete && printf VBOT_OK";
+      $stream = @ssh2_exec($ssh, $command);
+      if ($stream) {
+        stream_set_blocking($stream, true);
+        stream_set_timeout($stream, 10);
+        $cacheOk = trim((string)stream_get_contents($stream)) === 'VBOT_OK';
+        fclose($stream);
+      }
     }
+  } else {
+    $cacheOk = true;
+    foreach ($all ? (@scandir($directory) ?: []) : [$file] as $entry) {
+      if (!preg_match($cachePattern, $entry)) continue;
+      $path = $directory.'/'.$entry;
+      if (is_file($path) && !is_link($path) && !@unlink($path) && is_file($path)) $cacheOk = false;
+    }
+  }
+  if ($cacheMessage === '') {
+    $cacheMessage = $cacheOk ? 'Đã dọn tệp cache Python.' : 'Không thể xóa cache Python. Kiểm tra tài khoản SSH và quyền thư mục __pycache__.';
   }
 }
 
@@ -94,7 +121,10 @@ include 'html_head.php';
               <h5 class="card-title">Bảng dữ liệu Logs __pycache__</h5>
               <!-- Table with stripped rows -->
               <?php
-              if (is_dir($directory)) {
+              if ($cacheMessage !== '') {
+                echo '<div class="alert alert-'.($cacheOk ? 'success' : 'danger').'">'.htmlspecialchars($cacheMessage, ENT_QUOTES, 'UTF-8').'</div>';
+              }
+              if (is_dir($directory) && !is_link($directory) && is_readable($directory)) {
 
 
                 echo '<table class="table datatable">
@@ -117,6 +147,7 @@ include 'html_head.php';
                 // Hiển thị từng tệp dưới dạng dòng trong bảng
                 foreach ($files as $file) {
                   $filePath = $directory . '/' . $file;
+                  if (!preg_match($cachePattern, $file) || !is_file($filePath) || is_link($filePath)) continue;
                   // Lấy kích thước file
                   $size = formatSizeUnits(filesize($filePath));
                   // Lấy thời gian tạo file và định dạng lại
@@ -129,14 +160,15 @@ include 'html_head.php';
                                       <td>$date</td>
                                       <td>$size</td>
                                       <td>
-                  					<button type=\"button\" class=\"btn btn-danger\" title=\"Xóa file: $file\" onclick=\"deleteFile('$filePath')\"><i class=\"bi bi-trash\"></i></button>
+                  				<button type=\"submit\" form=\"pycache-delete-form\" name=\"delete_cache_file\" value=\"$file\" class=\"btn btn-danger\" title=\"Xóa file: $file\"><i class=\"bi bi-trash\"></i></button>
                   					<button type=\"button\" class=\"btn btn-success\" title=\"Tải xuống file: $file\" onclick=\"downloadFile('$filePath')\"><i class=\"bi bi-download\"></i></button>
                   					</td>
                                     </tr>";
                 }
                 echo '</tbody>
                         </table>
-                        <form method="post" action="">
+                        <form id="pycache-delete-form" method="post" action="">
+                            <input type="hidden" name="csrf_token" value="' . htmlspecialchars($_SESSION['vbot_csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') . '">
                             <center>
                                 <button type="submit" onclick="loading(\'show\')" name="delete_all_file" class="btn btn-danger rounded-pill">
                                     Xóa tất cả dữ liệu: ' . $i . ' Tệp, ' . formatSizeUnits($size_all) . '
