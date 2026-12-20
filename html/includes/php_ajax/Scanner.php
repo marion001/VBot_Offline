@@ -336,17 +336,13 @@ if (isset($_GET['VBot_Client_Device_Scaner'])) {
 
 //Kiểm tra phiên bản Bluetooth hoặc AirPlay
 if (isset($_GET['check_version'])) {
-    require_once dirname(__DIR__).'/LocalProcess.php';
+    require_once dirname(__DIR__).'/MediaServiceVersion.php';
     $type = strtolower(trim((string)$_GET['check_version']));
-    $bluealsaBin = is_executable('/usr/bin/bluealsad') ? '/usr/bin/bluealsad' : (is_executable('/usr/bin/bluealsa') ? '/usr/bin/bluealsa' : 'bluealsad');
-    $commands = ['bluetooth'=>[$bluealsaBin,'-V'], 'airplay'=>['shairport-sync','--version']];
-    if (!isset($commands[$type])) vbotApiJsonResponse(['success'=>false,'message'=>'Chỉ hỗ trợ bluetooth hoặc airplay.','data'=>[]],400);
+    if (!in_array($type, ['bluetooth', 'airplay'], true)) vbotApiJsonResponse(['success'=>false,'message'=>'Chỉ hỗ trợ bluetooth hoặc airplay.','data'=>[]],400);
     // WebUI runs on this speaker; version reads do not need an SSH channel.
     if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
     try {
-        $result = vbotRunLocalProcess($commands[$type], '', 5);
-        $version = trim($result['stdout']."\n".$result['stderr']);
-        if ($result['exit'] !== 0 || $version === '') throw new RuntimeException('Không lấy được phiên bản '.$type);
+        $version = vbotMediaServiceVersion($type);
         vbotApiJsonResponse(['success'=>true,'message'=>'Đã đọc phiên bản '.$type,'version'=>$version]);
     } catch (Throwable $error) {
         error_log('Version scanner: '.$error->getMessage());

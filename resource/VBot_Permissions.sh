@@ -8,6 +8,17 @@ owner=$(id -un)
 web=www-data
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
+if [[ $mode == --usb-respeaker ]]; then
+    (( EUID == 0 )) || fail 'Run --usb-respeaker as root.'
+    getent group plugdev >/dev/null || groupadd --system plugdev
+    rule=/etc/udev/rules.d/99-vbot-respeaker.rules
+    printf '%s\n' 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2886", ATTR{idProduct}=="0018", GROUP="plugdev", MODE="0660"' > "$rule"
+    chmod 0644 "$rule"
+    udevadm control --reload-rules
+    udevadm trigger --action=change --subsystem-match=usb --attr-match=idVendor=2886 --attr-match=idProduct=0018
+    udevadm settle --timeout=5
+    exit
+fi
 [[ $mode == --apply || $mode == --check ]] || fail 'Use --apply or --check'
 [[ -f $root/.vbot-managed-permissions ]] || fail "Managed permissions marker missing: $root"
 [[ -O $root && $owner != root ]] || fail "Run as the VBot project owner: $root"
@@ -25,6 +36,8 @@ write_dirs=(
     "$root/resource/sound/"{call_ringtone,wakeup_reply}
     "$root/resource/log"
 )
+read_files=("$root/resource/action_registry.json")
+write_files=("$root/BackList.json")
 
 safe_path() {
     local path=$1
@@ -64,6 +77,14 @@ if [[ $mode == --apply ]]; then
     setfacl -m "u:$web:--x" "$root/resource"
     setfacl -m "u:$web:r--" "$root/Config.json"
     setfacl -m "u:$web:rw-" "$root/Config.json.lock"
+    for path in "${read_files[@]}"; do
+        safe_path "$path"
+        if [[ -f $path ]]; then setfacl -m "u:$web:r--" -- "$path"; fi
+    done
+    for path in "${write_files[@]}"; do
+        safe_path "$path"
+        if [[ -f $path ]]; then setfacl -m "u:$web:rw-" -- "$path"; fi
+    done
     safe_path "$root/resource/hass"
     setfacl -m "u:$web:--x" "$root/resource/hass"
     for hass_file in "$root/resource/hass/"{Home_Assistant,Home_Assistant_Custom}.json; do
@@ -78,6 +99,11 @@ if [[ $mode == --apply ]]; then
         mkdir -p -- "$path"
         setfacl -m "u:$web:--x" "$path"
     done
+    welcome=$root/resource/sound/welcome
+    safe_path "$welcome"
+    mkdir -p -- "$welcome"
+    setfacl -m "u:$web:r-x,d:u:$web:r-x" "$welcome"
+    find "$welcome" -maxdepth 1 -type f -user "$owner" -exec setfacl -m "u:$web:r--" -- {} +
     for path in "${write_dirs[@]}"; do
         safe_path "$path"
         if [[ ! -d $path ]]; then mkdir -m 2750 -- "$path"; fi
@@ -94,10 +120,17 @@ for path in "$root" "$root/html" "$root/html/includes" "$root/html/includes/othe
     require_acl "$path" r-x
 done
 require_acl "$root/resource" --x
+require_acl "$root/resource/sound/welcome" r-x
 require_acl "$root/__pycache__" r-x
 require_acl "$root/Backup_Upgrade" --x
 require_acl "$root/Config.json" r--
 require_acl "$root/Config.json.lock" rw-
+for path in "${read_files[@]}"; do
+    if [[ -f $path ]]; then require_acl "$path" r--; fi
+done
+for path in "${write_files[@]}"; do
+    if [[ -f $path ]]; then require_acl "$path" rw-; fi
+done
 require_acl "$root/resource/hass" --x
 for hass_file in "$root/resource/hass/"{Home_Assistant,Home_Assistant_Custom}.json; do
     if [[ -f $hass_file ]]; then require_acl "$hass_file" r--; fi

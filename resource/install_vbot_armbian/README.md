@@ -7,6 +7,7 @@ Chương trình chạy trên IMG OS: **Armbian_bookworm_arm64_server_...**
 | Thiết bị | Cách cài |
 | --- | --- |
 | Magicsee N5, Amlogic S905X, RAM 2 GB, ROM 16 GB, ảnh Bookworm ARM64 đã thử | Dùng [bộ cài và hướng dẫn Magicsee N5](install_vbot_armbian_bookworm_aarch64.MD). |
+| Tanix TX3 Mini, Amlogic S905W, RTL8723BS, ảnh Bookworm ARM64 đã thử | Dùng [INSTALL_VBot_Armbian_TX3Mini.sh](INSTALL_VBot_Armbian_TX3Mini.sh) và [hướng dẫn cài TX3 Mini](README_TX3_MINI_INSTALL.md). |
 | TV Box khác đã boot Armbian Bookworm ARM64 và có CPython 3.11 | Dùng [bộ cài chung](install_vbot_armbian_generic.sh). |
 | Ảnh Armbian có ABI khác | Chạy kiểm tra bên dưới. Nếu muốn dùng bộ cài hiện tại, chọn ảnh Bookworm ARM64 và DTB phù hợp với bo mạch. |
 
@@ -80,11 +81,11 @@ Nếu đã cài Wi-Fi Manager riêng, dùng `systemctl is-active vbot-wifi-manag
 
 ## Cài tự động trên các TV Box Bookworm ARM64 khác
 
-Sau khi `check_vbot_compatibility.sh` báo đủ điều kiện cơ bản, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) lên Box. Chạy `--check` của bộ cài trước. Nếu bước này đạt, chạy `--install`:
+Sau khi `check_vbot_compatibility.sh` báo đủ điều kiện cơ bản, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) và [VBot_Armbian_Media.sh](VBot_Armbian_Media.sh) vào cùng thư mục trên Box. Chạy `--check` trước, rồi `--install`.
 
 ```bash
 bash install_vbot_armbian_generic.sh --check
-sudo bash install_vbot_armbian_generic.sh --install
+sudo bash install_vbot_armbian_generic.sh --install --sudo-nopasswd
 ```
 
 Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `bash`. Bộ cài nhận mạng LAN từ Ethernet, kiểm tra ABI và dung lượng, **tự động đặt tài khoản SSH mặc định là `pi` / mật khẩu `vbot123`**, và hỏi mật khẩu đăng nhập WebUI (nhấn `Enter` để dùng mặc định `vbot123`). Box cần Internet để tải APT, pip, Composer và nhánh `main-arm64`. Bộ cài dành cho lần cài mới tại `/home/pi/VBot_Offline`. Nếu thư mục này đã tồn tại, hãy giữ bản sao rồi xử lý cài đặt cũ trước khi tiếp tục. *(Khuyến nghị đổi lại mật khẩu bằng lệnh `passwd pi` sau khi cài xong nếu cần bảo mật).*
@@ -93,32 +94,69 @@ Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `b
 | --- | --- |
 | Phần dùng chung từ lần cài Magicsee N5 | Tài khoản `pi`, mã VBot, pip cho Python hệ thống, kiểm tra phụ thuộc, Apache/PHP/SSH2, proxy API, Composer cho Google Drive, Apache ACL, thư mục sao lưu/quét thiết bị, service VBot, Mosquitto và Avahi. |
 | Tùy chọn | Dùng `--lan 192.168.1.0/24` để chọn CIDR LAN của bạn. Dùng `--requirements /đường/dẫn/requirements-box.txt` cho các phiên bản thay thế đã kiểm thử, dạng `gói==phiên_bản`. Dùng `--python-archive /đường/dẫn/n5.tar` để lấy riêng bộ gói Python đã thử từ bản sao Magicsee N5 cho ảnh có cùng ABI. Hai tùy chọn danh sách riêng và archive dùng riêng từng lần. Dùng `--sudo-nopasswd` nếu muốn cấp toàn quyền sudo không mật khẩu cho `pi`. |
-| Dịch vụ âm thanh tùy chọn | Dùng `--airplay` để cài Shairport Sync của Bookworm. Dùng `--bluetooth-audio` để cài BlueALSA và plugin ALSA của Bookworm. |
-| Phần theo từng bo mạch | DTB, firmware UART Bluetooth, ALSA loopback, BlueALSA tùy biến, AEC3, Multiroom, EQ, HomeKit, BLE cấp Wi-Fi, AP dự phòng, DLNA và Spotify cần chuẩn bị riêng trước khi bật. Script giữ cấu hình boot của ảnh đang chạy và dùng âm thanh ALSA cơ bản. |
+| Dịch vụ âm thanh | Cài Shairport Sync, BlueALSA, VBot Bluetooth Agent, A2DP Sink/Source và PAN nếu Linux nhận controller. Dùng chung ALSA Loopback, audio bridge và runtime WebRTC 2.1/PJSUA2. |
+| Phần theo từng bo mạch | DTB, firmware UART, chế độ Wi-Fi AP và chân GPIO phụ thuộc bo mạch. Bộ cài chung giữ cấu hình boot của ảnh đang chạy. |
 
 ### AirPlay, Bluetooth và các mục cài đặt trong FAQ
 
-Để cài cả hai dịch vụ cùng WebUI trong lần cài mới, chạy từ thư mục chứa script. Có thể bỏ tùy chọn của dịch vụ không dùng.
+Để dùng AirPlay 2/Shairport Sync 5.8.2 và BlueALSA 5.0.0 với AAC đã kiểm chứng ở mức dịch vụ trên TX3 Mini, chạy với archive có SHA-256 đúng bản sao lưu N5. Bộ cài lấy các thành phần userspace cần thiết. Phiên bản được ghim để cùng một bộ cài cho kết quả lặp lại. Các bản này khớp các mốc phát hành [Shairport Sync 5.8.2](https://github.com/mikebrady/shairport-sync/releases/tag/5.8.2) và [BlueALSA 5.0.0](https://github.com/arkq/bluez-alsa/blob/master/NEWS.md).
 
 ```bash
-bash install_vbot_armbian_generic.sh --check --airplay --bluetooth-audio
-sudo bash install_vbot_armbian_generic.sh --install --airplay --bluetooth-audio
+bash install_vbot_armbian_generic.sh --check --media-archive /duong/dan/n5.tar
+sudo bash install_vbot_armbian_generic.sh --install --sudo-nopasswd --media-archive /duong/dan/n5.tar
 ```
 
-Nếu muốn cài cả hai dịch vụ và dùng quyền sudo không mật khẩu cho tài khoản `pi` như trên Magicsee N5, chạy lệnh cài với `--install --airplay --bluetooth-audio --sudo-nopasswd`. WebUI dùng SSH dưới tài khoản `pi` cho những thao tác cần sudo, gồm kết nối Wi-Fi. Bộ cài giữ cấu hình mạng của ảnh Armbian đang dùng. `--check` và `--verify` báo khi NetworkManager chưa chạy hoặc driver chưa cung cấp giao diện Wi-Fi.
+Script tự tìm archive nếu có `n5.tar` cạnh bộ cài hoặc tại `/boot/Armbian_Backup/Magicsee_N5/n5.tar`. Khi thiếu archive, script dùng các phiên bản từ Bookworm. Trên bản đã cài bằng bộ cài chung, có thể dùng `sudo bash install_vbot_armbian_generic.sh --repair-media --media-archive /duong/dan/n5.tar` để cài phần nâng cấp. WebUI dùng SSH dưới tài khoản `pi` cho thao tác cần sudo, gồm kết nối Wi-Fi.
 
 | Mục trong FAQ và WebUI | Trên các Box dùng bộ cài chung |
 | --- | --- |
 | WebUI, API VBot, thư viện Python và SpeexDSP | Cài tự động Apache, PHP, SSH2, proxy API, quyền dữ liệu WebUI và các thư viện đã chốt phiên bản. `--verify` kiểm tra lại WebUI và API. |
 | Google Drive, Google STT/TTS và các dịch vụ đám mây | Cài thư viện dùng chung. Người dùng nhập OAuth Desktop, token hoặc thông tin tài khoản của mình trong WebUI. |
-| AirPlay | `--airplay` cài [Shairport Sync của Bookworm](https://packages.debian.org/bookworm/shairport-sync) cho AirPlay audio cơ bản. Thử phát từ một thiết bị trong LAN và kiểm tra đầu ra ALSA mặc định của Box. Cấu hình AirPlay 2 và `nqptp` thuộc bộ cài Magicsee N5. |
-| Bluetooth audio | `--bluetooth-audio` bật BlueZ, `bluealsa` và `bluealsa-aplay` từ [gói Bookworm](https://packages.debian.org/bookworm/arm64/bluez-alsa-utils/filelist). Kiểm tra controller bằng `bluetoothctl list`, ghép đôi và thử từng chiều âm thanh. Codec AAC, Bluetooth Agent, A2DP Source riêng của VBot và PAN cần cấu hình riêng nếu sử dụng. |
+| AirPlay | Dùng PCM `vbot_aec_media`. Khi có archive thì dùng AirPlay 2 và NQPTP. |
+| Bluetooth audio và PAN | Kiểm tra `bluetoothctl list`, ghép đôi và thử từng chiều. Có thể cắm adapter USB rồi dùng `--repair-media` khi lần đầu cài chưa có controller. Bật tùy chọn kết nối PAN trong WebUI khi cần. |
 | Wi-Fi, BLE cấp Wi-Fi, AP dự phòng | Cài lần đầu qua Ethernet. Sau đó cấu hình Wi-Fi qua `Wifi.php` hoặc dùng lệnh SSH ở phần trên. BLE và AP cần driver và chế độ radio tương thích của từng Box. |
 | Home Assistant, HomeKit, Tuya, DLNA, Spotify và Multiroom | Thiết lập theo thiết bị, tài khoản và đường âm thanh đang dùng. |
 | Cloudflare Tunnel và Tailscale Funnel | Cài riêng khi cần truy cập từ ngoài. WebUI của bộ cài chung phục vụ LAN. |
 | ZRAM, log2ram, GPIO, IR, OLED và âm thanh I²S | Kiểm tra tính năng có sẵn của ảnh Armbian, chân trên bo mạch và driver trước khi cấu hình. |
 
 Sau khi cài, `--verify` kiểm tra các dịch vụ AirPlay và BlueALSA đã chọn. Trạng thái `active` cần được kiểm chứng thêm bằng một lần phát thật trên loa của Box.
+
+### Cấu hình `/etc/asound.conf` theo card thực tế
+
+Loopback nhận luồng AirPlay và Bluetooth tại `vbot_aec_media` trên `hw:Loopback,0,1`, stereo 48 kHz. Dịch vụ audio bridge lấy đầu kia và phát ra loa đã chọn. Mic dùng thiết bị thu vật lý đã chọn trong WebUI. Đặt loa mặc định thành card vật lý để tránh đưa đầu ra của bridge quay về chính Loopback.
+
+1. Cắm mic và loa, chạy `cat /proc/asound/cards`, `arecord -l` và `aplay -l`. Ghi tên card trong ngoặc vuông và số device. Ví dụ ReSpeaker là `ArrayUAC10,0`. Dùng tên card để tránh thay đổi khi cắm lại. Với USB, xem định dạng thực bằng `cat /proc/asound/TEN_CARD/stream0`.
+2. Sao lưu và sửa file bằng `sudoedit`. Giữ các khối `vbot_aec_media` và `vbot_aec_media_mix` đã cài. Nếu file có `pcm.!default` thì chỉnh khối đó. Giữ một định nghĩa duy nhất.
+
+   ```bash
+   sudo cp -a /etc/asound.conf /etc/asound.conf.vbot-backup
+   sudoedit /etc/asound.conf
+   ```
+
+3. Ví dụ mặc định cho loa và mic USB rời. Thay `SPEAKER_ID`, `MIC_ID` và số device. Hai ID có thể giống nhau nếu cùng một card thu/phát. `plug` sẽ chuyển định dạng theo thiết bị. Dùng `dmix` khi nhiều tiến trình cần mở đồng thời một card phát và chỉ cấu hình format/rate mà card thật công bố.
+
+   ```text
+   pcm.!default {
+       type asym
+       playback.pcm { type plug slave.pcm "hw:SPEAKER_ID,0" }
+       capture.pcm { type plug slave.pcm "hw:MIC_ID,0" }
+   }
+   ctl.!default { type hw card SPEAKER_ID }
+   ```
+
+4. Trong `Config.php`, chọn thiết bị mic và loa theo đúng card. Với ReSpeaker UAC1.0 đã thử, phần cứng nhận mic mono S16_LE 16 kHz và phát stereo S24_3LE 16 kHz. Khi dùng cấu hình `dmix`/softvol ReSpeaker, giữ mixer `VBot_DAC_Speaker` và `VBot_DAC_Microphone`.
+5. Lưu file rồi kiểm tra. Các tiến trình đang giữ ALSA cần mở lại cấu hình. Khởi động lại dịch vụ âm thanh trong lúc không phát nhạc.
+
+   ```bash
+   aplay -L
+   arecord -L
+   sudo modprobe snd-aloop
+   sudo systemctl restart vbot-multiroom-bridge.service shairport-sync.service bluealsa-aplay.service
+   systemctl --user restart VBot_Offline.service
+   aplay -D vbot_aec_media /usr/share/sounds/alsa/Front_Center.wav
+   ```
+
+   Nếu loa im, kiểm tra đầu phát riêng với `aplay -D plughw:SPEAKER_ID,0 /usr/share/sounds/alsa/Front_Center.wav`. Nếu mic bận, dừng VBot trước khi thu thử rồi bật lại sau đó. Cần khôi phục thì chép `/etc/asound.conf.vbot-backup` về `/etc/asound.conf` và khởi động lại các dịch vụ.
 
 Mặc định script dùng **142 phiên bản Python đã đối chiếu** trong `resource/pip_list_lib_armbian_bookworm_aarch64.txt`. Các gói APT được lấy từ kho Bookworm của ảnh, chỉ cài thêm gói còn thiếu và ghi lại phiên bản thực vào `/var/lib/vbot-armbian/apt-versions.tsv`. Với Python, pip cài hoặc điều chỉnh đúng phiên bản đã khóa. SpeexDSP NS 0.1.2 được build từ revision cố định nếu chưa nạp được bản đúng. Script đối chiếu lại từng phiên bản, chạy `pip check`, thử import các mô-đun và kiểm tra thư viện động của các tệp `.so` ARM64. Khi dùng `--python-archive`, script kiểm tra SHA-256 rồi chỉ khôi phục gói Python. DTB, firmware, binary và cấu hình hệ thống của Magicsee N5 vẫn thuộc bộ cài riêng.
 
