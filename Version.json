@@ -1,7 +1,7 @@
 {
     "version": "1.5.8",
     "projectName": "Program VBot Offline",
-    "description": "Bản vá ổn định Wi-Fi/AP trên Raspberry Pi Zero 2W (vbot-wifi-watchdog tự tắt Wi-Fi power_save chống rớt sóng qua đêm, thêm thời gian chờ đệm 45 giây trước khi phát AP, tự làm mới radio tránh AP rỗng 0 mạng và tự hạ AP về Station nối lại Wi-Fi nhà khi không có thiết bị kết nối) và sửa lỗi Rotary Encoder / nút nhấn trên chân GPIO bị SPI giữ (GPIO7/GPIO8 errno=16 EBUSY).",
+    "description": "Bản phát hành VBot Offline 1.5.8 bổ sung bộ cài và công cụ kiểm tra tương thích cho TV Box Armbian Bookworm ARM64, đã kiểm chứng trên Magicsee N5 (S905X). Cải thiện cập nhật chương trình, WebUI và khôi phục bản sao lưu, tự kiểm tra quyền dữ liệu trước và sau cập nhật. Trên Raspberry Pi, bản này gồm các bản vá Wi-Fi/AP và Rotary Encoder khi bật SPI.",
     "releaseDate": "18/12/2026",
     "changes": [
         {

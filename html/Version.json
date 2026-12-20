@@ -1,7 +1,7 @@
 {
     "version": "1.5.8",
     "projectName": "WebUI VBot Offline",
-    "description": "Bổ sung cấu hình & kiểm tra trực tiếp 2 Micro Stereo (VU Meter L/R, hướng DOA, thu thử 5 giây so sánh A/B), cấu hình Smart EOS VAD, Smart Follow-up, LED chỉ hướng DOA kèm nút thử trực tiếp, công tắc log Voice Latency, nâng cấp bảng Chẩn đoán Runtime (sức khỏe nguồn/nhiệt & độ trễ theo Ngày Giờ), đổi ô câu lệnh Bluetooth sang textarea mỗi câu 1 dòng kèm Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth (mặc định 0.95) trong Config.php và sửa lỗi bảng Ổ đĩa/RAM trên System_Information.php.",
+    "description": "Bản phát hành WebUI 1.5.8 bổ sung hướng dẫn TV Box Armbian, hiển thị LAN và hỗ trợ chọn mic, loa trên Box. Khắc phục lỗi quyền khi cập nhật, sao lưu, lưu cấu hình, đồng bộ Home Assistant, quét thiết bị, tạo cache nguồn nhạc và dọn cache Python. Giữ các công cụ kiểm tra mic stereo, cấu hình hội thoại và chẩn đoán hệ thống.",
     "releaseDate": "18/12/2026",
     "changes": [
         {
