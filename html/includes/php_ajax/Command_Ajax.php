@@ -96,6 +96,19 @@ if (in_array($action, $confirmationActions, true)
     ], 400);
 }
 
+if ($action === 'version_airplay') {
+    require_once dirname(__DIR__).'/MediaServiceVersion.php';
+    try {
+        $version = vbotMediaServiceVersion('airplay');
+        vbotApiJsonResponse([
+            'success' => true, 'status' => 'success', 'message' => 'Phiên bản AirPlay',
+            'command_log' => $version, 'display' => 'modal', 'data' => $version,
+        ]);
+    } catch (RuntimeException $error) {
+        vbotApiJsonResponse(['success' => false, 'status' => 'error', 'message' => $error->getMessage()], 502);
+    }
+}
+
 if (!function_exists('ssh2_connect')) {
     error_log('Command AJAX '.$action.' failed: PHP SSH2 extension is unavailable');
     vbotApiJsonResponse([
@@ -147,7 +160,7 @@ $outputActions = [
     'auto_status', 'logs_auto_wifi', 'status_auto_wifi',
     'logs_btwifiset', 'status_btwifiset', 'pass_crypto_btwifiset',
     'status_vbot_bluetooth_agent', 'logs_vbot_bluetooth_agent',
-    'status_bluealsa', 'logs_bluealsa', 'fix_bluetooth_default', 'logs_airplay', 'status_airplay', 'version_airplay',
+    'status_bluealsa', 'logs_bluealsa', 'fix_bluetooth_default', 'logs_airplay', 'status_airplay',
     'cloudflared_tunnel_status', 'cloudflared_tunnel_list',
     'check_version_picovoice_porcupine', 'list_time_zones', 'check_time_zones',
     'enable_firstboot_resize', 'expand_rootfs_reboot',
@@ -204,7 +217,7 @@ $successMessages = [
     'start_airplay' => 'Đã chạy AirPlay.', 'stop_airplay' => 'Đã dừng AirPlay.',
     'restart_airplay' => 'Đã khởi động lại AirPlay.', 'enable_airplay' => 'Đã bật tự khởi động AirPlay.',
     'disabled_airplay' => 'Đã tắt tự khởi động AirPlay.', 'logs_airplay' => 'Logs AirPlay',
-    'status_airplay' => 'Trạng thái AirPlay', 'version_airplay' => 'Phiên bản AirPlay',
+    'status_airplay' => 'Trạng thái AirPlay',
     'cloudflared_tunnel_start' => 'Đã chạy Cloudflare Tunnel.', 'cloudflared_tunnel_stop' => 'Đã dừng Cloudflare Tunnel.',
     'cloudflared_tunnel_enable' => 'Đã bật tự khởi động Cloudflare Tunnel.',
     'cloudflared_tunnel_disable' => 'Đã tắt tự khởi động Cloudflare Tunnel.',
@@ -537,7 +550,6 @@ if ($action === 'repair_vbot_scan') {
         'disabled_airplay' => 'sudo systemctl disable shairport-sync.service',
         'logs_airplay' => 'journalctl -u shairport-sync.service -n 500 --no-pager',
         'status_airplay' => '(sudo systemctl status shairport-sync.service --no-pager --full; status=$?; if [ "$status" -eq 4 ]; then exit 4; fi; exit 0)',
-        'version_airplay' => 'shairport-sync -V',
         'cloudflared_tunnel_start' => 'timeout 25s sudo systemctl start cloudflared.service',
         'cloudflared_tunnel_stop' => 'timeout 20s sudo systemctl stop cloudflared.service',
         'cloudflared_tunnel_enable' => 'sudo systemctl enable cloudflared.service',

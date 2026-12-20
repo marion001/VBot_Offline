@@ -5,7 +5,10 @@ trap 'printf "Installation stopped at line %s\n" "$LINENO" >&2' ERR
 
 account=pi
 vbot_home=/home/pi
+vbot_path=$vbot_home/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 vbot_root=$vbot_home/VBot_Offline
+root=$vbot_root
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 python=/usr/bin/python3
 repo=https://github.com/marion001/VBot_Offline.git
 branch=main-arm64
@@ -13,10 +16,13 @@ requirements=
 lan=
 passwordless=false
 python_archive=
-airplay=false
-bluetooth_audio=false
+airplay=true
+bluetooth_audio=true
+board_managed=false
+media_archive=
 archive_sha256=a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a
 state_dir=/var/lib/vbot-armbian
+state=$state_dir
 python_lock=$state_dir/python-requirements.txt
 reference_manifest=$vbot_root/resource/pip_list_lib_armbian_bookworm_aarch64.txt
 apt_requirements=(
@@ -40,8 +46,33 @@ python_imports=(
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
     echo 'Usage: bash install_vbot_armbian_generic.sh --check [--airplay] [--bluetooth-audio] | --verify'
-    echo '       sudo bash install_vbot_armbian_generic.sh --install [--lan CIDR] [--requirements FILE | --python-archive n5.tar] [--sudo-nopasswd] [--airplay] [--bluetooth-audio]'
+    echo '       sudo bash install_vbot_armbian_generic.sh --install [--lan CIDR] [--requirements FILE | --python-archive n5.tar] [--media-archive n5.tar] [--sudo-nopasswd]'
     echo '       sudo bash install_vbot_armbian_generic.sh --repair-deps [--requirements FILE]'
+    echo '       sudo bash install_vbot_armbian_generic.sh --repair-media [--media-archive n5.tar]'
+}
+
+configure_media() {
+    local helper="$script_dir/VBot_Armbian_Media.sh"
+    [[ -s $helper ]] || helper="$vbot_root/resource/install_vbot_armbian/VBot_Armbian_Media.sh"
+    [[ -s $helper ]] || fail 'Place VBot_Armbian_Media.sh beside the installer.'
+    source "$helper"
+    set_image_identity
+    install_config_acl_watch
+    install_shared_audio_route
+    install_debian_media_route
+    if [[ -n $media_archive ]]; then
+        stage_media_archive
+        install_n5_services --renderers-only
+        install_airplay2
+        touch "$state/media-staged"
+    fi
+    if bluetoothctl list | grep -q '^Controller '; then
+        finish_bluetooth
+    else
+        echo 'Bluetooth packages are installed. Attach a supported controller and use --repair-media to finish A2DP and PAN.'
+    fi
+    install_native_audio
+    touch "$state_dir/media-configured"
 }
 
 missing_apt_packages() {
@@ -74,9 +105,36 @@ report_wifi_readiness() {
 
 as_vbot() {
     if [[ $(id -un) == "$account" ]]; then
-        "$@"
+        env PATH="$vbot_path" "$@"
     else
-        runuser -u "$account" -- "$@"
+        runuser -u "$account" -- env PATH="$vbot_path" "$@"
+    fi
+}
+
+configure_user_path() {
+    local profile=$vbot_home/.profile
+    local dropin=$vbot_home/.config/systemd/user/VBot_Offline.service.d
+    local session=/run/user/$(id -u "$account")
+    # Appending the login setup also covers images with an empty profile.
+    as_vbot bash -s -- "$profile" "$dropin" "$vbot_path" <<'BASH'
+set -e
+profile=$1
+dropin=$2
+mkdir -p "$HOME/.local/bin" "$dropin"
+if ! grep -Fqx '# VBot user tools PATH' "$profile" 2>/dev/null; then
+    cat >> "$profile" <<'PROFILE'
+
+# VBot user tools PATH
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+PROFILE
+fi
+printf '[Service]\nEnvironment=PATH=%s\n' "$3" > "$dropin/20-user-path.conf"
+BASH
+    if [[ -S $session/bus ]]; then
+        as_vbot env XDG_RUNTIME_DIR="$session" systemctl --user daemon-reload
     fi
 }
 
@@ -240,29 +298,37 @@ mode=${1:---check}
 if (($#)); then shift; fi
 while (($#)); do
     case "$1" in
-        --lan|--requirements|--python-archive)
+        --lan|--requirements|--python-archive|--media-archive)
             (($# >= 2)) || fail "Missing value for $1"
             case "$1" in
                 --lan) lan=$2 ;;
                 --requirements) requirements=$(realpath -e -- "$2") ;;
                 --python-archive) python_archive=$(realpath -e -- "$2") ;;
+                --media-archive) media_archive=$(realpath -e -- "$2") ;;
             esac
             shift 2 ;;
         --sudo-nopasswd) passwordless=true; shift ;;
         --airplay) airplay=true; shift ;;
         --bluetooth-audio) bluetooth_audio=true; shift ;;
+        --board-managed) board_managed=true; shift ;;
         *) usage; exit 2 ;;
     esac
 done
 
-if [[ $airplay == true || $bluetooth_audio == true ]]; then
-    [[ $mode == --check || $mode == --install ]] ||
-        fail '--airplay and --bluetooth-audio are supported with --check or --install.'
-fi
-
 if [[ $mode == --verify || $mode == --repair-deps ]]; then
+    airplay=false
+    bluetooth_audio=false
     if [[ -f $state_dir/airplay.enabled ]]; then airplay=true; fi
     if [[ -f $state_dir/bluetooth-audio.enabled ]]; then bluetooth_audio=true; fi
+fi
+if [[ -z $media_archive && $board_managed == false && ( $mode == --check || $mode == --install ) ]]; then
+    for archive_candidate in "$script_dir/n5.tar" /boot/Armbian_Backup/Magicsee_N5/n5.tar; do
+        if [[ -f $archive_candidate ]]; then media_archive=$archive_candidate; break; fi
+    done
+fi
+if [[ -n $media_archive ]]; then
+    [[ $mode == --check || $mode == --install || $mode == --repair-media ]] || fail '--media-archive requires --check, --install or --repair-media.'
+    [[ $(sha256sum -- "$media_archive" | awk '{print $1}') == "$archive_sha256" ]] || fail 'Media archive checksum mismatch.'
 fi
 
 media_units=()
@@ -293,9 +359,21 @@ case "$mode" in
         [[ $(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1/Backup_Upgrade/) == 403 ]] ||
             fail 'Apache must deny direct HTTP access to Backup_Upgrade.'
         curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/vbot_api_external/
+        if [[ -f $state_dir/media-configured ]]; then
+            [[ $(hostnamectl --static) == VBot-Assistant-Armbian && -s /os_image_created.txt ]]
+            [[ -r $vbot_home/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so ]]
+            grep -q 'Loopback' /proc/asound/cards
+            systemctl is-active vbot-multiroom-bridge.service
+            if [[ -f $state_dir/bluetooth-ready ]]; then
+                systemctl is-active vbot-bluetooth-agent.service vbot-bt-source.service
+            fi
+            if [[ -f $state_dir/pan-ready ]]; then
+                systemctl is-active vbot-pan-policy.timer
+            fi
+        fi
         report_wifi_readiness
         exit ;;
-    --check|--install|--repair-deps) ;;
+    --check|--install|--repair-deps|--repair-media) ;;
     *) usage; exit 2 ;;
 esac
 
@@ -326,11 +404,21 @@ if [[ $mode == --repair-deps ]]; then
     trap 'rm -rf -- "$work"' EXIT
     export DEBIAN_FRONTEND=noninteractive
     install_apt_dependencies
+    configure_user_path
     install_python_dependencies
     if [[ -f $vbot_root/.vbot-managed-permissions ]]; then
         as_vbot bash "$vbot_root/resource/VBot_Permissions.sh" --apply
     fi
     echo 'Dependency repair complete. Restart VBot when ready, then run --verify as pi.'
+    exit
+fi
+if [[ $mode == --repair-media ]]; then
+    (( EUID == 0 )) || fail 'Run --repair-media with sudo.'
+    [[ -f $vbot_root/Config.json && -f $vbot_root/.vbot-managed-permissions ]] || fail 'Managed VBot installation required.'
+    export DEBIAN_FRONTEND=noninteractive
+    install_apt_dependencies
+    systemctl enable --now "${media_units[@]}"
+    configure_media
     exit
 fi
 
@@ -346,7 +434,9 @@ private = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')
 sys.exit(0 if any(subnet.subnet_of(ipaddress.IPv4Network(net)) for net in private) else 1)
 PY
 available=$(df -Pk / | awk 'END { print $4 }')
-(( available > 5200000 )) || fail 'At least 5 GiB free on / is required. Expand the root filesystem using the image vendor instructions.'
+if (( available <= 5200000 )) && [[ $mode != --check || $board_managed != true ]]; then
+    fail 'At least 5 GiB free on / is required. Expand the root filesystem using the image vendor instructions.'
+fi
 if id "$account" >/dev/null 2>&1; then
     [[ $(getent passwd "$account" | cut -d: -f6) == "$vbot_home" && $(id -u "$account") -ge 1000 ]] ||
         fail 'Existing pi account has an unexpected home or UID.'
@@ -377,6 +467,7 @@ if ! id "$account" >/dev/null 2>&1; then
     useradd -m -U -s /bin/bash "$account"
 fi
 usermod -aG sudo,audio,video,plugdev "$account"
+configure_user_path
 printf '%s:%s\n' "$account" "$vbot_password" | chpasswd
 runuser -u "$account" -- git clone --single-branch --branch "$branch" -- "$repo" "$vbot_root"
 cd "$vbot_root"
@@ -412,9 +503,12 @@ button["active"] = False
 smart["led"]["active"] = False
 smart["mic"].update(id=-1, scan_on_boot=True)
 smart["audio_devices"] = {"capture": "", "playback": ""}
-# The common installation uses the board's ALSA defaults. Its media
-# services do not assume the Magicsee N5 loopback and AEC3 topology.
-for name in ("multiroom_audio", "equalizer", "dlna_renderer", "spotify_connect"):
+# The shared media bridge uses the board's selected physical output.
+multiroom = config.get("media_player", {}).get("multiroom_audio")
+if isinstance(multiroom, dict):
+    multiroom["active"] = True
+smart.get("speaker", {}).get("system", {})["play_sound_output_route"] = "vbot"
+for name in ("equalizer", "dlna_renderer", "spotify_connect"):
     section = config.get("media_player", {}).get(name)
     if isinstance(section, dict):
         section["active"] = False
@@ -435,6 +529,14 @@ chmod 0600 Config.json
 runuser -u "$account" -- touch .vbot-managed-permissions
 setfacl -R -m u:www-data:rX html
 as_vbot bash "$vbot_root/resource/VBot_Permissions.sh" --apply
+if grep -q -- '--usb-respeaker' "$vbot_root/resource/VBot_Permissions.sh"; then
+    bash "$vbot_root/resource/VBot_Permissions.sh" --usb-respeaker
+else
+    local_permissions="$script_dir/../VBot_Permissions.sh"
+    if [[ -s $local_permissions ]] && grep -q -- '--usb-respeaker' "$local_permissions"; then
+        bash "$local_permissions" --usb-respeaker
+    fi
+fi
 
 drive_dir=$vbot_home/_VBot_Library/google-api-php-client
 runuser -u "$account" -- mkdir -p "$drive_dir"
@@ -511,7 +613,7 @@ systemctl start "user@$uid.service"
 runuser -u "$account" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user daemon-reload
 runuser -u "$account" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user enable --now VBot_Offline.service
 curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/
-if ! curl -fsS -o /dev/null --max-time 5 --retry 15 --retry-delay 3 --retry-connrefused \
+if [[ $board_managed == false ]] && ! curl -fsS -o /dev/null --max-time 5 --retry 40 --retry-delay 3 --retry-connrefused \
     http://127.0.0.1/vbot_api_external/; then
     fail 'VBot API did not become ready. Check systemctl --user status VBot_Offline and the user journal as pi.'
 fi
@@ -524,5 +626,8 @@ if (( ${#media_units[@]} )); then
     if [[ $bluetooth_audio == true ]]; then
         install -m644 /dev/null "$state_dir/bluetooth-audio.enabled"
     fi
+fi
+if [[ $board_managed == false ]]; then
+    configure_media
 fi
 echo 'Installed common VBot runtime. Log in as pi and use --verify after the service starts.'

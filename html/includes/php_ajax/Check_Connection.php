@@ -835,20 +835,11 @@ if (isset($_GET['check_version_airplay'])) {
         'update'          => false,
         'message'         => 'Không có bản cập nhật mới nào'
     ];
-    $current = '';
-    foreach (['/usr/local/bin/shairport-sync', '/usr/bin/shairport-sync'] as $localShairport) {
-        if (is_executable($localShairport)) {
-            $current = trim((string)@shell_exec(escapeshellarg($localShairport) . ' -V 2>&1'));
-            if ($current !== '') {
-                break;
-            }
-        }
-    }
-    if ($current === '') {
-        $localCheck = trim((string)@shell_exec('shairport-sync -V 2>&1'));
-        if ($localCheck !== '' && stripos($localCheck, 'not found') === false) {
-            $current = $localCheck;
-        }
+    require_once dirname(__DIR__).'/MediaServiceVersion.php';
+    try {
+        $current = vbotMediaServiceVersion('airplay');
+    } catch (RuntimeException $error) {
+        $current = '';
     }
     if ($current === '') {
         $connection = ssh2_connect($ssh_host, $ssh_port);
