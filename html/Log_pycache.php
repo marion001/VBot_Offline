@@ -29,6 +29,7 @@ $directory = $VBot_Offline . "__pycache__";
 $cacheMessage = '';
 $cacheOk = false;
 $cachePattern = '/\A[a-zA-Z0-9_.-]+\.pyc\z/';
+$managedCache = is_file($VBot_Offline.'.vbot-managed-permissions');
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (isset($_POST['delete_all_file']) || isset($_POST['delete_cache_file']))) {
   $all = isset($_POST['delete_all_file']);
   $file = $_POST['delete_cache_file'] ?? '';
@@ -38,17 +39,33 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (isset($_POST['delete_all_f
     $cacheMessage = 'Đường dẫn cache không hợp lệ.';
   } elseif (!is_dir($directory)) {
     $cacheOk = true;
-  } elseif (is_file($VBot_Offline.'.vbot-managed-permissions') || !is_writable($directory)) {
+  } elseif ($managedCache || !is_writable($directory)) {
     $ssh = function_exists('ssh2_connect') ? @ssh2_connect('127.0.0.1', (int)$ssh_port) : false;
-    if ($ssh && @ssh2_auth_password($ssh, $ssh_user, $ssh_password)) {
+    if (!$ssh) {
+      $cacheMessage = 'Không kết nối được SSH nội bộ. Kiểm tra dịch vụ SSH, cổng và extension PHP SSH2.';
+    } elseif (!@ssh2_auth_password($ssh, $ssh_user, $ssh_password)) {
+      $cacheMessage = 'Không đăng nhập được SSH nội bộ. Kiểm tra tài khoản và mật khẩu SSH trong Cấu Hình.';
+    } else {
       $path = escapeshellarg($directory);
       $name = escapeshellarg($all ? '*.pyc' : $file);
-      $command = "test ! -L $path && find -P $path -maxdepth 1 -type f -name $name -delete && printf VBOT_OK";
+      $command = "test ! -L $path || exit 1; ";
+      if ($managedCache) {
+        $project = escapeshellarg(rtrim($VBot_Offline, '/'));
+        $command .= "/usr/bin/test -O $project || { printf VBOT_OWNER; exit 1; }; ";
+        $command .= "/usr/bin/test -O $path || { sudo -n chown --no-dereference \"\$(id -u)\" -- $path || { printf VBOT_PERMISSIONS; exit 1; }; }; ";
+      }
+      $command .= "find -P $path -maxdepth 1 -type f -name $name -delete && printf VBOT_OK";
       $stream = @ssh2_exec($ssh, $command);
       if ($stream) {
         stream_set_blocking($stream, true);
         stream_set_timeout($stream, 10);
-        $cacheOk = trim((string)stream_get_contents($stream)) === 'VBOT_OK';
+        $result = trim((string)stream_get_contents($stream));
+        $cacheOk = $result === 'VBOT_OK';
+        if ($result === 'VBOT_OWNER') {
+          $cacheMessage = 'Tài khoản SSH trong Cấu Hình phải là tài khoản sở hữu thư mục VBot.';
+        } elseif ($result === 'VBOT_PERMISSIONS') {
+          $cacheMessage = 'Thư mục __pycache__ thuộc tài khoản khác và SSH không có sudo không mật khẩu để tự sửa quyền.';
+        }
         fclose($stream);
       }
     }
