@@ -24,7 +24,7 @@ function vbotAtomicWriteFile($filePath, $content, $label = 'file', $alreadyLocke
         return false;
     }
     $root = dirname(__DIR__);
-    if ($filePath === $root.'/resource/hass/Home_Assistant_Custom.json'
+    if (in_array($filePath, [$root.'/resource/hass/Home_Assistant_Custom.json', $root.'/resource/hass/Home_Assistant.json'], true)
         && is_file($root.'/.vbot-managed-permissions')) {
         return vbotOwnerJsonWrite($filePath, $content);
     }

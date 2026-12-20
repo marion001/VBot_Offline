@@ -10,6 +10,25 @@ require_once __DIR__.'/Api_Helpers.php';
 vbotApiInitialize(['GET', 'POST']);
 include '../../Configuration.php';
 
+function vbotMediaCacheDirectory()
+{
+    $directory = dirname(__DIR__).'/cache';
+    if (!is_dir($directory) && !@mkdir($directory, 0775) && !is_dir($directory)) {
+        error_log('[VBot Media Cache] Cannot create '.$directory);
+        vbotApiJsonResponse(['success' => false, 'message' => 'Không thể tạo thư mục cache media.'], 503);
+    }
+    if (!is_writable($directory)) {
+        error_log('[VBot Media Cache] Directory is not writable: '.$directory);
+        vbotApiJsonResponse(['success' => false, 'message' => 'Thư mục cache media chưa có quyền ghi.'], 503);
+    }
+    return $directory;
+}
+
+function vbotMediaCachePath($name)
+{
+    return vbotMediaCacheDirectory().'/'.$name;
+}
+
 $providedApiKey = isset($_SERVER['HTTP_VBOT_API_KEY'])
 	? trim((string)$_SERVER['HTTP_VBOT_API_KEY'])
 	: '';
@@ -56,12 +75,9 @@ $Cover_URL_Local = dirname(dirname(dirname($Current_URL)));
 
 function playlistStorePaths()
 {
-	$cache = realpath(__DIR__.'/../cache');
-	if ($cache === false) {
-		throw new RuntimeException('Thư mục cache PlayList không tồn tại');
-	}
+	$cache = vbotMediaCacheDirectory();
 	$directory = $cache.DIRECTORY_SEPARATOR.'playlists';
-	if (!is_dir($directory) && !mkdir($directory, 0777, true) && !is_dir($directory)) {
+	if (!is_dir($directory) && !@mkdir($directory, 0775) && !is_dir($directory)) {
 		throw new RuntimeException('Không thể tạo thư mục lưu nhiều PlayList');
 	}
 	return [
@@ -78,12 +94,10 @@ function playlistAtomicWrite($path, $data)
 	if ($json === false) return false;
 	$temp = $path.'.tmp.'.bin2hex(random_bytes(4));
 	if (file_put_contents($temp, $json, LOCK_EX) === false) return false;
-	@chmod($temp, 0777);
 	if (!@rename($temp, $path)) {
 		@unlink($temp);
 		return false;
 	}
-	@chmod($path, 0777);
 	return true;
 }
 
@@ -631,10 +645,10 @@ if (isset($_GET['ZingMP3_Search'])) {
 		echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		exit;
 	}
-	$zingJsonPath = '../cache/ZingMP3.json';
+	$zingJsonPath = vbotMediaCachePath('ZingMP3.json');
 	if (!file_exists($zingJsonPath)) {
 		file_put_contents($zingJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($zingJsonPath, 0777);
+
 	}
 	$curl = curl_init();
 	curl_setopt_array($curl, array(
@@ -695,10 +709,10 @@ if (isset($_GET['ZingMP3_Search'])) {
 
 //get dữ liệu cache Zing
 if (isset($_GET['Cache_ZingMP3'])) {
-	$zingmp3JsonPath = "../cache/ZingMP3.json";
+	$zingmp3JsonPath = vbotMediaCachePath('ZingMP3.json');
 	if (!file_exists($zingmp3JsonPath)) {
 		file_put_contents($zingmp3JsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($zingmp3JsonPath, 0777);
+
 	}
 	$jsonData = file_get_contents($zingmp3JsonPath);
 	$data = json_decode($jsonData, true);
@@ -722,10 +736,10 @@ if (isset($_GET['NhacCuaTui_Search'])) {
 		echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		exit;
 	}
-	$nhaccuatuiJsonPath = '../cache/NhacCuaTui.json';
+	$nhaccuatuiJsonPath = vbotMediaCachePath('NhacCuaTui.json');
 	if (!file_exists($nhaccuatuiJsonPath)) {
 		file_put_contents($nhaccuatuiJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($nhaccuatuiJsonPath, 0777);
+
 	}
     $url = "https://graph.nhaccuatui.com/api/v3/search/all?keyword=".urlencode($Song_Name)."&correct=false&timestamp=".round(microtime(true) * 1000);
     $ch = curl_init();
@@ -799,10 +813,10 @@ if (isset($_GET['NhacCuaTui_Search'])) {
 
 //get dữ liệu cache NhacCuaTui
 if (isset($_GET['Cache_NhacCuaTui'])) {
-	$nhaccuatuiJsonPath = "../cache/NhacCuaTui.json";
+	$nhaccuatuiJsonPath = vbotMediaCachePath('NhacCuaTui.json');
 	if (!file_exists($nhaccuatuiJsonPath)) {
 		file_put_contents($nhaccuatuiJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($nhaccuatuiJsonPath, 0777);
+
 	}
 	$jsonData = file_get_contents($nhaccuatuiJsonPath);
 	$data = json_decode($jsonData, true);
@@ -1011,10 +1025,10 @@ if (isset($_GET['podcast_Search'])) {
 		echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		exit;
 	}
-	$podcastJsonPath = '../cache/PodCast.json';
+	$podcastJsonPath = vbotMediaCachePath('PodCast.json');
 	if (!file_exists($podcastJsonPath)) {
 		file_put_contents($podcastJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($podcastJsonPath, 0777);
+
 	}
 	if (isTokenExpired_podcast($Config)) {
 		refreshToken_podcast($Config, $VBot_Offline, $Protocol, $serverIp, $Port_API);
@@ -1099,10 +1113,10 @@ if (isset($_GET['podcast_Search'])) {
 
 //get dữ liệu cache PodCast
 if (isset($_GET['Cache_PodCast'])) {
-	$podcastJsonPath = '../cache/PodCast.json';
+	$podcastJsonPath = vbotMediaCachePath('PodCast.json');
 	if (!file_exists($podcastJsonPath)) {
 		file_put_contents($podcastJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($podcastJsonPath, 0777);
+
 	}
 	$jsonData = file_get_contents($podcastJsonPath);
 	$data = json_decode($jsonData, true);
@@ -1127,10 +1141,10 @@ if (isset($_GET['Youtube_Search'])) {
 		echo json_encode($responseb, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		exit;
 	}
-	$youtubeJsonPath = '../cache/Youtube.json';
+	$youtubeJsonPath = vbotMediaCachePath('Youtube.json');
 	if (!file_exists($youtubeJsonPath)) {
 		file_put_contents($youtubeJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($youtubeJsonPath, 0777);
+
 	}
 	$apiKey = $Config['media_player']['youtube']['google_apis_key'];
 	$searchUrlYoutube = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=" . urlencode($Youtube_Name) . "&maxResults=" . $Youtube_Limit . "&key=" . $apiKey;
@@ -1213,10 +1227,10 @@ if (isset($_GET['Youtube_Search'])) {
 }
 
 if (isset($_GET['Cache_Youtube'])) {
-	$youtubeJsonPath = '../cache/Youtube.json';
+	$youtubeJsonPath = vbotMediaCachePath('Youtube.json');
 	if (!file_exists($youtubeJsonPath)) {
 		file_put_contents($youtubeJsonPath, json_encode([], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($youtubeJsonPath, 0777);
+
 	}
 	$jsonData = file_get_contents($youtubeJsonPath);
 	$data = json_decode($jsonData, true);
@@ -1319,7 +1333,7 @@ if (isset($_GET['GetLink_Youtube'])) {
 
 //lấy dữ liệu cache báo, tin tức
 if (isset($_GET['Cache_NewsPaper'])) {
-	$newspaperJsonPath = '../cache/News_Paper.json';
+	$newspaperJsonPath = vbotMediaCachePath('News_Paper.json');
 	if (!file_exists($newspaperJsonPath)) {
 		$initialData = [
 			'success' => true,
@@ -1327,7 +1341,7 @@ if (isset($_GET['Cache_NewsPaper'])) {
 			'data' => []
 		];
 		file_put_contents($newspaperJsonPath, json_encode($initialData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
-		@chmod($newspaperJsonPath, 0777);
+
 	}
 	$jsonData = file_get_contents($newspaperJsonPath);
 	$data = json_decode($jsonData, true);
@@ -1512,10 +1526,10 @@ if (isset($_POST['cache_delete']) && in_array($_POST['cache_delete'], ['ZingMP3'
 	vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
 	$response = array('success' => false, 'message' => '');
 	$cacheType = $_POST['cache_delete'];
-	$jsonFilePath = '../cache/' . $cacheType . '.json';
+	$jsonFilePath = vbotMediaCachePath($cacheType . '.json');
 	if (file_exists($jsonFilePath)) {
 		if (file_put_contents($jsonFilePath, '[]', LOCK_EX) !== false) {
-			@chmod($jsonFilePath, 0777);
+
 			$response['success'] = true;
 			$response['message'] = "Đã xóa cache $cacheType";
 			echo json_encode($response);
@@ -1543,7 +1557,7 @@ if (isset($_GET['newspaper'])) {
 		echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		exit;
 	}
-	$filePath = "../cache/" . basename((string)$Config['media_player']['news_paper']['newspaper_file_name']);
+	$filePath = vbotMediaCachePath(basename((string)$Config['media_player']['news_paper']['newspaper_file_name']));
 	$parsedNewsUrl = @parse_url($News_Paper);
 	$newsScheme = isset($parsedNewsUrl['scheme']) ? strtolower($parsedNewsUrl['scheme']) : '';
 	$newsHost = isset($parsedNewsUrl['host']) ? strtolower($parsedNewsUrl['host']) : '';

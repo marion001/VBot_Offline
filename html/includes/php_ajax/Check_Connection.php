@@ -1079,7 +1079,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['get_hass_all'])) {
                     curl_close($ch);
                     vbotApiJsonResponse(['success' => false, 'message' => 'Không thể lưu dữ liệu Home Assistant'], 500);
                 }
-                @chmod($filePath_HASS, 0777);
+                if (!is_file($VBot_Offline.'.vbot-managed-permissions')) @chmod($filePath_HASS, 0777);
                 curl_close($ch);
                 vbotApiJsonResponse(['success' => true, 'message' => 'Kết nối thành công', 'response' => json_decode($response)]);
             } else if ($httpCode === 401) {
@@ -1114,7 +1114,7 @@ if (isset($_POST['del_get_hass_all'])) {
     $jsonData = json_encode($existingData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($jsonData !== false) {
         if (vbotAtomicWriteFile($filePath_HASS, $jsonData, 'xóa danh sách thiết bị Home Assistant')) {
-            @chmod($filePath_HASS, 0777);
+            if (!is_file($VBot_Offline.'.vbot-managed-permissions')) @chmod($filePath_HASS, 0777);
             $response['success'] = true;
             $response['message'] = 'Dữ Liệu Đồng Bộ trước đó đã được xóa thành công.';
         } else {

@@ -107,6 +107,9 @@ function vbotRoutineCondition($condition): void {
 }
 function vbotRoutineDirectoryPermissions($directory): bool {
     clearstatcache(true,$directory);
+    if (is_file(dirname(__DIR__, 2).'/.vbot-managed-permissions')) {
+        return is_dir($directory) && is_readable($directory) && is_writable($directory);
+    }
     $permissions=@fileperms($directory);
     // Do not run a system command when the directory already has 0777.
     if ($permissions===false || ($permissions & 0777)!==0777) {
@@ -160,6 +163,10 @@ function vbotRoutineStorageMigrate($path): void {
 }
 
 function vbotRoutineFilePermissions0777($path): bool {
+    if (is_file(dirname(__DIR__, 2).'/.vbot-managed-permissions')) {
+        clearstatcache(true, $path);
+        return is_readable($path) && is_writable($path);
+    }
     // Windows does not provide Unix mode bits; Linux deployment requires 0777.
     if (PHP_OS_FAMILY==='Windows') return true;
     clearstatcache(true,$path);
@@ -197,7 +204,9 @@ function vbotRoutineWrite($path, $content, $permissions=0777): bool {
         if (!fflush($handle)) return false;
         if (function_exists('fsync') && !fsync($handle)) return false;
         fclose($handle); $handle=null;
-        if ($permissions===0777) {
+        if (is_file(dirname(__DIR__, 2).'/.vbot-managed-permissions')) {
+            if (!@chmod($temporary, 0660)) return false;
+        } elseif ($permissions===0777) {
             if (!vbotRoutineFilePermissions0777($temporary)) return false;
         } elseif (!@chmod($temporary,0644)) return false;
         return @rename($temporary,$path);
