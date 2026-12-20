@@ -4,11 +4,9 @@ Bộ cài dùng |tài khoản `pi`, mật khẩu: `vbot123`| - |tài khoản `ro
 
 ## Chuẩn bị thẻ mới
 
-1. Đưa bản ARM64 tương thích với CPython 3.11 và mã WebUI cập nhật lên nhánh `main-arm64`.
+1. Flash IMG chuẩn đã cài sẵn VBot Assistant: [TV-Box_Magicsee-N5-S905X_Armbian-Bookworm-arm64](https://drive.google.com/drive/folders/1ZsLbqqSrFqSji5pN8aTRlaIhpqUukthy?usp=drive_link) Trong đây có chứa IMG Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box Magicsee-N5 đã thử
 
-2. Flash IMG chuẩn: [TV-Box_Magicsee-N5-S905X_Armbian-Bookworm-arm64](https://drive.google.com/drive/folders/1ZsLbqqSrFqSji5pN8aTRlaIhpqUukthy?usp=drive_link) Trong đây có chứa IMG Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box Magicsee-N5 đã thử
-
-3. **Cắm dây LAN** cho lần cài đầu, boot Box và SSH dưới tài khoản `root` qua IP router cấp. Giữ LAN trong lúc cài và sau lần reboot đầu tiên. Box cần Internet để tải mã nguồn và các gói phụ thuộc.
+2. **Cắm dây LAN** cho lần cài đầu, boot Box và SSH dưới tài khoản `root` qua IP router cấp. Giữ LAN trong lúc cài và sau lần reboot đầu tiên. Box cần Internet để tải mã nguồn và các gói phụ thuộc.
 
 ### Kết nối Wi-Fi khi chưa có SSH
 
