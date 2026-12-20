@@ -17,6 +17,12 @@ write_dirs=(
     "$root/html/Backup_Upgrade"
     "$root/html/Backup_Upgrade/"{Download,Extract,Backup_Interface,Backup_Program,Backup_Custom_HomeAssistant}
     "$root/html/includes/other_data/"{VBot_Server_Data,VBot_Client_Data,WebUI_Login_Security}
+    "$root/html/includes/cache"
+    "$root/html/includes/cache/playlists"
+    "$root/Media/Music_Local"
+    "$root/TTS_Audio"
+    "$root/resource/"{ai_engine,ai_engine/knowledge,voice_routines,calendar_events,wake_on_lan}
+    "$root/resource/sound/"{call_ringtone,wakeup_reply}
     "$root/resource/log"
 )
 
@@ -52,18 +58,24 @@ if [[ $mode == --apply ]]; then
     setfacl -m "u:$web:rw-" "$root/Config.json.lock"
     safe_path "$root/resource/hass"
     setfacl -m "u:$web:--x" "$root/resource/hass"
-    custom_hass=$root/resource/hass/Home_Assistant_Custom.json
-    safe_path "$custom_hass"
-    if [[ -f $custom_hass ]]; then setfacl -m "u:$web:r--" "$custom_hass"; fi
+    for hass_file in "$root/resource/hass/"{Home_Assistant,Home_Assistant_Custom}.json; do
+        safe_path "$hass_file"
+        if [[ -f $hass_file ]]; then setfacl -m "u:$web:r--" "$hass_file"; fi
+    done
     safe_path "$root/Backup_Upgrade"
     mkdir -p -- "$root/Backup_Upgrade"
     setfacl -m "u:$web:--x" "$root/Backup_Upgrade"
+    for path in "$root/Media" "$root/resource/sound"; do
+        safe_path "$path"
+        mkdir -p -- "$path"
+        setfacl -m "u:$web:--x" "$path"
+    done
     for path in "${write_dirs[@]}"; do
         safe_path "$path"
         if [[ ! -d $path ]]; then mkdir -m 2750 -- "$path"; fi
         setfacl -m "u:$web:rwx,d:u:$web:rwx,d:u:$owner:rwx" "$path"
     done
-    for path in "$root/html/includes/other_data/"{VBot_Server_Data,VBot_Client_Data,WebUI_Login_Security} "$root/resource/log"; do
+    for path in "${write_dirs[@]}"; do
         find "$path" -maxdepth 1 -type f -user "$owner" \( -name '*.json' -o -name '*.json.lock' -o -name '*.log' \) \
             -exec setfacl -m "u:$web:rw-" -- {} +
     done
@@ -78,9 +90,9 @@ require_acl "$root/Backup_Upgrade" --x
 require_acl "$root/Config.json" r--
 require_acl "$root/Config.json.lock" rw-
 require_acl "$root/resource/hass" --x
-if [[ -f $root/resource/hass/Home_Assistant_Custom.json ]]; then
-    require_acl "$root/resource/hass/Home_Assistant_Custom.json" r--
-fi
+for hass_file in "$root/resource/hass/"{Home_Assistant,Home_Assistant_Custom}.json; do
+    if [[ -f $hass_file ]]; then require_acl "$hass_file" r--; fi
+done
 for path in "${write_dirs[@]}"; do
     require_acl "$path" rwx
     getfacl -cp -- "$path" | awk -v entry="default:user:$web:rwx" '

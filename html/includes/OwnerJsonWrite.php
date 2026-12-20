@@ -9,6 +9,7 @@ function vbotOwnerJsonWrite($path, $content)
         $root.'/stt_token_google_cloud.json',
         $root.'/tts_token_google_cloud.json',
         $root.'/resource/hass/Home_Assistant_Custom.json',
+        $root.'/resource/hass/Home_Assistant.json',
     ];
     if (!in_array($path, $allowed, true) || is_link($path)
         || !function_exists('ssh2_connect') || !function_exists('posix_geteuid')
