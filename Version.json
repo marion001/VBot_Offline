@@ -1,19 +1,19 @@
 {
-    "version": "1.5.8",
-    "projectName": "Program VBot Offline",
-    "description": "Bản phát hành VBot Offline 1.5.8 bổ sung bộ cài và công cụ kiểm tra tương thích cho TV Box Armbian Bookworm ARM64, đã kiểm chứng trên Magicsee N5 (S905X). Cải thiện cập nhật chương trình, WebUI và khôi phục bản sao lưu, tự kiểm tra quyền dữ liệu trước và sau cập nhật. Trên Raspberry Pi, bản này gồm các bản vá Wi-Fi/AP và Rotary Encoder khi bật SPI.",
-    "releaseDate": "18/12/2026",
-    "changes": [
-        {
-            "type": "fix",
-            "description": "Khắc phục triệt để lỗi rớt Wi-Fi qua đêm, phát AP không thấy mạng Wi-Fi nào và bị kẹt AP vĩnh viễn trên chip Broadcom BCM43436s (vbot-wifi-watchdog, start-wifi-connect.sh, start-wifi-connect_wifi_only.sh): tự tắt Wi-Fi power_save (iw + /etc/NetworkManager/conf.d/95-vbot-wifi-powersave-off.conf), thêm grace period 45 giây và kiểm tra trạng thái connecting trước khi bật AP, ưu tiên kết nối theo autoconnect-priority (hỗ trợ cả SSID ẩn), làm sạch & tự làm mới radio Wi-Fi trước khi phóng wifi-connect để không bị danh sách 0 mạng, sửa nhận diện client AP qua /usr/sbin/iw + /proc/net/arp và tự tạm hạ AP về chế độ Station sau 3 phút không có người kết nối để tự nối lại Wi-Fi nhà."
-        },
-        {
-            "type": "fix",
-            "description": "Khắc phục lỗi Rotary Encoder / nút nhấn vật lý báo 'Không thể cấu hình GPIO7 trên gpiochip (errno=16)' trong Button.py khi bật SPI0 (spi_bcm2835 giữ chân SPI0_CE1_N/CE0_N): bổ sung per-pin fallback tự động sang RPi.GPIO cho riêng các chân bị kernel giữ (EBUSY), trong khi các chân nút bình thường vẫn chạy thuần Rust /dev/gpiochip0 (~0% CPU)."
-        }
-    ],
-    "author": "Vũ Tuyển",
-    "status": "stable",
-    "previousVersion": "1.5.6"
+    "projectName":  "Program VBot Offline",
+    "changes":  [
+                    {
+                        "type":  "fix",
+                        "description":  "Khắc phục triệt để lỗi rớt Wi-Fi qua đêm, phát AP không thấy mạng Wi-Fi nào và bị kẹt AP vĩnh viễn trên chip Broadcom BCM43436s (vbot-wifi-watchdog, start-wifi-connect.sh, start-wifi-connect_wifi_only.sh): tự tắt Wi-Fi power_save (iw + /etc/NetworkManager/conf.d/95-vbot-wifi-powersave-off.conf), thêm grace period 45 giây và kiểm tra trạng thái connecting trước khi bật AP, ưu tiên kết nối theo autoconnect-priority (hỗ trợ cả SSID ẩn), làm sạch \u0026 tự làm mới radio Wi-Fi trước khi phóng wifi-connect để không bị danh sách 0 mạng, sửa nhận diện client AP qua /usr/sbin/iw + /proc/net/arp và tự tạm hạ AP về chế độ Station sau 3 phút không có người kết nối để tự nối lại Wi-Fi nhà."
+                    },
+                    {
+                        "type":  "fix",
+                        "description":  "Khắc phục lỗi Rotary Encoder / nút nhấn vật lý báo \u0027Không thể cấu hình GPIO7 trên gpiochip (errno=16)\u0027 trong Button.py khi bật SPI0 (spi_bcm2835 giữ chân SPI0_CE1_N/CE0_N): bổ sung per-pin fallback tự động sang RPi.GPIO cho riêng các chân bị kernel giữ (EBUSY), trong khi các chân nút bình thường vẫn chạy thuần Rust /dev/gpiochip0 (~0% CPU)."
+                    }
+                ],
+    "author":  "Vũ Tuyển",
+    "status":  "stable",
+    "previousVersion":  "1.5.6",
+    "version":  "1.5.9",
+    "releaseDate":  "20/12/2026",
+    "description":  "Bổ sung bộ cài và công cụ kiểm tra tương thích cho TV Box Armbian Bookworm ARM64, đã kiểm chứng trên Magicsee N5 (S905X). Cải thiện cập nhật chương trình, WebUI và khôi phục bản sao lưu, tự kiểm tra quyền dữ liệu trước và sau cập nhật. Trên Raspberry Pi, bản này gồm các bản vá Wi-Fi/AP và Rotary Encoder khi bật SPI."
 }
