@@ -1,0 +1,16 @@
+[Unit]
+Description=VBot Wi-Fi setup access point
+After=NetworkManager.service
+Wants=NetworkManager.service
+Conflicts=wifi-connect.service
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /usr/local/sbin/vbot-wifi-manager
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=25
+
+[Install]
+WantedBy=multi-user.target

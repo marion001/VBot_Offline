@@ -1,4 +1,11 @@
 {
+    "rp2040": {
+        "active": false,
+        "port": "auto",
+        "buttons": false,
+        "ir": false,
+        "led_target": "external"
+    },
     "launch_source": "VBot_Assistant",
     "processing_pipeline": {
         "mode": "vbot",
@@ -1278,6 +1285,10 @@
                 "wake_gain": 1,
                 "external_sources": false
             }
+        },
+        "audio_devices": {
+            "capture": "",
+            "playback": ""
         }
     },
     "backup_upgrade": {
@@ -1349,8 +1360,7 @@
                     "cpu_info",
                     "cpu_serial",
                     "__pycache__"
-                ],
-                "rollback_program_on_start_failure": true
+                ]
             }
         },
         "web_interface": {

@@ -94,6 +94,7 @@
       "value": "{name} {state}{unit}"
     },
     "general": {
+      "ai_unavailable": "Sorry, I can't reach the AI server right now.",
       "no_response": "Sorry, no response was received for this request.",
       "no_text": "No text response was returned.",
       "request_replaced": "The request was replaced by a newer request."

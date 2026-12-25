@@ -1,0 +1,25 @@
+[Unit]
+Description=VBot One Hub Rust USB serial owner
+After=local-fs.target
+Wants=vbot-one-hub-web.service
+
+[Service]
+User=@ACCOUNT@
+Group=www-data
+SupplementaryGroups=dialout
+RuntimeDirectory=vbot-one-hub
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=restart
+UMask=0077
+EnvironmentFile=-/etc/default/vbot-one-hub
+ExecStart=/usr/local/lib/vbot-one-hub/vbot-one-hub
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

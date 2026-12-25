@@ -1,0 +1,3 @@
+# Dữ liệu hồ sơ có domain, đường dẫn credentials và cấu hình riêng của thiết bị.
+profiles.json
+profiles.json.tmp.*

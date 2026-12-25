@@ -292,7 +292,7 @@ function vbotRoutinesValidate($data): array {
                     $entryKey=vbotRoutineText($step['entry_key']??null,'Entry Tuya',128);
                     if ($deviceId!==$step['device_id'] || !preg_match('/^[A-Za-z0-9_-]+$/D',$deviceId) ||
                         $entryKey!==$step['entry_key'] || !preg_match('/^[A-Za-z0-9_.:-]+$/D',$entryKey) ||
-                        !in_array($step['action']??null,['turn_on','turn_off'],true))
+                        !in_array($step['action']??null,['turn_on','turn_off','toggle'],true))
                         throw new InvalidArgumentException('Thiết bị, Entry hoặc thao tác Tuya Local không hợp lệ');
                     break;
                 default: throw new InvalidArgumentException('Loại bước không được hỗ trợ');

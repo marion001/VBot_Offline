@@ -542,6 +542,7 @@
       "value": "{name} {state}{unit}"
     },
     "general": {
+      "ai_unavailable": "Sorry, I can't reach the AI server right now.",
       "negated_command": "I will not execute controls in this negated request.",
       "no_response": "Sorry, no response was received for this request.",
       "no_text": "No text response was returned.",

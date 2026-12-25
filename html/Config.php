@@ -3,6 +3,12 @@ if (PHP_SAPI !== 'cli' && !headers_sent() && extension_loaded('zlib') && !ini_ge
     @ob_start('ob_gzhandler');
 }
 require_once __DIR__.'/includes/AudioDevices.php';
+function vbotMigrateHubAudio(&$config) {
+    if (!empty($config['rp2040']['active']) && !empty($config['rp2040']['audio']) && !vbotNamedHubAudio($config)) {
+        $config['smart_config']['audio_devices']['capture'] = 'vbot_hub_microphone';
+        $config['smart_config']['audio_devices']['playback'] = 'vbot_hub_speaker';
+    }
+}
 require_once __DIR__.'/includes/AEC3Settings.php';
 $aec3ConfigError='';
 #Code By: Vũ Tuyển
@@ -401,7 +407,7 @@ function vbotConfigGpioConflicts(array $post, array $config): array {
       $value = filter_var($post[$postKey] ?? ($encoder[$configKey] ?? null), FILTER_VALIDATE_INT);
       if ($value !== false && $value !== null) $usedPins[] = ['gpio'=>(int)$value,'label'=>$label];
     }
-  } elseif ($buttonActive) {
+  } elseif ($buttonActive && $buttonType !== 'rp2040') {
     $buttons = is_array($post['button'] ?? null) ? $post['button'] : ($config['smart_config']['button'] ?? []);
     foreach ($buttons as $name=>$button) {
       if (!is_array($button) || empty($button['active'])) continue;
@@ -435,6 +441,9 @@ function vbotConfigGpioConflicts(array $post, array $config): array {
     if (count($labels) > 1) $conflicts[] = 'GPIO'.$gpio.' bị dùng đồng thời bởi '.implode(' và ', $labels).'.';
   }
 
+  if (($post['ir_source'] ?? (!empty($config['rp2040']['ir']) ? 'rp2040' : 'gpio')) === 'rp2040') {
+    return array_values(array_unique($conflicts));
+  }
   $irConfig = $config['internal_ir'] ?? [];
   foreach ([
     ['field'=>'internal_ir_tx_active','gpio_field'=>'internal_ir_tx_gpio','config_key'=>'tx_gpio','label'=>'IR phát (TX)'],
@@ -603,6 +612,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   }
 
   #CẬP NHẬT CÁC GIÁ TRỊ TRONG mic
+  vbotMigrateHubAudio($Config);
   vbotSaveAudioDevices($Config, $_POST);
   $Config['smart_config']['mic']['id'] = intval($_POST['mic_id']);
   $Config['smart_config']['mic']['scan_on_boot'] = isset($_POST['mic_scan_on_boot']) ? true : false;
@@ -834,7 +844,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['smart_config']['read_information_startup']['read_number'] = intval($_POST['read_information_startup_read_number']);
 
   #CẬP NHẬT CÁC GIÁ TRỊ TRONG Thiết Bị Đầu Ra/Âm Lượng (Volume):
-  $Config['smart_config']['speaker']['system']['alsamixer_name'] = $_POST['alsamixer_name'];
+  vbotSaveSpeakerMixer($Config, $_POST);
   $Config['smart_config']['speaker']['volume'] = intval($_POST['bot_volume']);
   $Config['smart_config']['speaker']['volume_min'] = intval($_POST['bot_volume_min']);
   $Config['smart_config']['speaker']['volume_max'] = intval($_POST['bot_volume_max']);
@@ -1053,7 +1063,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 
   #CẬP NHẬT cẤU hình BUTTON NÚT NHẤN
   $Config['smart_config']['button_active']['active'] = isset($_POST['button_active']) ? true : false;
-  $validButtonTypes = ['aio', 'touch_low', 'touch_high', 'encoder_rotary', 'respeaker_2_mic_pi_hat_v1_0'];
+  $validButtonTypes = ['rp2040', 'aio', 'touch_low', 'touch_high', 'encoder_rotary', 'respeaker_2_mic_pi_hat_v1_0'];
   $buttonType = isset($_POST['button_type']) ? trim((string)($_POST['button_type'] ?? '')) : 'touch_low';
   if (!in_array($buttonType, $validButtonTypes, true)) {
     $buttonType = 'touch_low';
@@ -1119,6 +1129,17 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['smart_config']['led']['music_mode'] = in_array($ledMusicMode, ['default', 'music_reactive'], true) ? $ledMusicMode : 'default';
   $Config['smart_config']['led']['led_gpio'] = intval($_POST['led_gpio']);
   $Config['smart_config']['led']['led_type'] = $_POST['led_type_select'];
+  if (isset($_POST['hub_options'])) {
+    $hub = $Config['rp2040'] ?? [];
+    $hub['buttons'] = $buttonType === 'rp2040' && !empty($Config['smart_config']['button_active']['active']);
+    $hub['ir'] = ($_POST['ir_source'] ?? 'gpio') === 'rp2040';
+    unset($hub['audio']);
+    $hub['active'] = isset($_POST['hub_active']) || vbotNamedHubAudio($Config) || $hub['buttons'] || $hub['ir']
+      || ($_POST['led_type_select'] ?? '') === 'VBot One Hub';
+    $target = $_POST['hub_led_target'] ?? 'external';
+    $hub['led_target'] = in_array($target, ['external','onboard','both'], true) ? $target : 'external';
+    $Config['rp2040'] = $hub;
+  }
   $Config['smart_config']['led']['led_gpio'] = intval($_POST['led_gpio']);
   $Config['smart_config']['led']['number_led'] = $_POST['led_type_select'] === 'ReSpeaker_2_Mics_Pi_HAT_v1.0'
     ? 3
@@ -1454,7 +1475,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   if (!isset($Config['internal_ir'])) $Config['internal_ir'] = [];
   $postedInternalIrTxGpio = filter_var($_POST['internal_ir_tx_gpio'] ?? ($Config['internal_ir']['tx_gpio'] ?? 17), FILTER_VALIDATE_INT);
   if ($postedInternalIrTxGpio === false) $postedInternalIrTxGpio = (int)($Config['internal_ir']['tx_gpio'] ?? 17);
-  $respeakerOwnsInternalIrTxGpio = !empty($Config['smart_config']['button_active']['active'])
+  $respeakerOwnsInternalIrTxGpio = empty($Config['rp2040']['ir']) && !empty($Config['smart_config']['button_active']['active'])
     && ($Config['smart_config']['button_active']['button_type'] ?? '') === 'respeaker_2_mic_pi_hat_v1_0'
     && (int)$postedInternalIrTxGpio === 17;
   if (!$respeakerOwnsInternalIrTxGpio || isset($_POST['internal_ir_tx_active'])) {
@@ -1494,17 +1515,19 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['internal_ir']['tx_rx_guard_ms'] = $internalIrTxRxGuardMs;
   unset($Config['internal_ir']['active']);
   $Config['internal_ir']['backend'] = 'ir_ctl';
-  $internalIrTxGpio = filter_var($_POST['internal_ir_tx_gpio'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 27]]);
-  $internalIrRxGpio = filter_var($_POST['internal_ir_rx_gpio'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 27]]);
-  if ($internalIrTxGpio === false || $internalIrRxGpio === false || $internalIrTxGpio === $internalIrRxGpio || $internalIrTxGpio === 10 || $internalIrRxGpio === 10) {
-      $messages[] = '- GPIO phát/thu IR phải thuộc BCM 0-27, không trùng nhau và không được dùng GPIO10 vì GPIO10 đang điều khiển LED';
-      $internalIrTxGpio = intval($Config['internal_ir']['tx_gpio'] ?? 17);
-      $internalIrRxGpio = intval($Config['internal_ir']['rx_gpio'] ?? 4);
+  if (empty($Config['rp2040']['ir'])) {
+    $internalIrTxGpio = filter_var($_POST['internal_ir_tx_gpio'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 27]]);
+    $internalIrRxGpio = filter_var($_POST['internal_ir_rx_gpio'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 27]]);
+    if ($internalIrTxGpio === false || $internalIrRxGpio === false || $internalIrTxGpio === $internalIrRxGpio || $internalIrTxGpio === 10 || $internalIrRxGpio === 10) {
+        $messages[] = '- GPIO phát/thu IR phải thuộc BCM 0-27, không trùng nhau và không được dùng GPIO10 vì GPIO10 đang điều khiển LED';
+        $internalIrTxGpio = intval($Config['internal_ir']['tx_gpio'] ?? 17);
+        $internalIrRxGpio = intval($Config['internal_ir']['rx_gpio'] ?? 4);
+    }
+    $Config['internal_ir']['tx_gpio'] = $internalIrTxGpio;
+    $Config['internal_ir']['rx_gpio'] = $internalIrRxGpio;
+    $Config['internal_ir']['tx_device'] = '/dev/lirc0';
+    $Config['internal_ir']['rx_device'] = '/dev/lirc1';
   }
-  $Config['internal_ir']['tx_gpio'] = $internalIrTxGpio;
-  $Config['internal_ir']['rx_gpio'] = $internalIrRxGpio;
-  $Config['internal_ir']['tx_device'] = '/dev/lirc0';
-  $Config['internal_ir']['rx_device'] = '/dev/lirc1';
 
   #Cập nhật giao diện vbot
   $Config['backup_upgrade']['web_interface']['upgrade']['backup_before_updating'] = isset($_POST['make_a_backup_before_updating_interface']) ? true : false;
@@ -2089,6 +2112,7 @@ function select_field($id, $label, $options, $selected, $disabled_options = [], 
     $html .= "<option value='$value' $sel $dis>$text</option>";
   }
   $helpHtml = $help !== '' ? '<div class="form-text">'.htmlspecialchars($help, ENT_QUOTES, 'UTF-8').'</div>' : '';
+  if ($id === 'alsa_capture') $helpHtml = nl2br($helpHtml, false);
   $html .= "</select>$helpHtml</div></div>";
   return $html;
 }
@@ -3236,6 +3260,42 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
             </div>
             </div>
 
+            <?php vbotMigrateHubAudio($Config); $hub = $Config['rp2040'] ?? []; ?>
+            <div class="card accordion" id="accordion_vbot_one_hub">
+              <div class="card-body">
+                <h5 id="heading_vbot_one_hub" class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_vbot_one_hub" aria-expanded="false" aria-controls="collapse_vbot_one_hub">
+                  Cấu Hình VBot One Hub - USB <span class="text-danger ms-1">(RP2040)</span>
+                  <a class="ms-1" href="FAQ.php#install-vbot-one-hub" target="_blank" rel="noopener" aria-label="Hướng dẫn VBot One Hub - USB" onclick="event.stopPropagation()"><i class="bi bi-question-circle-fill" aria-hidden="true"></i></a>
+                  <?= !empty($hub['active']) ? '<span class="text-success ms-1">Đang Bật</span>' : '<span class="text-danger ms-1">Đang Tắt</span>' ?>
+                </h5>
+                <div id="collapse_vbot_one_hub" class="accordion-collapse collapse" aria-labelledby="heading_vbot_one_hub" data-bs-parent="#accordion_vbot_one_hub">
+                  <input type="hidden" name="hub_options" value="1">
+                  <?= switch_field('hub_active', 'Kết nối VBot One Hub - USB', !empty($hub['active']),
+                    'Khi bạn chọn Hub cho nút nhấn, IR, LED hoặc âm thanh qua ALSA Mixer, VBot sẽ tự bật kết nối USB khi lưu.', 'aria-describedby="hub-usb-functions"') ?>
+                  <div class="row mb-3">
+                    <div class="col-sm-9 offset-sm-3 small text-body-secondary" id="hub-usb-functions">
+                      <p class="mb-1">Khi bật kết nối USB, VBot có thể thực hiện các chức năng sau tùy theo cấu hình.</p>
+                      <ul class="mb-0 ps-3">
+                        <li>Điều khiển LED ngoài (GP19) và LED trên bo (GP23).</li>
+                        <li>Nhận sự kiện nhấn và thả từ bốn nút.</li>
+                        <li>Thu và phát tín hiệu hồng ngoại (IR).</li>
+                        <li>Đọc trạng thái, phiên bản firmware và cấu hình bo.</li>
+                        <li>Theo dõi kết nối và tự kết nối lại khi USB hoạt động trở lại.</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="row mb-3"><div class="col-sm-9 offset-sm-3 form-text">
+                    Chọn riêng mic và loa trong mục <strong>Cấu Hình Luồng Âm Thanh</strong> bên dưới. Bạn có thể dùng mic Hub cùng loa I2S hoặc ngược lại. Lưu và khởi động lại VBot để áp dụng.
+                  </div></div>
+                  <div class="row mb-3"><div class="col-sm-9 offset-sm-3 d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary btn-sm" href="VBot_One_Hub.php">Quản lý VBot One Hub - USB</a>
+                    <a class="btn btn-outline-success btn-sm" href="FAQ.php#install-vbot-one-hub" target="_blank" rel="noopener"><i class="bi bi-book me-1" aria-hidden="true"></i>Hướng dẫn cài lần đầu</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="https://github.com/marion001/RP2040-VBot-One-Hub-USB" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i>VBot One Hub trên GitHub</a>
+                  </div></div>
+                </div>
+              </div>
+            </div>
+
             <div class="card accordion" id="accordion_button_volume_setting">
               <div class="card-body">
                 <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_button_volume_setting" aria-expanded="false" aria-controls="collapse_button_volume_setting">
@@ -3614,7 +3674,16 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       <div class="alert alert-primary" role="alert">
 					  <?php
                       vbotAudioSelect($Config, 'playback');
-                      echo input_field('alsamixer_name', 'Tên thiết bị (alsamixer) ', htmlspecialchars((string)($Config['smart_config']['speaker']['system']['alsamixer_name'] ?? '')), '', 'text', '', '', '', 'Tên của thiết bị âm thanh đầu ra trong alsamixer, cần điền đúng tên thiết bị âm thanh đầu ra hiện tại của alsamixer<br/><br/>- nếu không biết đâu là thiết bị âm thanh đầu ra thì bạn có thể phát 1 bài nhạc bằng vlc ví dụ: <b>$: vlc 1.mp3</b> sau đó vào alsamixer bằng lệnh: <b>$: alsamixer</b> thay đổi âm lượng của các thiết bị có trong đó để xác định xem đâu là tên thiết bị đầu ra', 'border-success', 'Tìm Kiếm', "scan_audio_devices('scan_alsamixer')", 'btn btn-success border-success', 'onclick', '_blank');
+                      echo input_field('alsamixer_name', 'Tên điều khiển âm lượng (alsamixer)', htmlspecialchars((string)($Config['smart_config']['speaker']['system']['alsamixer_name'] ?? '')), '', 'text', '', '', '', 'Nhập đúng tên điều khiển âm lượng của loa hoặc nhấn Tìm Kiếm để chọn trong danh sách ALSA Mixer.', 'border-success', 'Tìm Kiếm', "scan_audio_devices('scan_alsamixer')", 'btn btn-success border-success', 'onclick', '_blank');
+                      ?>
+                      <div class="row mb-3">
+                        <div class="col-sm-9 offset-sm-3 form-text">
+                          <div><code>VBot_DAC_Speaker</code> chỉnh âm lượng loa I2S. <code>VBot_One_Hub_Speaker</code> chỉnh âm lượng loa One Hub. Với card khác, chọn tên điều khiển tương ứng.</div>
+                          <div>Gõ tên ở đây chỉ đổi bộ điều khiển âm lượng. Nếu bạn chọn <code>VBot_One_Hub_Speaker</code> trong kết quả <strong>Tìm Kiếm</strong>, VBot sẽ chọn luôn loa Hub ở mục <strong>Thiết bị phát (loa)</strong>.</div>
+                          <div>Khi chuyển từ loa Hub về <strong>Theo cấu hình ALSA hệ thống</strong>, VBot khôi phục tên điều khiển đã dùng trước đó.</div>
+                        </div>
+                      </div>
+                      <?php
                       echo input_field('bot_volume', 'Âm lượng', $Config['smart_config']['speaker']['volume'] ?? 50, 'required', 'number', '1', '0', '100', 'Đặt mức âm lượng mặc định khi bắt đầu khởi chạy chương trình', 'border-success', '', '', '', '', '');
                       echo input_field('bot_volume_min', 'Giới hạn âm lượng thấp nhất', $Config['smart_config']['speaker']['volume_min'] ?? 0, 'required', 'number', '1', '0', '100', 'Mức âm lượng thấp nhất cho phép khi giảm âm lượng, thấp nhất là 0', 'border-success', '', '', '', '', '');
                       echo input_field('bot_volume_max', 'Giới hạn âm lượng cao nhất', $Config['smart_config']['speaker']['volume_max'] ?? 100, 'required', 'number', '1', '0', '100', 'Mức âm lượng cao nhất khi tăng âm lương, cao nhất là 100', 'border-success', '', '', '', '', '');
@@ -5039,13 +5108,24 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                       </div>
                     </div>
                   </div>
+
                   <?php
                   echo select_field('led_type_select',
                     'Kiểu loại Led <font color="red" size="6" title="Bắt Buộc Nhập">*</font> <i class="bi bi-question-circle-fill" onclick="show_message(\'Nếu sử dụng LED dây APA102 thì cần hàn chân <b>SDI (MOSI) -> GPIO10</b> và chân <b>CKI (SCLK) -> GPIO11</b>\')"></i>',
-                    ['ws281x' => 'WS281x, SK6812, VBot AIO, Vietbot AIO', 'apa102' => 'APA102', 'ReSpeaker_2_Mics_Pi_HAT_v1.0' => 'ReSpeaker 2-Mics Pi HAT v1.0 (3 APA102)', 'ReSpeaker_Mic_Array_v2.0' => 'ReSpeaker Mic Array v2.0', 'dev_custom_led' => 'DEV Custom Led: Dev_Led.py (Người dùng tự code)'],
+                    ['VBot One Hub' => 'VBot One Hub - USB', 'ws281x' => 'WS281x, SK6812, VBot AIO, Vietbot AIO', 'apa102' => 'APA102', 'ReSpeaker_2_Mics_Pi_HAT_v1.0' => 'ReSpeaker 2-Mics Pi HAT v1.0 (3 APA102)', 'ReSpeaker_Mic_Array_v2.0' => 'ReSpeaker Mic Array v2.0', 'dev_custom_led' => 'DEV Custom Led: Dev_Led.py (Người dùng tự code)'],
                     $Config['smart_config']['led']['led_type'], []);
+                  ?>
+                  <div id="hub-led-output" <?= ($Config['smart_config']['led']['led_type']??'')==='VBot One Hub'?'':'hidden' ?>>
+                    <?= select_field('hub_led_target', 'Đầu LED',
+                      ['external' => 'Vòng GP19', 'onboard' => 'GP23', 'both' => 'Cả hai'],
+                      $hub['led_target'] ?? 'external') ?>
+                  </div>
+                  <?php
                   echo input_field('led_gpio', 'LED Pin GPIO', htmlspecialchars((string)($Config['smart_config']['led']['led_gpio'] ?? 10)), '', 'number', '1', '0', '60', 'Chân Data của LED sẽ được gán và điều khiển bởi chân GPIO, Mặc định GPIO10 (Không thay đổi được)', 'border-success', '', '', '', '', '_blank');
                   echo input_field('number_led', 'Số lượng LED', htmlspecialchars((string)($Config['smart_config']['led']['number_led'] ?? 24)), '', 'number', '1', '0', '100', 'Số lượng đèn LED bạn sử dụng (Mỗi mắt LED sẽ là 1)', 'border-success', '', '', '', '', '_blank');
+                  ?>
+                  <div id="led-frequency-settings">
+                  <?php
                   echo input_field('led_freq_hz', 'Tần số tín hiệu LED (Hz)', htmlspecialchars((string)($Config['smart_config']['led']['led_freq_hz'] ?? 1000000)), '', 'number', '1', '1', '2147483647', 'Tần số tín hiệu điều khiển LED WS2812/NeoPixel, đơn vị Hz', 'border-success', '', '', '', '', '_blank');
                   ?>
 
@@ -5068,8 +5148,7 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
 						</div>
 					  </div>
 					</div>
-
-				 
+                  </div>
                   <?php
                   echo input_field('led_brightness', 'Độ sáng đèn LED', htmlspecialchars(intval(($Config['smart_config']['led']['brightness'] ?? 255) * 100 / 255)), '', 'number', '1', '0', '100', 'Số lượng đèn LED bạn sử dụng (Mỗi mắt LED sẽ là 1)', 'border-success', '', '', '', '', '_blank');
                   ?>
@@ -5142,8 +5221,9 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                     <div class="card-body py-3">
                       <input type="hidden" name="led_doa_present" value="1">
                       <h6 class="card-title mb-2 text-primary"><i class="bi bi-compass-fill me-1"></i> LED Chỉ Hướng Người Nói (DOA — hiệu ứng LED Think khi dùng 2 Mic)</h6>
+                      <div class="form-text mb-3">Với VBot One Hub - USB, chọn <strong>VBot One Hub - USB • Mic qua ALSA Mixer</strong> ở mục Thiết bị thu âm và bật xử lý hai mic. ID Mic lúc này được bỏ qua. Khi VBot lắng nghe, vòng LED ngoài sáng theo giọng nói và chỉ hướng khi hai kênh đủ rõ. Chạy <code>arecord</code> riêng không kích hoạt DOA của VBot.</div>
                       <div class="row mb-2">
-                        <label class="col-sm-3 col-form-label" for="led_doa_active">Bật LED chỉ hướng DOA <i class="bi bi-question-circle-fill" onclick="show_message('Khi đang lắng nghe (trạng thái LED Think) và hệ thống có 2 Micro hoạt động (trên LED WS281x/APA102 từ 3 bóng trở lên), cụm bóng sáng nổi bật sẽ tự xoay mượt về phía người đang nói. Khi dùng 1 Mic hoặc Fail-Safe sẽ tự động giữ nguyên kiểu LED Think tĩnh cũ.')"></i> :</label>
+                        <label class="col-sm-3 col-form-label" for="led_doa_active">Bật LED chỉ hướng DOA <i class="bi bi-question-circle-fill" onclick="show_message('Khi đang lắng nghe (trạng thái LED Think) và hệ thống có 2 Micro hoạt động (trên LED WS281x, APA102 hoặc vòng LED ngoài VBot One Hub - USB từ 3 bóng trở lên), cụm bóng sáng nổi bật sẽ tự xoay mượt về phía người đang nói. Khi dùng 1 Mic hoặc Fail-Safe sẽ tự động giữ nguyên kiểu LED Think tĩnh cũ.')"></i> :</label>
                         <div class="col-sm-9 d-flex align-items-center">
                           <div class="form-switch">
                             <input class="form-check-input border-success" type="checkbox" name="led_doa_active" id="led_doa_active" <?php echo $led_doa_active ? 'checked' : ''; ?>>
@@ -5253,7 +5333,9 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                   <?php
                   $buttonType = $Config['smart_config']['button_active']['button_type'] ??
                     (!empty($Config['smart_config']['button_active']['encoder_rotary']['active']) ? 'encoder_rotary' : 'touch_low');
+                  if (!empty($hub['buttons'])) $buttonType = 'rp2040';
                   $buttonTypeLabels = [
+                    'rp2040' => 'Nhấn Nhả => Sử dụng VBot One Hub - USB',
                     'aio' => 'Nhấn Nhả => Sử dụng mạch VBot AIO, Vietbot AIO',
                     'touch_low' => 'Nhấn Nhả => Nút nhấn chạm mức thấp (GPIO chạm GND)',
                     'touch_high' => 'Nhấn Nhả => Nút nhấn chạm mức cao (GPIO chạm 3V3)',
@@ -5727,6 +5809,18 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
               if (!type || !standard || !encoder || !respeaker) return;
               const sync=()=>{
                 const selectedRespeaker=type.value==='respeaker_2_mic_pi_hat_v1_0';
+                const usb=type.value==='rp2040';
+                const table=standard.querySelector('.vbot-button-table');
+                if (table) {
+                  const [groups, columns]=table.tHead.rows;
+                  for (const index of [1,3]) {
+                    columns.cells[index].hidden=usb;
+                    groups.cells[(index-1)/2].colSpan=usb?1:2;
+                  }
+                  table.querySelectorAll('input[name$="[gpio]"],input[name$="[bounce_time]"]').forEach(input=>{
+                    input.closest('td').hidden=usb;
+                  });
+                }
                 const selectedEncoder=type.value==='encoder_rotary';
                 respeaker.style.display=selectedRespeaker?'block':'none';
                 standard.style.display=(selectedRespeaker||selectedEncoder)?'none':'';
@@ -5745,7 +5839,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
               const active=document.getElementById('button_active')?.checked;
               const respeaker=document.getElementById('button_type')?.value==='respeaker_2_mic_pi_hat_v1_0';
               const gpio=document.getElementById('internal_ir_tx_gpio')?.value==='17';
-              const conflict=!!(active&&respeaker&&gpio);
+              const conflict=!!(document.getElementById('ir_source')?.value==='gpio'&&active&&respeaker&&gpio);
               if(warning) warning.classList.toggle('d-none',!conflict);
               if(buttonWarning) buttonWarning.classList.toggle('d-none',!conflict);
               const tx=document.getElementById('internal_ir_tx_active');
@@ -5762,6 +5856,24 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
               if(txLabel) txLabel.classList.toggle('text-muted',conflict);
             }
             document.addEventListener('DOMContentLoaded',()=>{
+              const led=document.querySelector('[name="led_type_select"]');
+              const ir=document.getElementById('ir_source');
+              const syncHub=()=>{
+                const hubLed=led.value==='VBot One Hub';
+                document.getElementById('hub-led-output').hidden=!hubLed;
+                document.getElementById('led-frequency-settings').hidden=hubLed;
+                for (const name of ['led_gpio','led_invert']) {
+                  const row=document.querySelector('[name="'+name+'"]')?.closest('.row');
+                  if (row) row.hidden=hubLed;
+                }
+                const gpio=document.getElementById('ir-gpio-settings');
+                document.getElementById('ir-manage').href=ir.value==='rp2040'?'VBot_One_Hub_IR.php':'Internal_IR.php';
+                gpio.hidden=ir.value==='rp2040';
+                gpio.querySelectorAll('input').forEach(input=>input.disabled=gpio.hidden);
+                updateInternalIrRespeakerWarning();
+              };
+              [ir,led].forEach(field=>field.addEventListener('change',syncHub));
+              syncHub();
               ['button_active','button_type','internal_ir_tx_gpio'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateInternalIrRespeakerWarning));
               updateInternalIrRespeakerWarning();
             });
@@ -6948,7 +7060,7 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
 						<input class='form-check-input border-success' type='checkbox' name='xiaozhi_auto_reconnect' id='xiaozhi_auto_reconnect' " . (!empty($Config['xiaozhi']['auto_reconnect']) ? 'checked' : '') . ">
 					  </div></div></div>";
                   echo select_field('xiaozhi_assistant_input_mode', 'Dạng Dữ Liệu Gửi Lên Máy Chủ', ['audio' => 'Audio PCM đã xử lý Gain/Noise', 'text' => 'Văn Bản, Text', 'auto' => 'Tự Động Theo Độ Dài Văn Bản'], $Config['xiaozhi']['assistant_input_mode'] ?? 'audio');
-                  echo input_field('xiaozhi_assistant_text_max_length', 'Giới Hạn Ký Tự Khi Gửi Text', $Config['xiaozhi']['assistant_text_max_length'] ?? 12, '', 'number', '1', '1', '10000', 'Chế độ auto sẽ chuyển sang gửi dữ liệu Audio PCM khi văn bản dài hơn giới hạn này', 'border-success', '', '', '', '', '');
+                  echo input_field('xiaozhi_assistant_text_max_length', 'Giới Hạn Ký Tự Khi Gửi Text', $Config['xiaozhi']['assistant_text_max_length'] ?? 12, '', 'number', '1', '1', '10000', 'Ở chế độ tự động, câu dài hơn giới hạn này sẽ dùng âm thanh PCM. Nếu không có PCM hợp lệ, VBot dừng yêu cầu.', 'border-success', '', '', '', '', '');
                   echo input_field('xiaozhi_assistant_pcm_frame_delay_ms', 'Độ Trễ Gửi Mỗi Frame PCM (ms)', $Config['xiaozhi']['assistant_pcm_frame_delay_ms'] ?? 5, '', 'number', '0.1', '0', '60', 'Protocol v1: mỗi frame Opus được gửi riêng; 5ms nhanh và ổn định, 0ms là nhanh nhất', 'border-success', '', '', '', '', '');
                   echo input_field('xiaozhi_version_active', 'Phiên bản Firmware', $Config['xiaozhi']['version_active'] ?? '2.2.3', '', 'text', '', '', '', 'Phiên bản Version khi xác thực đăng ký và hiển thị trên trang chủ của XiaoZhi, Nhập bất kỳ phiên bản, văn bản nào cũng được', 'border-success', 'Lấy Phiên Bản Mới', "xiaozhi_getLatestVersion('')", 'btn btn-success border-success', 'onclick', '');
                   echo input_field('xiaozhi_time_out_output_stream', 'Time Out Audio', $Config['xiaozhi']['time_out_output_stream'] ?? 0.5, '', 'number', '0.1', '', '', 'Nếu Không còn dữ liệu âm thanh Stream trong 1 khoảng thời gian sẽ tự kết thúc TTS', 'border-success', '', '', '', '', '');
@@ -7066,11 +7178,11 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
           <div class="card accordion" id="accordion_internal_ir">
             <div class="card-body">
               <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_internal_ir">
-                IR/Remote Nội Bộ GPIO Raspberry Pi:
+                IR/Remote Nội Bộ (GPIO Raspberry Pi hoặc VBot One Hub - USB)
                 <?php
                   $internalIrTxActive = !empty($Config['internal_ir']['tx_active']);
                   $internalIrRxActive = !empty($Config['internal_ir']['rx_active']);
-                  $respeakerTxConflict = !empty($Config['smart_config']['button_active']['active'])
+                  $respeakerTxConflict = empty($hub['ir']) && !empty($Config['smart_config']['button_active']['active'])
                     && ($Config['smart_config']['button_active']['button_type'] ?? '') === 'respeaker_2_mic_pi_hat_v1_0'
                     && (int)($Config['internal_ir']['tx_gpio'] ?? 17) === 17 && $internalIrTxActive;
                   if ($respeakerTxConflict) echo '<font color=orange>&nbsp;TX nhường GPIO17 cho nút ReSpeaker</font>';
@@ -7082,6 +7194,9 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
               </h5>
               <div id="collapse_internal_ir" class="accordion-collapse collapse">
                 <div class="alert alert-success" role="alert">
+                  <?= select_field('ir_source', 'Nguồn IR',
+                    ['gpio'=>'Nội Bộ GPIO Raspberry Pi', 'rp2040'=>'VBot One Hub - USB'],
+                    empty($hub['ir']) ? 'gpio' : 'rp2040') ?>
                   <div class="row mb-3"><label class="col-sm-3 col-form-label" for="internal_ir_tx_active">Kích hoạt IR phát (TX):</label>
                     <div class="col-sm-9"><div class="form-switch"><input class="form-check-input border-success" type="checkbox" name="internal_ir_tx_active" id="internal_ir_tx_active" <?php echo !empty($Config['internal_ir']['tx_active']) ? 'checked' : ''; ?> <?php echo $respeakerTxConflict ? 'disabled' : ''; ?>></div></div>
                   </div>
@@ -7105,6 +7220,7 @@ echo input_field('internal_ir_receive_debounce_ms','Chống lặp remote (ms)',(
 echo input_field('internal_ir_tx_rx_guard_ms','Tạm khóa RX sau khi phát (ms)',($Config['internal_ir']['tx_rx_guard_ms'] ?? 500),'required','number','50','0','3000','Ngăn mắt thu tự nhận lại tín hiệu do chính VBot vừa phát. Khuyến nghị 300–700 ms.');
 ?>
 </div>
+<div id="ir-gpio-settings">
 <?php
 echo input_field('internal_ir_tx_gpio','GPIO phát IR (BCM)',($Config['internal_ir']['tx_gpio'] ?? 17),'required','number','','0','27','');
 echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir']['rx_gpio'] ?? 4),'required','number','','0','27','');
@@ -7117,7 +7233,8 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
                     <i class="bi bi-info-circle"></i> Sau khi chọn GPIO, xem
                     <a href="FAQ.php#internal-ir-setup" target="_blank" class="alert-link">hướng dẫn thiết lập IR và chạy file cấu hình bằng ssh: install_internal_ir.sh</a>.
                   </div>
-                  <a class="btn btn-success" href="Internal_IR.php" target="_blank"><i class="bi bi-arrow-return-right"></i> Học và quản lý lệnh IR</a>
+</div>
+                  <a class="btn btn-success" id="ir-manage" href="<?= empty($hub['ir']) ? 'Internal_IR.php' : 'VBot_One_Hub_IR.php' ?>" target="_blank"><i class="bi bi-arrow-return-right"></i> Học và quản lý lệnh IR</a>
                   <script>
                     function toggleInternalIrRxControl() {
                       const rx = document.getElementById('internal_ir_rx_active');
@@ -8031,7 +8148,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
       return true;
     }
   </script>
-  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
+  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-hub1"></script>
 <script>
 document.getElementById('hass-refresh-registry').addEventListener('click', async function() {
  this.disabled=true; const status=document.getElementById('hass-refresh-status'); status.textContent='Đang đọc lại dữ liệu từ Home Assistant…';

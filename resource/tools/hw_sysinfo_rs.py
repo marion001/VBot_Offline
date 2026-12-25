@@ -27,8 +27,14 @@ def load_hw_sysinfo_lib():
         if not sys.platform.startswith("linux") or os.environ.get("VBOT_USE_PYTHON_HW", "").strip().lower() in ("1", "true", "yes"):
             return None
         import platform as _plat
-        _bin_dir = Path(__file__).resolve().parent / "bin"
-        so_path = (_bin_dir / "arm64" / "libvbot_hw_rs.so") if _plat.machine().lower() in ("aarch64", "arm64") and (_bin_dir / "arm64" / "libvbot_hw_rs.so").is_file() else (_bin_dir / "libvbot_hw_rs.so")
+        resource = Path(__file__).resolve().parents[1]
+        arm64 = C.sizeof(C.c_void_p) == 8 and _plat.machine().lower() in ("aarch64", "arm64")
+        suffix = Path("arm64/libvbot_hw_rs.so" if arm64 else "libvbot_hw_rs.so")
+        so_path = resource / "vbot_one_hub" / "bin" / suffix
+        if not so_path.is_file():
+            so_path = resource / "tools" / "bin" / suffix
+        if arm64 and not so_path.is_file():
+            so_path = resource / "tools" / "bin" / "libvbot_hw_rs.so"
         if not so_path.is_file():
             return None
         try:

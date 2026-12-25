@@ -178,6 +178,21 @@
     </ul>
   </li>
 
+  <li class="nav-heading"><i class="bi bi-usb-symbol"></i> Quản lý VBot One Hub - USB</li>
+    <li class="nav-item" onclick="loading('show')">
+      <a class="nav-link collapsed" href="VBot_One_Hub.php">
+        <i class="bi bi-usb-symbol"></i><span>VBot One Hub - USB</span>
+      </a>
+    </li>
+    <li class="nav-item" onclick="loading('show')">
+      <a class="nav-link collapsed" href="VBot_One_Hub_IR.php">
+        <i class="bi bi-broadcast"></i><span>IR · VBot One Hub - USB</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="https://github.com/marion001/RP2040-VBot-One-Hub-USB" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i><span>GitHub VBot One Hub</span></a>
+    </li>
+
   <li class="nav-heading"><i class="bi bi-globe"></i> Client / Server</li>
   <li class="nav-item">
 

@@ -222,19 +222,28 @@ cleanup_ap() {
 trap cleanup_ap EXIT
 trap 'exit 0' TERM INT
 
+wired_lan_connected() {
+    nmcli_query -t -f TYPE,DEVICE connection show --active | (
+        while IFS=: read -r kind device; do
+            case "$kind" in ethernet|802-3-ethernet) ;; *) continue ;; esac
+            if ip -4 -o addr show dev "$device" scope global | grep -q ' inet '; then exit 0; fi
+        done
+        exit 1
+    )
+}
+
 start_ap() {
+    if wired_lan_connected; then return; fi
     if wifi_station_connected; then return; fi
-    # Dọn trạng thái bận trên wlan0 và làm mới radio nếu quét ra 0 mạng trước khi chạy wifi-connect
+    # Dọn trạng thái bận trên wlan0 và thử quét lại nếu chưa thấy mạng trước khi chạy wifi-connect
     timeout 5 nmcli device disconnect wlan0 >/dev/null 2>&1 || true
     sleep 2
     timeout 6 nmcli --wait 5 device wifi rescan ifname wlan0 >/dev/null 2>&1 || true
     avail_cnt=$(nmcli_query -e no -t -f SSID device wifi list ifname wlan0 --rescan no | grep -c -v '^$' || true)
     if [ "${avail_cnt:-0}" -eq 0 ]; then
-        printf 'Không quét thấy mạng Wi-Fi nào trên wlan0; làm mới radio Wi-Fi trước khi phát AP...\n'
-        timeout 6 nmcli radio wifi off >/dev/null 2>&1 || true
+        printf 'Chưa thấy mạng Wi-Fi trên wlan0, thử quét lại.\n'
         sleep 2
-        timeout 6 nmcli radio wifi on >/dev/null 2>&1 || true
-        sleep 5
+        if wifi_station_connected; then return; fi
         disable_wifi_power_save
         timeout 6 nmcli --wait 5 device wifi rescan ifname wlan0 >/dev/null 2>&1 || true
     fi
@@ -244,6 +253,7 @@ start_ap() {
         sleep 10
         return
     fi
+    if wired_lan_connected || wifi_station_connected; then return; fi
     APACHE_STOPPED=1
     if ! timeout 10 systemctl stop apache2; then
         printf 'Không dừng được Apache2; thử lại sau, không reboot.\n'
@@ -265,6 +275,7 @@ start_ap() {
     while kill -0 "$WIFI_CONNECT_PID" 2>/dev/null; do
         sleep 5
         count=$((count + 5))
+        if wired_lan_connected; then break; fi
         if wifi_station_connected; then
             systemctl start --no-block vbot-pan-policy.service >/dev/null 2>&1 || true
             break
@@ -325,6 +336,12 @@ raise SystemExit(0 if pending else 1)' ; then
             sleep 10
             continue
         fi
+    fi
+    if wired_lan_connected && ! wifi_station_connected; then
+        OFFLINE_SINCE=0
+        WIFI_LOGGED=0
+        sleep 10
+        continue
     fi
     retry_saved_wifi || true
     if wifi_station_connected; then

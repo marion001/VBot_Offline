@@ -23,6 +23,8 @@ test("normalizeState maps VBot media state", () => {
     chatGpt: false, googleGemini: false, xiaozhi: false, defaultAssistant: false,
     olli: false, zaloAssistant: false, difyAi: false, devAssistant: false, processing: false,
     ledBrightness: 0, musicLocal: false, podcast: false, radioSource: false,
+    manualLightSupported: false, manualLightOn: false, manualLightRgb: [255, 180, 100],
+    manualLightBrightness: 100, manualLightEffect: "solid",
     youtube: false, zingMp3: false, nhacCuaTui: false, airplayActive: false,
     playlistActive: false, playlistId: "", playlistName: "", playlistMode: "",
     playlistLoop: false, playlistRepeatOne: false, playlistShuffle: false,

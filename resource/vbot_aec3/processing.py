@@ -10,15 +10,17 @@ import threading
 import time
 
 try:
-    from .rs_accel import load_rust_aec3 as _load_rust_aec3, get_audioop_compat as _get_audioop_compat
-    _audioop = _get_audioop_compat()
+    from .rs_accel import load_rust_aec3 as _load_rust_aec3
 except ImportError:
     def _load_rust_aec3():
         return None
-    try:
-        import audioop as _audioop
-    except ImportError:
-        _audioop = None
+
+# The generic ratecv shim extends the last sample at each chunk boundary.
+# Reference timing requires a streaming interpolator with a carried sample.
+try:
+    import audioop as _audioop
+except ImportError:
+    _audioop = None
 
 ROOT = Path(__file__).resolve().parent
 FRAME_BYTES = 320
@@ -49,9 +51,9 @@ class ReferenceClock:
         if type(ppm) is not int or not -3000 <= ppm <= 3000:
             raise ValueError('render_clock_ppm phải từ -3000 đến 3000')
         self.ppm = ppm
-        self.step = 1 / (1 + ppm / 1000000)
+        self.output_rate = 1_000_000 + ppm
         self.pending = array.array('h')
-        self.position = 0.0
+        self.phase = 0
         self.rate_state = None
         self.backend = 'audioop' if _audioop is not None else 'python'
 
@@ -69,16 +71,22 @@ class ReferenceClock:
             return output
         self.pending.extend(array.array('h', pcm))
         output = array.array('h')
-        while self.position + 1 < len(self.pending):
-            index = int(self.position)
-            fraction = self.position - index
-            value = self.pending[index] + fraction * (self.pending[index+1] - self.pending[index])
-            output.append(round(value))
-            self.position += self.step
-        consumed = min(int(self.position), max(0, len(self.pending) - 1))
+        # Exact rational phase keeps rounding independent of USB packet sizes.
+        rate = self.output_rate
+        last = len(self.pending) - 1
+        phase = self.phase
+        while phase <= last * rate:
+            index, remainder = divmod(phase, rate)
+            sample = self.pending[index]
+            if remainder:
+                delta = self.pending[index + 1] - sample
+                sample += (delta * remainder + rate // 2) // rate
+            output.append(sample)
+            phase += 1_000_000
+        consumed = min(phase // rate, max(0, last))
         if consumed:
             del self.pending[:consumed]
-            self.position -= consumed
+        self.phase = phase - consumed * rate
         return output.tobytes()
 
 

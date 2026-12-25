@@ -178,6 +178,45 @@ include 'html_head.php';
 <hr/>Hướng Dẫn Cấu Hình Ban Đầu: <a href="https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M/edit" target="_blank">https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M</a>
               </div>
 
+              <div class="card accordion mb-3 border-success" id="install-vbot-one-hub">
+                <div class="card-body">
+                  <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_install_hub" aria-expanded="false" aria-controls="collapse_install_hub">
+                    Cài đặt VBot One Hub - USB trên Raspberry Pi và Armbian
+                  </h5>
+                  <div id="collapse_install_hub" class="accordion-collapse collapse">
+                    <h6 class="fw-bold mt-3">1. Nạp firmware VBot One Hub - USB cho RP2040 bằng BOOTSEL</h6>
+                    <p><a class="" href="https://github.com/marion001/RP2040-VBot-One-Hub-USB" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i>VBot One Hub trên GitHub</a> · <a href="https://github.com/marion001/RP2040-VBot-One-Hub-USB/blob/main/README.vi.md" target="_blank" rel="noopener noreferrer">Hướng dẫn tiếng Việt, sơ đồ đấu nối và ví dụ Python</a></p>
+                    <p>Bo dùng trong hướng dẫn là <strong>RP2040 Type-C 16MB</strong> (bộ nhớ flash 16 MB), có <strong>1 LED RGB WS2812 tích hợp trên mạch</strong> và nối sẵn với <strong>GP23</strong>. Sau khi nạp và kết nối Hub, chọn GP23 trong mục Thử LED để kiểm tra ngay. <strong>GP19</strong> dành cho vòng LED WS2812B ngoài, nếu có.</p>
+                    <p>Nếu bo đã chạy đúng firmware, chuyển sang bước 2. Với bo mới, bạn có thể nạp trực tiếp trên máy tính trước khi cắm vào Pi hoặc TV Box.</p>
+                    <ol>
+                      <li>Mở thư mục <a href="https://github.com/marion001/VBot_Offline/tree/main/resource/vbot_one_hub" target="_blank" rel="noopener">resource/vbot_one_hub trên GitHub</a> hoặc dùng bản VBot đã tải. Tải tệp gốc <code>VBot_Assistant_One_Hub.uf2</code> bằng nút Download raw file. Dùng đúng firmware cho RP2040.</li>
+                      <li>Đối chiếu SHA256 với trường <code>sha256</code> trong <code>hub-release.json</code> cùng bản. Trong thư mục đã tải, trên Windows PowerShell chạy <code>Get-FileHash .\VBot_Assistant_One_Hub.uf2 -Algorithm SHA256</code>. Trên Linux chạy <code>sha256sum VBot_Assistant_One_Hub.uf2</code>. Nếu khác mã, dừng nạp và tải lại.</li>
+                      <li>Nếu đang nâng cấp, vào <a href="VBot_One_Hub.php">Quản lý VBot One Hub - USB</a> và chọn <strong>Tải bản sao</strong> để lưu cấu hình bo. Dừng thu và phát âm thanh, tháo USB và ngắt nguồn ngoài của bo nếu có.</li>
+                      <li>Giữ nút <strong>BOOT hoặc BOOTSEL</strong>, cắm cáp USB dữ liệu vào máy tính rồi thả nút khi thấy ổ <code>RPI-RP2</code>. Nếu chưa thấy ổ, thử lại bằng cáp dữ liệu khác.</li>
+                      <li>Chép duy nhất tệp <code>VBot_Assistant_One_Hub.uf2</code> vào thư mục gốc của <code>RPI-RP2</code>. Giữ nguyên tên, không chép ZIP hay Config.json. Không rút cáp trong khi ghi. Ổ tự biến mất khi bo khởi động lại.</li>
+                      <li>Chờ máy tính nhận VBot One Hub rồi chuyển bo sang Pi hoặc TV Box, không giữ BOOT. Sau khi cài xong, vào trang quản lý và chọn <strong>So sánh với firmware đi kèm VBot</strong> để đối chiếu phiên bản. Nếu nạp gián đoạn, vào lại BOOTSEL và chép lại tệp đã kiểm tra.</li>
+                    </ol>
+                    <h6 class="fw-bold mt-3">2. Cài đặt và kết nối Hub với VBot</h6>
+                    <p>Cắm một Hub đã nạp firmware bằng cáp USB dữ liệu, không giữ BOOT. Đăng nhập SSH và chạy lệnh sau. Nếu dùng tài khoản khác, sửa cả đường dẫn và tên <code>pi</code> cuối lệnh.</p>
+                    <div class="input-group mb-3">
+                      <input type="text" class="form-control font-monospace bg-dark text-light code-block" id="faq_cmd_install_hub" value="sudo bash /home/pi/VBot_Offline/resource/vbot_one_hub/install_hub.sh pi" readonly onclick="this.select()">
+                      <button class="btn btn-primary" type="button" onclick="(function(btn){var el=document.getElementById('faq_cmd_install_hub');if(!el)return;el.select();el.setSelectionRange(0,99999);var done=function(){var old=btn.innerHTML;btn.innerHTML='<i class=\'bi bi-check-lg\'></i> Đã chép';setTimeout(function(){btn.innerHTML=old;},1800);};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(el.value).then(done);}else{document.execCommand('copy');done();}})(this)"><i class="bi bi-clipboard"></i> Sao chép</button>
+                    </div>
+                    <p>Bộ cài bổ sung gói còn thiếu, quyền nhóm audio và dialout, kiểm tra USB Serial rồi gọi <code>install_vbot_one_hub_speaker.sh</code>. Bộ cài thêm riêng PCM loa và mic còn thiếu trong <code>/etc/alsa/conf.d/</code>. Mic qua mixer có tên <code>VBot One Hub USB Microphone</code>. ID số có thể thay đổi sau khi cài. Cấu hình WM8960, DAC và /etc/asound.conf được giữ nguyên.</p>
+                    <p>Đăng nhập lại nếu vừa thêm nhóm. Chạy các lệnh kiểm tra bằng tài khoản VBot.</p>
+                    <p><b>Quản lý độc lập khi VBot dừng.</b> Bộ cài bật dịch vụ USB Rust và dịch vụ WebUI nội bộ. Mở <a href="VBot_One_Hub.php">VBot One Hub - USB</a> để xem trạng thái, thử LED, nút và IR ngay cả khi <code>Start.py</code> đã dừng. DOA cần VBot xử lý hai mic. Khi đo mức mic cần có luồng thu đang mở.</p>
+                    <pre class="bg-dark text-light p-3 rounded"><code>systemctl is-active vbot-one-hub vbot-one-hub-web
+journalctl -u vbot-one-hub -u vbot-one-hub-web -n 30 --no-pager</code></pre>
+                    <pre class="bg-dark text-light p-3 rounded"><code>bash ~/VBot_Offline/resource/vbot_one_hub/install_hub.sh --check
+lsusb -d cafe:40a3
+aplay -l
+arecord -l</code></pre>
+                    <p>Trong <a href="Config.php">Cấu hình</a>, chọn <b>VBot One Hub - USB • Loa qua ALSA Mixer</b> ở thiết bị phát. Giữ nguyên thiết bị thu nếu dùng mic WM8960. Để dùng hai mic, chọn <b>VBot One Hub - USB • Mic qua ALSA Mixer</b> ở thiết bị thu. VBot sẽ bỏ qua ID Mic khi đã chọn đường thu này. Lưu và khởi động lại VBot. Đổi đầu phát có thể ảnh hưởng ứng dụng dùng ALSA mặc định cùng tài khoản.</p>
+                    <p>Chọn riêng kiểu LED, nút nhấn và nguồn IR trong Cấu hình nếu cần. Mở <a href="VBot_One_Hub.php">VBot One Hub - USB</a> để kiểm tra kết nối và thử LED.</p>
+                    <p>Nếu gặp <code>Errno 19</code>, kiểm tra cáp, nguồn và kết quả lsusb. Nếu bộ cài trả mã 3, chờ loa rảnh rồi chạy lại lệnh cài. Nếu báo xung đột PCM, kiểm tra tệp được nêu trước khi thay đổi.</p>
+                  </div>
+                </div>
+              </div>
               <div class="card accordion mb-3 border-success" id="fix-verify-audio-webrtc">
                 <div class="card-body">
                   <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_fix_verify_audio_webrtc" aria-expanded="false" aria-controls="collapse_fix_verify_audio_webrtc">

@@ -785,10 +785,35 @@ function selectDevice_MIC(id) {
 
 //Chọn Speaker để đẩy vào value của thẻ Tên thiết bị (alsamixer):
 function selectDevice_Alsamixer(name) {
+    const hubPCM = {
+        VBot_One_Hub_Microphone: ['alsa_capture', 'vbot_hub_microphone'],
+        VBot_One_Hub_Speaker: ['alsa_playback', 'vbot_hub_speaker']
+    };
+    if (Object.prototype.hasOwnProperty.call(hubPCM, name)) {
+        const [id, pcm] = hubPCM[name];
+        const select = document.getElementById(id);
+        if (!select || !Array.from(select.options).some(option => option.value === pcm && !option.disabled)) {
+            show_message('Chưa nhận được VBot One Hub - USB. Kiểm tra USB rồi tải lại trang.', 5);
+            return;
+        }
+        select.value = pcm;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        showMessagePHP('Đã chọn ' + name + '. Lưu và khởi động lại VBot để áp dụng.', 5);
+        return;
+    }
+    if (name === 'VBot_DAC_Microphone') {
+        show_message('Để đổi mic, chọn Thiết bị thu âm (mic). Mục này chỉ điều chỉnh mic DAC.', 5);
+        return;
+    }
+    const playback = document.getElementById('alsa_playback');
+    if (playback && playback.value === 'vbot_hub_speaker') {
+        playback.value = '';
+        playback.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     var alsamixerInput = document.getElementById('alsamixer_name');
     if (alsamixerInput) {
         alsamixerInput.value = name;
-        showMessagePHP('Đã chọn thiết bị trong alsamixer có tên là là: ' + name, 3);
+        showMessagePHP('Đã chọn thiết bị trong alsamixer có tên là: ' + name, 3);
     } else {
         show_message('Không tìm thấy thẻ input với id "alsamixer_name".', 3);
     }

@@ -31,8 +31,18 @@ def resolve_native_path(base_dir, filename, require_elf_match=True):
     """Trả về đường dẫn (str) của file nhị phân tương thích kiến trúc hiện tại."""
     base = Path(base_dir)
     candidates = [base / "arm64" / filename, base / filename] if _IS_ARM64 else [base / filename]
+    # Older compiled GPIO, IR, LED and Hub clients still pass resource/tools/bin.
+    if filename == "libvbot_hw_rs.so" and base.name == "bin" and base.parent.name in ("tools", "vbot_one_hub"):
+        resource = base.parent.parent
+        suffix = Path("arm64") / filename if _IS_ARM64 else Path(filename)
+        candidates = [resource / folder / "bin" / suffix for folder in ("vbot_one_hub", "tools")]
+        if _IS_ARM64:
+            candidates.append(resource / "tools" / "bin" / filename)
+        default = candidates[0]
+    else:
+        default = candidates[0] if _IS_ARM64 and (base / "arm64").is_dir() else base / filename
     for cand in candidates:
         if cand.is_file():
             if not require_elf_match or elf_matches_host(cand):
                 return str(cand)
-    return str(candidates[0] if _IS_ARM64 and (base / "arm64").is_dir() else (base / filename))
+    return str(default)

@@ -24,7 +24,7 @@ def load_rust_aec3():
             return None
         import platform as _plat
         _bin_dir = Path(__file__).resolve().parent / 'bin'
-        so_path = (_bin_dir / 'arm64' / 'libvbot_aec3_rs.so') if _plat.machine().lower() in ('aarch64', 'arm64') and (_bin_dir / 'arm64' / 'libvbot_aec3_rs.so').is_file() else (_bin_dir / 'libvbot_aec3_rs.so')
+        so_path = (_bin_dir / 'arm64' / 'libvbot_aec3_rs.so') if C.sizeof(C.c_void_p) == 8 and _plat.machine().lower() in ('aarch64', 'arm64') and (_bin_dir / 'arm64' / 'libvbot_aec3_rs.so').is_file() else (_bin_dir / 'libvbot_aec3_rs.so')
         if not so_path.is_file():
             return None
         try:

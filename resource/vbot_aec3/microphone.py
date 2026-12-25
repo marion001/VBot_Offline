@@ -104,6 +104,8 @@ class MicrophoneProcessor:
         with self.lock:
             if not self._rs_handle and not self.handle:
                 raise RuntimeError('WebRTC microphone processor is closed')
+            if not len(frame):
+                return array.array("h")
             now = time.monotonic()
             # Do not leak a previous wakeword/command tail into another capture owner.
             need_reset = (source != self.source or now - self.last_frame > .3)
@@ -123,7 +125,8 @@ class MicrophoneProcessor:
                 )
                 if rc != 0:
                     raise RuntimeError('WebRTC MIC ProcessStream error ' + str(rc))
-                self.blocks += n_samples // 160
+                # Rust retains partial 160-sample blocks across input frames.
+                self.blocks = self._rs_lib.vbot_mic_rs_blocks(self._rs_handle)
                 return out_arr
             if need_reset:
                 self.input.clear()

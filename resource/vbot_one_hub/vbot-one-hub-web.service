@@ -1,0 +1,17 @@
+[Unit]
+Description=VBot One Hub local WebUI adapter
+After=vbot-one-hub.service
+PartOf=vbot-one-hub.service
+
+[Service]
+User=@ACCOUNT@
+Group=www-data
+SupplementaryGroups=audio dialout
+WorkingDirectory=@ROOT@
+ExecStart=/usr/bin/python3 -B resource/vbot_one_hub/hub_web.py
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+TasksMax=32
