@@ -2,6 +2,14 @@
 
 Bo tham chiếu của VBot One Hub - USB là **RP2040 Type-C 16MB** (bộ nhớ flash 16 MB), có **1 LED RGB WS2812 tích hợp trên mạch**, nối sẵn với **GP23**. Bạn có thể thử LED ngay sau khi nạp firmware. **GP19** dành cho vòng LED WS2812B ngoài, nếu có.
 
+**[Xem dự án và bản phát hành chính thức của VBot One Hub - USB trên GitHub](https://github.com/marion001/RP2040-VBot-One-Hub-USB)**
+
+## Sơ đồ đấu nối RP2040 Type-C 16MB
+
+[![Sơ đồ đấu nối VBot One Hub - USB](docs/vbot-one-hub-usb.png)](docs/vbot-one-hub-usb.png)
+
+[Phóng to sơ đồ](docs/vbot-one-hub-usb.png) · [Hướng dẫn tiếng Việt trên GitHub](https://github.com/marion001/RP2040-VBot-One-Hub-USB/blob/main/README.vi.md)
+
 Chép nguyên thư mục này vào `resource/vbot_one_hub` của bản VBot phát hành. Các tệp dùng chung cho ARM 32-bit và 64-bit. WebUI và các module VBot cần được cập nhật cùng phiên bản ở vị trí thông thường của dự án.
 
 ## Dùng WebUI khi Start.py dừng

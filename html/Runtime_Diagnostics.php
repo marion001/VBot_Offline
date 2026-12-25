@@ -248,9 +248,9 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       el('diag-updated').textContent = 'VBot không hoạt động hoặc API mất kết nối';
     } finally { busy = false; el('diag-loading').classList.add('d-none'); }
   }
-  function schedule() { if (timer !== null) clearInterval(timer); timer = el('diag-auto').checked ? setInterval(refresh, 5000) : null; }
+  function schedule() { if (timer !== null) clearInterval(timer); timer = !document.hidden && el('diag-auto').checked ? setInterval(refresh, 5000) : null; }
   el('diag-refresh').addEventListener('click', refresh); el('diag-auto').addEventListener('change', schedule);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', () => { schedule(); if (!document.hidden && el('diag-auto').checked) refresh(); });
   window.addEventListener('beforeunload', () => { if (timer !== null) clearInterval(timer); });
   schedule(); refresh();
 })();

@@ -391,6 +391,9 @@
     </a>
   </li>
   <li class="nav-item" onclick="loading('show')">
+    <a class="nav-link collapsed" href="System_Diagnostics.php"><i class="bi bi-clipboard2-pulse"></i><span>Chẩn đoán hệ thống</span></a>
+  </li>
+  <li class="nav-item" onclick="loading('show')">
     <a class="nav-link collapsed" href="Runtime_Diagnostics.php">
       <i class="bi bi-activity"></i>
       <span>Chẩn đoán Runtime</span>
