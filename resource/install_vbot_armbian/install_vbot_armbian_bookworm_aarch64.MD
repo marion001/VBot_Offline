@@ -1,13 +1,12 @@
 # Cài VBot trên Magicsee N5 với Armbian Bookworm ARM64
 
-Bộ cài dùng tài khoản `pi`, chạy VBot bằng `/usr/bin/python3` và lấy mã từ nhánh `main-arm64` vào `/home/pi/VBot_Offline`.
+Bộ cài dùng |tài khoản `pi`, mật khẩu: `vbot123`| - |tài khoản `root` mật khẩu: `vbot123`| chạy VBot bằng `/usr/bin/python3` và lấy mã từ nhánh `main-arm64` vào `/home/pi/VBot_Offline`.
 
 ## Chuẩn bị thẻ mới
 
-1. Đưa bản ARM64 tương thích với CPython 3.11 và mã WebUI cập nhật lên nhánh `main-arm64`.
-2. Flash ảnh Ophub [`Armbian_26.11.0_amlogic_s905x_bookworm_6.12.120_server_2026.12.01.img.gz`](https://github.com/ophub/amlogic-s9xxx-armbian/releases/download/Armbian_bookworm_arm64_server_2026.12/Armbian_26.11.0_amlogic_s905x_bookworm_6.12.120_server_2026.12.01.img.gz). Đây là ảnh Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box đã thử. Giữ thẻ đang chạy làm bản dự phòng.
-3. Chép `install_vbot_armbian_bookworm_aarch64.sh` và thư mục `Armbian_Backup/Magicsee_N5` vào thư mục gốc của phân vùng boot. Thư mục sao lưu cần có `n5.tar`, hai tệp DTB, `rtl8723bs_config.bin` và `SHA256SUMS`. Giữ DTB gốc trong `uEnv.txt` cho lần boot đầu.
-4. **Cắm dây LAN** cho lần cài đầu, boot Box và SSH dưới tài khoản `root` qua IP router cấp. Giữ LAN trong lúc cài và sau lần reboot đầu tiên. Box cần Internet để tải mã nguồn và các gói phụ thuộc.
+1. Flash IMG chuẩn đã cài sẵn VBot Assistant: [TV-Box_Magicsee-N5-S905X_Armbian-Bookworm-arm64](https://drive.google.com/drive/folders/1ZsLbqqSrFqSji5pN8aTRlaIhpqUukthy?usp=drive_link) Trong đây có chứa IMG Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box Magicsee-N5 đã thử
+
+2. **Cắm dây LAN** cho lần cài đầu, boot Box và SSH dưới tài khoản `root` qua IP router cấp. Giữ LAN trong lúc cài và sau lần reboot đầu tiên. Box cần Internet để tải mã nguồn và các gói phụ thuộc.
 
 ### Kết nối Wi-Fi khi chưa có SSH
 

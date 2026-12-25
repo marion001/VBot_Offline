@@ -392,3 +392,24 @@ journalctl --user -u VBot_Offline.service -n 60 --no-pager
 | `/usr/bin/python3 -m pip check` dưới tài khoản VBot | Các yêu cầu phiên bản đang cài không xung đột. |
 
 Nếu Box mất mạng khi bật VBot, tạm tắt tự khởi động từ console hoặc SSH, sau đó chạy tay để lấy lỗi đầu tiên. Khi gửi nhật ký hỗ trợ, kèm model bo mạch, ảnh đang dùng, kết quả ABI Python, danh sách card âm thanh và log startup. Che mật khẩu, token và khóa riêng trước khi chia sẻ.
+
+## VBot One Hub qua USB
+
+Bo tham chiếu của VBot One Hub là **RP2040 Type-C 16MB** (bộ nhớ flash 16 MB), có **1 LED RGB WS2812 tích hợp trên mạch**, nối sẵn với **GP23**. Bạn có thể thử LED ngay sau khi nạp firmware. **GP19** dành cho vòng LED WS2812B ngoài, nếu có.
+
+Bộ cài Generic và Bookworm cài pySerial, usbutils, OpenSSL, udisks2 và thêm tài khoản VBot vào dialout và audio. Với máy đã cài VBot, xem [hướng dẫn cài One Hub](../vbot_one_hub/README.md), chạy `sudo bash ../vbot_one_hub/install_hub.sh pi` từ thư mục này rồi đăng nhập lại. Kiểm tra `lsusb -d cafe:40a3`, `aplay -l` và `arecord -l`. Bật kết nối Hub ở cấu hình âm thanh trên WebUI. Chỉ bật tự chọn mic/loa nếu chưa định tuyến ALSA mặc định qua Hub. Chọn riêng nút nhấn, LED và IR, lưu rồi khởi động lại VBot. Mở VBot One Hub để kiểm tra serial và cấu hình bo. Cần khóa công khai tin cậy riêng để dùng chức năng nạp firmware có chữ ký.
+
+
+## Tự nhận VBot One Hub - USB trên Armbian
+
+Cắm Hub trước khi cài. Bộ cài chung (bao gồm TX3 Mini dùng bộ cài chung) và bộ cài Magicsee N5 gọi bước tự nhận nếu bản VBot tải về có hỗ trợ `--auto`. Bước này chỉ cài khi thấy đúng một thiết bị USB `cafe:40a3` có tên `VBot One Hub`. Nếu không có hoặc có nhiều Hub, bộ cài bỏ qua bước này. Không cần cố định số card, cổng USB hay tên model Box.
+
+Với Box đã cài VBot, cắm một Hub và chạy dưới tài khoản sử dụng VBot (ví dụ `pi`).
+
+```bash
+cd ~/VBot_Offline
+sudo bash resource/vbot_one_hub/install_hub.sh "$USER" --auto
+bash resource/vbot_one_hub/install_hub.sh "$USER" --check
+```
+
+Bộ cài chọn Rust theo kiến trúc Debian armhf hoặc arm64. Trên kernel thiếu thư mục ALSA `pcm0p`, bộ cài kiểm tra thiết bị phát `/dev/snd/pcmC<N>D0p` của đúng card. Nếu chưa có PCM, bộ cài thêm riêng `vbot_hub_microphone` và `vbot_hub_speaker` còn thiếu trong `/etc/alsa/conf.d/`, giữ nguyên `/etc/asound.conf`. Chọn mic và loa riêng trong Config.php, lưu rồi khởi động lại VBot. Chế độ tự nhận chạy lúc cài, không tự đổi thiết bị mặc định khi cắm nóng.

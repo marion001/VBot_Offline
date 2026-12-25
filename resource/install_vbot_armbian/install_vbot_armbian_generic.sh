@@ -28,7 +28,7 @@ reference_manifest=$vbot_root/resource/pip_list_lib_armbian_bookworm_aarch64.txt
 apt_requirements=(
     acl sudo git curl openssh-server dbus-user-session rsync
     apache2 libapache2-mod-php php-cli php-curl php-mbstring php-xml php-zip php-ssh2 php-gd php-sqlite3 composer
-    python3-pip python3-dev python3-dbus python3-gi python3-pyaudio python3-nmap python3-requests
+    python3-pip python3-serial udisks2 openssl usbutils python3-dev python3-dbus python3-gi python3-pyaudio python3-nmap python3-requests
     python3-numpy python3-psutil python3-pil python3-scipy python3-cairo python3-bs4 python3-pydbus
     build-essential pkg-config swig libasound2-dev portaudio19-dev libspeexdsp-dev libffi-dev
     libjpeg-dev zlib1g-dev libfreetype6-dev libopenjp2-7-dev libtiff-dev libwebp-dev libxml2-dev libxslt1-dev
@@ -466,7 +466,7 @@ install_apt_dependencies
 if ! id "$account" >/dev/null 2>&1; then
     useradd -m -U -s /bin/bash "$account"
 fi
-usermod -aG sudo,audio,video,plugdev "$account"
+usermod -aG sudo,audio,video,dialout,plugdev "$account"
 configure_user_path
 printf '%s:%s\n' "$account" "$vbot_password" | chpasswd
 runuser -u "$account" -- git clone --single-branch --branch "$branch" -- "$repo" "$vbot_root"
@@ -594,6 +594,10 @@ if [[ $passwordless == true ]]; then
     runuser -u "$account" -- sudo -n /usr/bin/true
 fi
 as_vbot bash "$vbot_root/resource/VBot_Permissions.sh" --check
+hub_installer="$vbot_root/resource/vbot_one_hub/install_hub.sh"
+if [[ -f "$hub_installer" ]] && grep -q -- '--auto)' "$hub_installer"; then
+    bash "$hub_installer" "$account" --auto
+fi
 runuser -u "$account" -- mkdir -p "$vbot_home/.config/systemd/user"
 install -o "$account" -g "$account" -m644 /dev/stdin "$vbot_home/.config/systemd/user/VBot_Offline.service" <<EOF
 [Unit]

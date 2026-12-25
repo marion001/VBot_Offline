@@ -7,7 +7,7 @@ from pathlib import Path
 
 import platform as _plat
 EQ_DIRECTORY=Path(__file__).resolve().parents[1]/'equalizer'
-LIBRARY=str((EQ_DIRECTORY/'arm64'/'libvbot_eq.so') if _plat.machine().lower() in ('aarch64','arm64') and (EQ_DIRECTORY/'arm64'/'libvbot_eq.so').is_file() else (EQ_DIRECTORY/'libvbot_eq.so'))
+LIBRARY=str((EQ_DIRECTORY/'arm64'/'libvbot_eq.so') if C.sizeof(C.c_void_p) == 8 and _plat.machine().lower() in ('aarch64','arm64') and (EQ_DIRECTORY/'arm64'/'libvbot_eq.so').is_file() else (EQ_DIRECTORY/'libvbot_eq.so'))
 BAND_KEYS=('bass_db','low_mid_db','mid_db','high_mid_db','treble_db','air_db')
 GAIN_KEYS=BAND_KEYS+('preamp_db',)
 DEFAULTS=dict(active=False,wet_percent=100,**{name:0 for name in GAIN_KEYS})

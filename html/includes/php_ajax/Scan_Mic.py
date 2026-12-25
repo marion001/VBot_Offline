@@ -5,15 +5,30 @@
 #Email: VBot.Assistant@gmail.com
 
 import json
-from pvrecorder import PvRecorder  
+from pvrecorder import PvRecorder
+
+def microphone_choices(devices):
+    # PvRecorder uses the original index even when ALSA exposes empty hints.
+    for index, device in enumerate(devices or ()):
+        name = (device or "").strip()
+        if not name or name in (
+            "VBot One Hub USB Speaker",
+            "Discard all samples (playback) or generate zero samples (capture)",
+        ):
+            continue
+        if name == "VBot One Hub, USB Audio":
+            name = "VBot One Hub - USB • Mic trực tiếp (PvRecorder)"
+        elif name == "VBot One Hub USB Microphone":
+            name = "VBot One Hub USB Microphone • ALSA Mixer"
+        yield {"ID": index, "Tên": name}
 
 def show_micro_devices():
     try:
-        devices = PvRecorder.get_available_devices()
+        devices = list(microphone_choices(PvRecorder.get_available_devices()))
         
         if devices:
             devices_list = [{"ID": -1, "Tên": "Sử Dụng Mặc Định Trên Hệ Thống"}]
-            devices_list += [{"ID": index, "Tên": device} for index, device in enumerate(devices)]
+            devices_list.extend(devices)
             response = {
                 "success": True,
                 "message": "Danh sách thiết bị Micro được lấy thành công.",

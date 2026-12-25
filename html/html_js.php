@@ -2040,6 +2040,7 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
 //Hàm gửi yêu cầu tới Command.php
 function command_php(command_line, reload_page = null) {
     const allowedCommands = [
+        'hub_status', 'hub_check', 'hub_logs', 'hub_start', 'hub_stop', 'hub_restart', 'hub_enable', 'hub_disable', 'hub_usb_logs', 'hub_web_start', 'hub_web_stop', 'hub_web_restart', 'hub_web_logs', 'hub_install',
         'chmod_vbot', 'repair_vbot_scan', 'owner_vbot', 'apache_restart', 'restart_alsa', 'reload_services',
         'serial_getty_ttyS0_start', 'serial_getty_ttyS0_stop',
         'serial_getty_ttyS0_enable', 'serial_getty_ttyS0_disable', 'reboot_os',
@@ -2096,6 +2097,7 @@ function command_php(command_line, reload_page = null) {
         return;
     }
     const fileChangeActions = [
+        'hub_start', 'hub_stop', 'hub_restart', 'hub_enable', 'hub_disable', 'hub_web_start', 'hub_web_stop', 'hub_web_restart', 'hub_install',
         'alsamixer_asound_to_alsamixer', 'update_btwifiset_py', 'fix_airplay_services',
         'install_bluetooth_agent_py', 'install_bthelper', 'install_bluealsa',
         'install_bluetooth_agent_service', 'install_bluetooth_config_main', 'fix_bluetooth_default', 'fix_time_zones',
@@ -2104,7 +2106,11 @@ function command_php(command_line, reload_page = null) {
         'reset_homekit_pairing'
     ];
     if (fileChangeActions.indexOf(command_line) !== -1
-        && !confirm('Thao tác này sẽ thay đổi file hoặc service hệ thống. Bạn có chắc chắn muốn tiếp tục?')) {
+        && !confirm(command_line === 'hub_install'
+            ? 'Dừng VBot trước khi cài lần đầu. Thao tác này sẽ cài lại hai dịch vụ và đặt PCM stereo Hub về 0 dB. Tiếp tục?'
+            : ['hub_stop', 'hub_restart'].includes(command_line)
+                ? 'Điều khiển USB và WebUI Hub sẽ bị ngắt. Tiếp tục?'
+                : 'Thao tác này sẽ thay đổi file hoặc service hệ thống. Bạn có chắc chắn muốn tiếp tục?')) {
         return;
     }
     loading('show');

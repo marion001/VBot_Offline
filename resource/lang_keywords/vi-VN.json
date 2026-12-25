@@ -526,6 +526,7 @@
       "value": "{name} {state}{unit}"
     },
     "general": {
+      "ai_unavailable": "Xin lỗi, hiện tại tôi không thể kết nối đến máy chủ AI.",
       "negated_command": "Tôi không thực hiện lệnh điều khiển trong yêu cầu phủ định này.",
       "no_response": "Xin lỗi, tôi chưa nhận được dữ liệu phản hồi cho yêu cầu này.",
       "no_text": "Không có dữ liệu văn bản trả về.",

@@ -288,6 +288,7 @@ if (isset($_POST['learn_pause'])) {
     vbotApiJsonResponse(['success'=>true, 'paused'=>$pause]);
 }
 if (isset($_POST['learn'])) {
+    if (!empty($Config['rp2040']['ir'])) vbotApiJsonResponse(['success'=>false,'message'=>'Nguồn IR đã chuyển sang Hub. Hãy tải lại trang.'],409);
     if (empty($ir['rx_active']) && empty($ir['active'])) vbotApiJsonResponse(['success'=>false,'message'=>'IR thu (RX) đang tắt trong Config.json'], 409);
     $allowDupAction = ($_POST['allow_duplicate_action'] ?? '0') === '1';
     if (!$allowDupAction) {

@@ -72,7 +72,7 @@ import time
 def normalize_backend(led_type):
     """Đổi led_type trong Config.json thành tên backend của file này."""
     value = str(led_type or "").strip().lower()
-    if value in {"ws281x", "ws2812", "ws2811", "ws2815"}:
+    if value in {"ws281x", "ws2812", "ws2811", "ws2815", "vbot one hub"}:
         return "ws281x"
     if value in {"apa102", "respeaker_2_mics_pi_hat_v1.0"}:
         return "apa102"

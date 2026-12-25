@@ -6,7 +6,8 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 
-const HOMEKIT_PERSIST_PATH = "/home/pi/VBot_Node/HomeKit/persist";
+const HOMEKIT_PERSIST_PATH = process.env.VBOT_HOMEKIT_PERSIST ||
+  (process.env.VBOT_CONFIG ? path.resolve(path.dirname(process.env.VBOT_CONFIG), "../VBot_Node/HomeKit/persist") : "/home/pi/VBot_Node/HomeKit/persist");
 const DEFAULT_SSE_INTERVAL_SECONDS = 2;
 const REMOTE_BUTTON_DEFAULTS = Object.freeze({
   arrow_up: "volume_up", arrow_down: "volume_down",

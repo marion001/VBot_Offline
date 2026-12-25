@@ -79,7 +79,19 @@ if (isset($_GET['scan_mic'])) {
 }
 
 if (isset($_GET['scan_alsamixer'])) {
-    $CMD = 'amixer';
+    $CMD = <<<'SH'
+amixer scontents 2>/dev/null
+for card in /proc/asound/card[0-9]*; do
+    [ -r "$card/usbid" ] || continue
+    [ "$(cat "$card/usbid")" = cafe:40a3 ] || continue
+    grep -Fq 'VBot One Hub' "$card/stream0" || continue
+    for name in VBot_One_Hub_Speaker VBot_One_Hub_Microphone; do
+        amixer -c "${card##*card}" sget "$name" 2>/dev/null || :
+    done
+done
+SH;
+    // PHP retains CRLF inside nowdocs on Windows checkouts.
+    $CMD = str_replace(["\r\n", "\r"], "\n", $CMD);
     $response = [
         'success' => false,
         'message' => '',
@@ -100,12 +112,21 @@ if (isset($_GET['scan_alsamixer'])) {
         vbotApiJsonResponse($response, 502);
     }
     stream_set_blocking($stream, true);
-    $stream_out = ssh2_fetch_stream($stream, SSH2_STREAM_STDIO);
-    $controls = stream_get_contents($stream_out);
+    $controls = stream_get_contents($stream);
+    fclose($stream);
+    if ($controls === false || trim($controls) === '') {
+        vbotApiJsonResponse(['success' => false, 'message' => 'Không đọc được điều khiển ALSA. Kiểm tra amixer scontents bằng tài khoản SSH đã cấu hình.', 'devices' => []], 502);
+        return;
+    }
     preg_match_all("/Simple mixer control '([^']*)',(\d+)[\s\S]*?(?=Simple mixer control|$)/", $controls, $control_blocks, PREG_SET_ORDER);
     $control_data = [];
+    $seenHub = [];
     foreach ($control_blocks as $block) {
         $name = $block[1];
+        if (in_array($name, ['VBot_One_Hub_Speaker', 'VBot_One_Hub_Microphone'], true)) {
+            if (isset($seenHub[$name])) continue;
+            $seenHub[$name] = true;
+        }
         $control_id = (int)$block[2];
         preg_match("/Capabilities: ([^\n]*)/", $block[0], $capabilities);
         preg_match("/Playback channels: ([^\n]*)/", $block[0], $playback_channels);

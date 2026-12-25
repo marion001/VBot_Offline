@@ -118,11 +118,11 @@ for f in runtime settings extra python; do tar --no-same-owner -xzf "$work/$f.gz
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 mapfile -t deps < <(grep -E '^[a-z0-9][a-z0-9.+-]+$' "$work/packages" | grep -Ev '^(pulseaudio|libspa-0.2-bluetooth|bluez-alsa-utils|libasound2-plugin-bluez)$')
-apt-get install -y --no-install-recommends --no-remove "${deps[@]}" python3-venv python3-pip acl sudo rsync curl git composer nmap python3-nmap python3-requests openssh-server dbus-user-session libapache2-mod-php php-ssh2 zram-tools avahi-daemon mosquitto vlc bluez kmod v4l-utils swig autoconf automake libtool pkg-config xxd zlib1g-dev usbutils
+apt-get install -y --no-install-recommends --no-remove "${deps[@]}" python3-venv python3-pip python3-serial udisks2 openssl usbutils acl sudo rsync curl git composer nmap python3-nmap python3-requests openssh-server dbus-user-session libapache2-mod-php php-ssh2 zram-tools avahi-daemon mosquitto vlc bluez kmod v4l-utils swig autoconf automake libtool pkg-config xxd zlib1g-dev usbutils
 modprobe snd-aloop
 printf '%s\n' snd-aloop > /etc/modules-load.d/vbot-loopback.conf
 getent group bluetooth >/dev/null || groupadd --system bluetooth
-usermod -aG sudo,audio,video,plugdev,bluetooth pi
+usermod -aG sudo,audio,video,dialout,plugdev,bluetooth pi
 printf 'pi:%s\n' "$secret" | chpasswd
 getent passwd shairport-sync >/dev/null || useradd -r -M -s /usr/sbin/nologin -U shairport-sync
 usermod -aG audio shairport-sync
@@ -283,6 +283,10 @@ if [[ -f /etc/sudoers.d/armbian-newt-colors && ! -L /etc/sudoers.d/armbian-newt-
  chmod 0440 /etc/sudoers.d/armbian-newt-colors
 fi
 runuser -u pi -- sudo -n /usr/bin/true
+hub_installer="$root/resource/vbot_one_hub/install_hub.sh"
+if [[ -f "$hub_installer" ]] && grep -q -- '--auto)' "$hub_installer"; then
+ bash "$hub_installer" pi --auto
+fi
 systemctl restart apache2
 # Khoi tao softvol VBot_DAC_Speaker va luu vao asound.state de khong bao loi luc moi boot
 if aplay -l 2>/dev/null | grep -q 'ArrayUAC10'; then

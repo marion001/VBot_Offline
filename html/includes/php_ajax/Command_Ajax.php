@@ -33,6 +33,7 @@ if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $action = isset($_POST['action']) ? (string) $_POST['action'] : '';
 $allowedActions = [
+    'hub_status', 'hub_check', 'hub_logs', 'hub_start', 'hub_stop', 'hub_restart', 'hub_enable', 'hub_disable', 'hub_usb_logs', 'hub_web_start', 'hub_web_stop', 'hub_web_restart', 'hub_web_logs', 'hub_install',
     'chmod_vbot', 'repair_vbot_scan', 'owner_vbot', 'apache_restart', 'restart_alsa', 'reload_services',
     'serial_getty_ttyS0_start', 'serial_getty_ttyS0_stop',
     'serial_getty_ttyS0_enable', 'serial_getty_ttyS0_disable',
@@ -78,6 +79,7 @@ if (!in_array($action, $allowedActions, true)) {
 }
 
 $confirmationActions = [
+    'hub_start', 'hub_stop', 'hub_restart', 'hub_enable', 'hub_disable', 'hub_web_start', 'hub_web_stop', 'hub_web_restart', 'hub_install',
     'reboot_os', 'fix_asound_airplay', 'Stop_Service_Unnecessary_Processes',
     'alsamixer_asound_to_alsamixer', 'update_btwifiset_py', 'fix_airplay_services',
     'install_bluetooth_agent_py', 'install_bthelper', 'install_bluealsa',
@@ -153,6 +155,7 @@ $vbotPip = 'py='.escapeshellarg(dirname(rtrim($VBot_Offline, '/')).'/VBot_venv/b
 $responseOutput = '';
 $commandLog = '';
 $outputActions = [
+    'hub_status', 'hub_check', 'hub_logs', 'hub_usb_logs', 'hub_web_logs', 'hub_install',
     'ifconfig_os', 'lscpu_os', 'hostnamectl_os', 'kiem_tra_bo_nho', 'kiem_tra_dung_luong',
     'logs_apache2', 'list_systemctl_enabled', 'os_image_created',
     'pip_show_all_lib', 'pvporcupine_info', 'picovoice_info',
@@ -166,6 +169,20 @@ $outputActions = [
     'enable_firstboot_resize', 'expand_rootfs_reboot',
 ];
 $successMessages = [
+    'hub_status' => 'Đã đọc trạng thái hai dịch vụ.',
+    'hub_check' => 'Đã kiểm tra VBot One Hub - USB.',
+    'hub_logs' => 'Đã đọc nhật ký One Hub.',
+    'hub_start' => 'Đã khởi động hai dịch vụ One Hub.',
+    'hub_stop' => 'Đã dừng hai dịch vụ One Hub.',
+    'hub_restart' => 'Đã khởi động lại hai dịch vụ One Hub.',
+    'hub_enable' => 'Đã bật tự khởi động One Hub.',
+    'hub_disable' => 'Đã tắt tự khởi động One Hub.',
+    'hub_usb_logs' => 'Đã đọc nhật ký USB.',
+    'hub_web_start' => 'Đã khởi động WebUI Hub.',
+    'hub_web_stop' => 'Đã dừng WebUI Hub.',
+    'hub_web_restart' => 'Đã khởi động lại WebUI Hub.',
+    'hub_web_logs' => 'Đã đọc nhật ký WebUI Hub.',
+    'hub_install' => 'Đã cài đặt và kiểm tra dịch vụ One Hub.',
     'chmod_vbot' => 'Đã cấp quyền 0777 cho VBot và WebUI.',
     'repair_vbot_scan' => 'Web UI đã có thể đọc danh sách thư mục VBot.',
     'owner_vbot' => 'Đã chuyển chủ sở hữu VBot và WebUI sang tài khoản '.$ssh_user.'.',
@@ -488,6 +505,20 @@ if ($action === 'repair_vbot_scan') {
 } else {
     $jobSuffix = str_replace('.', '-', uniqid('', true));
     $serviceCommands = [
+        'hub_status' => 'systemctl show --no-pager -p Id -p LoadState -p ActiveState -p SubState -p UnitFileState -p MainPID -p Result -p ActiveEnterTimestamp vbot-one-hub.service vbot-one-hub-web.service',
+        'hub_check' => 'bash '.escapeshellarg(rtrim($VBot_Offline, '/').'/resource/vbot_one_hub/install_hub.sh').' '.escapeshellarg($ssh_user).' --check',
+        'hub_logs' => 'sudo -n journalctl --no-pager -n 150 -u vbot-one-hub.service -u vbot-one-hub-web.service',
+        'hub_start' => 'sudo -n systemctl start vbot-one-hub.service vbot-one-hub-web.service',
+        'hub_stop' => 'sudo -n systemctl stop vbot-one-hub.service vbot-one-hub-web.service',
+        'hub_restart' => 'sudo -n systemctl restart vbot-one-hub.service vbot-one-hub-web.service',
+        'hub_enable' => 'sudo -n systemctl enable vbot-one-hub.service',
+        'hub_disable' => 'sudo -n systemctl disable vbot-one-hub.service',
+        'hub_usb_logs' => 'sudo -n journalctl --no-pager -n 150 -u vbot-one-hub.service',
+        'hub_web_start' => 'if systemctl is-active --quiet vbot-one-hub.service; then sudo -n systemctl start vbot-one-hub-web.service; else echo "Hãy khởi động cả hai dịch vụ One Hub trước."; false; fi',
+        'hub_web_stop' => 'sudo -n systemctl stop vbot-one-hub-web.service',
+        'hub_web_restart' => 'if systemctl is-active --quiet vbot-one-hub.service; then sudo -n systemctl restart vbot-one-hub-web.service; else echo "Hãy khởi động cả hai dịch vụ One Hub trước."; false; fi',
+        'hub_web_logs' => 'sudo -n journalctl --no-pager -n 150 -u vbot-one-hub-web.service',
+        'hub_install' => 'sudo -n bash '.escapeshellarg(rtrim($VBot_Offline, '/').'/resource/vbot_one_hub/install_hub.sh').' '.escapeshellarg($ssh_user).' --install',
         //Chạy trễ để request JSON hiện tại kịp trả về trước khi Apache dừng.
         'apache_restart' => 'sudo systemd-run --quiet --on-active=2s --unit=vbot-apache-restart-'.$jobSuffix.' /bin/systemctl restart apache2.service',
         'restart_alsa' => 'sudo systemctl restart alsa-state.service',

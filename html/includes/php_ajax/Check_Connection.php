@@ -598,8 +598,12 @@ if (isset($_GET['check_status_vbot_server_in_lan'])) {
         CURLOPT_CUSTOMREQUEST => 'GET',
     ));
     $response = curl_exec($curl);
-    if (curl_errno($curl)) {
-        error_log('VBot device status cURL failed for '.$ip.':'.$port.' ('.$deviceType.'): '.curl_error($curl));
+    $curlError = curl_errno($curl);
+    if ($curlError) {
+        // LAN probes: unreachable, timeout, empty reply and dropped connections are normal offline states.
+        if (!in_array($curlError, [CURLE_COULDNT_CONNECT, CURLE_OPERATION_TIMEOUTED, CURLE_GOT_NOTHING, CURLE_SEND_ERROR, CURLE_RECV_ERROR], true)) {
+            error_log('VBot device status cURL failed for '.$ip.':'.$port.' ('.$deviceType.'): '.curl_error($curl));
+        }
         curl_close($curl);
         vbotApiJsonResponse(['success' => false, 'message' => 'Không thể kết nối tới thiết bị'], 502);
     }

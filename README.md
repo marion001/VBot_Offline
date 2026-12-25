@@ -1,8 +1,35 @@
 # VBot Assistant 🇻🇳
 
-VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi, được tối ưu cho Raspberry Pi Zero 2W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (microWakeWord v2, Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
+VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi và TV Box Armbian, được tối ưu cho Raspberry Pi Zero 2 W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (microWakeWord v2, Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
+
+## VBot 1.6.0 · 24/12/2026
+
+Bản này tích hợp **[VBot One Hub - USB](resource/vbot_one_hub/README.md)** cho Raspberry Pi và TV Box Armbian. Hub là phụ kiện tùy chọn. Bạn có thể giữ mic hoặc loa đang dùng và chỉ chuyển những chức năng cần thiết sang Hub.
+
+| Chức năng | Cách sử dụng |
+|---|---|
+| Âm thanh | Chọn mic và loa độc lập trong **Cấu hình**. Hub hỗ trợ thu và phát stereo 48 kHz. |
+| Hai mic INMP441 | Chọn **VBot One Hub - USB • Mic qua ALSA Mixer**, bật xử lý hai mic và LED chỉ hướng để hiển thị hướng người nói trên vòng LED. |
+| LED, nút nhấn và IR | Dùng LED trên bo hoặc vòng LED ngoài, gán hành động cho bốn nút, học và phát lại lệnh hồng ngoại. |
+| Quản lý khi VBot dừng | Mở **VBot One Hub - USB** để kiểm tra bo. Vào **Lệnh** để quản lý dịch vụ và xem nhật ký. |
+
+### Cài VBot One Hub lần đầu
+
+Bo tham chiếu là **RP2040 Type-C 16MB** có LED WS2812 tích hợp tại GP23. Vòng WS2812B ngoài dùng GP19. Firmware của bo có số phiên bản riêng là **1.0.0**, phát hành ngày **24/12/2026**.
+
+1. Tải [firmware VBot_Assistant_One_Hub.uf2](resource/vbot_one_hub/VBot_Assistant_One_Hub.uf2). Giữ **BOOT** trong khi cắm USB vào máy tính, sau đó chép tệp UF2 vào ổ **RPI-RP2**. Chờ bo tự khởi động lại.
+2. Cắm Hub vào máy đã cài VBot. Đăng nhập bằng tài khoản chạy VBot và chạy hai lệnh sau nếu chưa cài dịch vụ Hub.
+
+   ```bash
+   sudo bash ~/VBot_Offline/resource/vbot_one_hub/install_hub.sh "$USER" --install
+   bash ~/VBot_Offline/resource/vbot_one_hub/install_hub.sh "$USER" --check
+   ```
+
+3. Trong WebUI, mở **Cấu hình**, chọn các chức năng cần dùng, lưu và khởi động lại VBot. Khi chọn mic qua ALSA, VBot bỏ qua **ID Mic**. Nếu dùng PvRecorder, hãy quét lại vì ID có thể thay đổi khi cắm thêm thiết bị.
+
+Xem [hướng dẫn cài đặt và kiểm tra Hub](resource/vbot_one_hub/README.md) hoặc [hướng dẫn cài VBot trên TV Box Armbian](resource/install_vbot_armbian/README.md).
 
 ---
 

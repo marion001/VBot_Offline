@@ -325,6 +325,39 @@ include 'html_head.php';
                         </ul>
                       </div>
                     </div>
+                    <div class="btn-group" id="command-group-vbot-one-hub">
+                      <div class="dropdown">
+                        <button type="button" class="btn btn-warning dropdown-toggle rounded-pill" data-bs-toggle="dropdown" aria-expanded="false" title="Quản lý dịch vụ USB và WebUI VBot One Hub - USB">
+                          <i class="bi bi-usb-symbol"></i> VBot One Hub - USB
+                        </button>
+                        <ul class="dropdown-menu" style="max-height: min(70vh, 480px); overflow-y: auto;">
+                          <li><h6 class="dropdown-header">Kiểm tra</h6></li>
+                          <li><button type="button" class="dropdown-item text-primary" name="hub_status" onclick="command_php('hub_status')">Trạng thái cả hai dịch vụ</button></li>
+                          <li><button type="button" class="dropdown-item text-primary" name="hub_check" onclick="command_php('hub_check')">Kiểm tra USB, ALSA và kết nối dịch vụ</button></li>
+                          <li><button type="button" class="dropdown-item text-primary" name="hub_logs" onclick="command_php('hub_logs')">Nhật ký chung</button></li>
+                          <li><hr class="dropdown-divider"></li>
+                          <li><h6 class="dropdown-header">VBot One Hub - USB và WebUI</h6></li>
+                          <li><button type="button" class="dropdown-item text-success" name="hub_start" onclick="command_php('hub_start')">Khởi động cả hai dịch vụ</button></li>
+                          <li><button type="button" class="dropdown-item text-danger" name="hub_stop" onclick="command_php('hub_stop')">Dừng cả hai dịch vụ</button></li>
+                          <li><button type="button" class="dropdown-item text-success" name="hub_restart" onclick="command_php('hub_restart')">Khởi động lại cả hai dịch vụ</button></li>
+                          <li><button type="button" class="dropdown-item text-success" name="hub_enable" onclick="command_php('hub_enable')">Bật tự khởi động cùng hệ thống</button></li>
+                          <li><button type="button" class="dropdown-item text-danger" name="hub_disable" onclick="command_php('hub_disable')">Tắt tự khởi động cùng hệ thống</button></li>
+                          <li><button type="button" class="dropdown-item text-primary" name="hub_usb_logs" onclick="command_php('hub_usb_logs')">Nhật ký USB Serial</button></li>
+                          <li><hr class="dropdown-divider"></li>
+                          <li><h6 class="dropdown-header">WebUI độc lập</h6></li>
+                          <li><button type="button" class="dropdown-item text-success" name="hub_web_start" onclick="command_php('hub_web_start')">Khởi động riêng WebUI Hub</button></li>
+                          <li><button type="button" class="dropdown-item text-danger" name="hub_web_stop" onclick="command_php('hub_web_stop')">Dừng riêng WebUI Hub</button></li>
+                          <li><button type="button" class="dropdown-item text-success" name="hub_web_restart" onclick="command_php('hub_web_restart')">Khởi động lại riêng WebUI Hub</button></li>
+                          <li><button type="button" class="dropdown-item text-primary" name="hub_web_logs" onclick="command_php('hub_web_logs')">Nhật ký WebUI Hub</button></li>
+                          <li><hr class="dropdown-divider"></li>
+                          <li><h6 class="dropdown-header">Cài đặt và hướng dẫn</h6></li>
+                          <li><button type="button" class="dropdown-item text-success" name="hub_install" onclick="command_php('hub_install')">Cài đặt / cập nhật dịch vụ</button></li>
+                          <li><a class="dropdown-item" href="VBot_One_Hub.php">Quản lý bo và thử phần cứng</a></li>
+                          <li><a class="dropdown-item" href="FAQ.php#install-vbot-one-hub">Hướng dẫn cài đặt</a></li>
+                          <li><a class="dropdown-item" href="https://github.com/marion001/RP2040-VBot-One-Hub-USB" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i>VBot One Hub trên GitHub</a></li>
+                        </ul>
+                      </div>
+                    </div>
                     <div class="btn-group">
                       <div class="dropdown">
                         <button class="btn btn-warning dropdown-toggle rounded-pill" data-bs-toggle="dropdown" aria-expanded="false" title="Bluetooth Audio">

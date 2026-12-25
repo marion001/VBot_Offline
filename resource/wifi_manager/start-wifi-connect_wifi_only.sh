@@ -229,11 +229,9 @@ start_ap() {
     timeout 6 nmcli --wait 5 device wifi rescan ifname wlan0 >/dev/null 2>&1 || true
     avail_cnt=$(nmcli_query -e no -t -f SSID device wifi list ifname wlan0 --rescan no | grep -c -v '^$' || true)
     if [ "${avail_cnt:-0}" -eq 0 ]; then
-        printf 'Không quét thấy mạng Wi-Fi nào trên wlan0; làm mới radio Wi-Fi trước khi phát AP...\n'
-        timeout 6 nmcli radio wifi off >/dev/null 2>&1 || true
+        printf 'Chưa thấy mạng Wi-Fi trên wlan0, thử quét lại.\n'
         sleep 2
-        timeout 6 nmcli radio wifi on >/dev/null 2>&1 || true
-        sleep 5
+        if wifi_station_connected; then return; fi
         disable_wifi_power_save
         timeout 6 nmcli --wait 5 device wifi rescan ifname wlan0 >/dev/null 2>&1 || true
     fi
