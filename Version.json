@@ -1,19 +1,31 @@
 {
     "projectName":  "Program VBot Offline",
+    "author":  "Vũ Tuyển",
+    "status":  "stable",
+    "version":  "1.6.0",
+    "releaseDate":  "24/12/2026",
+    "description":  "VBot 1.6.0 tích hợp VBot One Hub qua USB trên Raspberry Pi và TV Box Armbian. Người dùng có thể chọn mic và loa độc lập, dùng hai mic để xác định hướng nói và điều khiển LED, nút nhấn, hồng ngoại trên cùng một bo RP2040.",
     "changes":  [
                     {
-                        "type":  "fix",
-                        "description":  "Khắc phục triệt để lỗi rớt Wi-Fi qua đêm, phát AP không thấy mạng Wi-Fi nào và bị kẹt AP vĩnh viễn trên chip Broadcom BCM43436s (vbot-wifi-watchdog, start-wifi-connect.sh, start-wifi-connect_wifi_only.sh): tự tắt Wi-Fi power_save (iw + /etc/NetworkManager/conf.d/95-vbot-wifi-powersave-off.conf), thêm grace period 45 giây và kiểm tra trạng thái connecting trước khi bật AP, ưu tiên kết nối theo autoconnect-priority (hỗ trợ cả SSID ẩn), làm sạch \u0026 tự làm mới radio Wi-Fi trước khi phóng wifi-connect để không bị danh sách 0 mạng, sửa nhận diện client AP qua /usr/sbin/iw + /proc/net/arp và tự tạm hạ AP về chế độ Station sau 3 phút không có người kết nối để tự nối lại Wi-Fi nhà."
+                        "type":  "feature",
+                        "description":  "Hỗ trợ VBot One Hub với firmware 1.0.0. Dịch vụ USB viết bằng Rust quản lý kết nối với bo và tự kết nối lại khi USB hoạt động trở lại."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Thu và phát stereo 48 kHz qua ALSA. Có thể kết hợp mic Hub với loa I2S hoặc giữ mic hiện có và chỉ dùng loa Hub."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Khi bật xử lý hai mic, VBot có thể xác định hướng người nói và hiển thị trên vòng LED. VBot cũng nhận sự kiện từ bốn nút nhấn, học và phát lại lệnh hồng ngoại."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Bộ cài chung cho armhf và arm64 bổ sung riêng đường mic và loa còn thiếu, giữ cấu hình ALSA hiện có và mức âm lượng của mixer Hub đã thiết lập."
                     },
                     {
                         "type":  "fix",
-                        "description":  "Khắc phục lỗi Rotary Encoder / nút nhấn vật lý báo \u0027Không thể cấu hình GPIO7 trên gpiochip (errno=16)\u0027 trong Button.py khi bật SPI0 (spi_bcm2835 giữ chân SPI0_CE1_N/CE0_N): bổ sung per-pin fallback tự động sang RPi.GPIO cho riêng các chân bị kernel giữ (EBUSY), trong khi các chân nút bình thường vẫn chạy thuần Rust /dev/gpiochip0 (~0% CPU)."
+                        "description":  "Nhận diện đúng thiết bị âm thanh trên các bản Armbian thiếu thư mục PCM trong /proc/asound. Hỗ trợ kết nối lại khi tên card Hub có hậu tố."
                     }
                 ],
-    "author":  "Vũ Tuyển",
-    "status":  "stable",
-    "previousVersion":  "1.5.6",
-    "version":  "1.5.9",
-    "releaseDate":  "20/12/2026",
-    "description":  "Bổ sung bộ cài và công cụ kiểm tra tương thích cho TV Box Armbian Bookworm ARM64, đã kiểm chứng trên Magicsee N5 (S905X). Cải thiện cập nhật chương trình, WebUI và khôi phục bản sao lưu, tự kiểm tra quyền dữ liệu trước và sau cập nhật. Trên Raspberry Pi, bản này gồm các bản vá Wi-Fi/AP và Rotary Encoder khi bật SPI."
+    "previousVersion":  "1.5.9"
 }

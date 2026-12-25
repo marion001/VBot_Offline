@@ -1,33 +1,33 @@
 {
     "projectName":  "WebUI VBot Offline",
-    "changes":  [
-                    {
-                        "type":  "feature",
-                        "description":  "Bổ sung đầy đủ giao diện cấu hình \u0026 kiểm thử phần cứng trên Config.php và Config.js: cấu hình 2 Micro Stereo (Dual-Mic), bảng Kiểm Tra Trực Tiếp 2 Micro (VU Meter L/R, hướng DOA, bù lệch Gain R-\u003eL, độ đồng pha Coherence), công cụ Thu Thử 5 Giây \u0026 Nghe Lại So Sánh A/B (Đầu ra gửi STT và 2 kênh Trái/Phải gốc), cấu hình Chốt Câu STT Thông Minh (Smart EOS VAD), Hội thoại nối tiếp (Smart Follow-up với tùy chọn thoát êm hoặc phát dong.mp3), LED Chỉ Hướng DOA kèm nút Thử LED DOA trực tiếp và công tắc bật/tắt log Độ trễ hội thoại (Voice Latency)."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Nâng cấp trang Chẩn đoán Runtime (Runtime_Diagnostics.php): bổ sung khối Sức khỏe Phần cứng \u0026 Nguồn (nhiệt độ CPU, cảnh báo sụt áp/throttle, RAM/RSS, đĩa, /dev/shm), trạng thái Pipeline Giọng nói (2 Mic, Smart EOS, Gapless TTS, TTS Barge-in, Smart Follow-up, DOA LED) và bảng Độ trễ hội thoại từng chặng (tối đa 10 lượt gần nhất) hiển thị đầy đủ cột Ngày Giờ."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Cải tiến mục Gán câu lệnh điều khiển thiết bị Bluetooth (Bluetooth_Source.php \u0026 bluetooth-source.js): đổi 2 ô nhập câu lệnh kết nối/ngắt kết nối sang thẻ textarea (mỗi câu lệnh 1 dòng, tối đa 500 ký tự), hiển thị danh sách nhiều dòng gọn gàng trong bảng và đưa cấu hình \u0027Ngưỡng Khớp Điều Khiển Câu Lệnh Bluetooth\u0027 (mặc định 0.95) vào Config.php mục Bluetooth kèm link mở thẳng accordion."
-                    },
-                    {
-                        "type":  "improvement",
-                        "description":  "Tăng cường bảo mật và tương thích Proxy/API Auth trên Check_Connection.php, Runtime_Diagnostics.php và Config.php: đưa yêu cầu /runtime/diagnostics và thử LED DOA đi qua proxy server-side tự đính VBot-API-Key, yêu cầu POST kèm CSRF token cho thu thử Micro A/B và thử LED DOA, tự dọn output buffer trước khi trả luồng WAV và tự gửi tắt LED DOA khi rời trang."
-                    },
-                    {
-                        "type":  "fix",
-                        "description":  "Khắc phục lỗi Undefined variable ($lines_disk, $ramInfo) trên System_Information.php bằng df -hP và đọc đủ 6 cột RAM/Swap trực tiếp từ /proc/meminfo (0 fork free), bổ sung escape HTML + cache thư mục riêng an toàn, cắt UTF-8 BOM ở bluetooth-source.js \u0026 php_ajax/Bluetooth_Source.php và hỗ trợ mở accordion theo URL hash trong config-validation-focus.js."
-                    }
-                ],
     "author":  "Vũ Tuyển",
     "code_by":  "Vũ Tuyển",
     "designed_by":  "BootstrapMade",
     "status":  "stable",
-    "previousVersion":  "1.5.5",
-    "version":  "1.5.9",
-    "releaseDate":  "20/12/2026",
-    "description":  "Bổ sung hướng dẫn TV Box Armbian, hiển thị LAN và hỗ trợ chọn mic, loa trên Box. Khắc phục lỗi quyền khi cập nhật, sao lưu, lưu cấu hình, đồng bộ Home Assistant, quét thiết bị, tạo cache nguồn nhạc và dọn cache Python. Giữ các công cụ kiểm tra mic stereo, cấu hình hội thoại và chẩn đoán hệ thống."
+    "version":  "1.6.0",
+    "releaseDate":  "24/12/2026",
+    "description":  "WebUI 1.6.0 bổ sung trang quản lý VBot One Hub qua USB. Có thể kiểm tra bo ngay cả khi chương trình VBot đang dừng, chọn riêng mic và loa, theo dõi hai kênh thu và quản lý dịch vụ từ trình duyệt.",
+    "changes":  [
+                    {
+                        "type":  "feature",
+                        "description":  "Trang VBot One Hub hiển thị phiên bản firmware, cấu hình chân GPIO và trạng thái USB. Theo dõi trực tiếp qua SSE, bật đo mức mic trái và phải khi cần."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Thử LED trên bo và vòng LED ngoài, chỉnh màu và độ sáng, theo dõi nút nhấn, học và gửi lệnh IR."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Trang Cấu hình cho phép chọn riêng Hub cho mic, loa, LED, nút nhấn và IR. Khi chọn mic qua ALSA, VBot bỏ qua ID Mic của PvRecorder."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Trang Lệnh hỗ trợ kiểm tra, cài đặt, khởi động lại và xem nhật ký dịch vụ Hub. Trang FAQ hướng dẫn nạp firmware bằng BOOTSEL và cài trên Raspberry Pi hoặc Armbian."
+                    },
+                    {
+                        "type":  "fix",
+                        "description":  "Danh sách mic phân biệt mic qua ALSA Mixer với mic trực tiếp, ẩn loa Hub và các dòng trống, đồng thời giữ đúng ID do PvRecorder cấp."
+                    }
+                ],
+    "previousVersion":  "1.5.9"
 }
