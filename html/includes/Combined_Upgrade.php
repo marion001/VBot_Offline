@@ -265,7 +265,13 @@ if (!function_exists('vbotCombinedMergeConfigValues')) {
         };
         $mergeFn($newData, $oldData);
         if (is_array($oldData['smart_config']['audio_devices'] ?? null) && is_array($newData['smart_config'] ?? null)) {
-            $newData['smart_config']['audio_devices'] ??= $oldData['smart_config']['audio_devices'];
+            $newData['smart_config']['audio_devices'] ??= [];
+            foreach (['capture', 'playback', 'previous_mixer'] as $field) {
+                $saved = $oldData['smart_config']['audio_devices'][$field] ?? null;
+                if (is_string($saved) && is_array($newData['smart_config']['audio_devices'])) {
+                    $newData['smart_config']['audio_devices'][$field] = $saved;
+                }
+            }
         }
         $encoded = json_encode($newData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($encoded === false) {

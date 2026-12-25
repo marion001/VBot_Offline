@@ -1,31 +1,35 @@
 {
-    "version": "1.6.0",
+    "version": "1.6.1",
     "projectName": "Program VBot Offline",
-    "description": "VBot 1.6.0 tích hợp VBot One Hub qua USB trên Raspberry Pi và TV Box Armbian. Người dùng có thể chọn mic và loa độc lập, dùng hai mic để xác định hướng nói và điều khiển LED, nút nhấn, hồng ngoại trên cùng một bo RP2040.",
-    "releaseDate": "24/12/2026",
+    "description": "VBot 1.6.1 cải thiện độ ổn định khi đánh thức, điều khiển âm lượng AirPlay và khởi động Multiroom. Bộ cài Armbian tự tải gói thư viện từ GitHub Releases.",
+    "releaseDate": "26/12/2026",
     "changes": [
         {
-            "type": "feature",
-            "description": "Hỗ trợ VBot One Hub với firmware 1.0.0. Dịch vụ USB viết bằng Rust quản lý kết nối với bo và tự kết nối lại khi USB hoạt động trở lại."
-        },
-        {
-            "type": "feature",
-            "description": "Thu và phát stereo 48 kHz qua ALSA. Có thể kết hợp mic Hub với loa I2S hoặc giữ mic hiện có và chỉ dùng loa Hub."
-        },
-        {
-            "type": "feature",
-            "description": "Khi bật xử lý hai mic, VBot có thể xác định hướng người nói và hiển thị trên vòng LED. VBot cũng nhận sự kiện từ bốn nút nhấn, học và phát lại lệnh hồng ngoại."
-        },
-        {
-            "type": "feature",
-            "description": "Bộ cài chung cho armhf và arm64 bổ sung riêng đường mic và loa còn thiếu, giữ cấu hình ALSA hiện có và mức âm lượng của mixer Hub đã thiết lập."
+            "type": "fix",
+            "description": "Tiếp tục xử lý đánh thức khi đầu ra nhật ký bị ngắt, tránh dừng trước khi phát âm báo."
         },
         {
             "type": "fix",
-            "description": "Nhận diện đúng thiết bị âm thanh trên các bản Armbian thiếu thư mục PCM trong /proc/asound. Hỗ trợ kết nối lại khi tên card Hub có hậu tố."
+            "description": "Truyền đúng giá trị âm lượng AirPlay qua Rust D-Bus ABI 6. Hỗ trợ thư viện cũ qua cơ chế dự phòng."
+        },
+        {
+            "type": "fix",
+            "description": "Kiểm tra bộ điều khiển Multiroom cục bộ khi khởi động để tránh chờ loa điều phối cũ đã mất kết nối."
+        },
+        {
+            "type": "fix",
+            "description": "Hỗ trợ chọn loa VBot One Hub trên các Box dùng đường phát ALSA trực tiếp, giữ nguyên cấu hình thu âm."
+        },
+        {
+            "type": "feature",
+            "description": "Sao lưu và vô hiệu hóa khai báo IR TX tĩnh phù hợp trên Raspberry Pi. Người dùng khởi động lại một lần để áp dụng."
+        },
+        {
+            "type": "feature",
+            "description": "Bộ cài Armbian tự tải Armbian_Backup.zip. Bản Generic đầy đủ cài Log2ram và zram-tools."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.5.9"
+    "previousVersion": "1.6.0"
 }

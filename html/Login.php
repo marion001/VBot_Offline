@@ -272,9 +272,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
         // Kiểm tra xem mật khẩu mới và nhập lại mật khẩu mới có khớp nhau không
         if ($newPassword === $renewPassword) {
           //Tiến hành cập nhật mật khẩu mới
+          $beforePassword = $Config;
           $Config['contact_info']['user_login']['user_password'] = $renewPassword;
-          $encodedConfig = json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-          if ($encodedConfig === false || !vbotAtomicWriteFile($Config_filePath, $encodedConfig, 'Config.json')) {
+          $passwordUnchanged = static function (array $current) use ($currentPassword) {
+            return ($current['contact_info']['user_login']['user_password'] ?? null) === $currentPassword;
+          };
+          if (!vbotConfigWriteChanges($Config_filePath, $beforePassword, $Config, $savedConfig, $passwordUnchanged)) {
             echo json_encode(['success' => false, 'message' => 'Không thể ghi mật khẩu mới vào Config.json!']);
             exit();
           }

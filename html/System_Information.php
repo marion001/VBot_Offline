@@ -596,7 +596,22 @@ include 'html_head.php';
                     }
                   }
                 }
+                // Display only. Keep the board revision separate from the CPU stepping.
+                $revisionRows = [];
+                if (preg_match('/^Revision[ 	]*:[ 	]*([0-9a-fA-F]+)[ 	]*$/m', $cpuInfo, $revisionMatch)) {
+                  $revisionRows['Revision'] = $revisionMatch[1];
+                } elseif ($boardInfo === 'Amlogic Meson GXL (S905X) P212 Development Board') {
+                  $revisionRows['Revision (tùy chỉnh)'] = '902120';
+                }
+                $socRevision = trim((string)@file_get_contents('/sys/devices/soc0/revision'));
+                if ($socRevision !== '') $revisionRows['SoC Revision'] = $socRevision;
+                foreach ($revisionRows as $revisionLabel => $revisionValue):
                 ?>
+                <div class="activity-item d-flex">
+                  <div class="activite-label text-success"><?= $revisionLabel ?>:</div>
+                  <div class="activity-content text-danger"><?= htmlspecialchars($revisionValue, ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+                <?php endforeach; ?>
                 <div class="activity-item d-flex">
                   <div class="activite-label text-success">Seri CPU:</div>
                   <div class="activity-content text-danger">

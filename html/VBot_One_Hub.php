@@ -155,4 +155,4 @@ header('Cache-Control: no-store');
 <button data-op="restart">Khởi động lại bo</button><button data-op="bootloader">Vào BOOTSEL</button>
 </div></div></div></div></section></main>
 <?php include 'html_footer.php';include 'html_js.php'; ?>
-<script src="assets/js/one-hub.js?v=26"></script></body></html>
+<script src="assets/js/one-hub.js?v=27"></script></body></html>

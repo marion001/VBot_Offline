@@ -1,5 +1,86 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+# BEGIN VBOT RELEASE BOOTSTRAP (identical in standalone installers)
+vbot_release_assets() {
+    /usr/bin/python3 -I - "$@" <<'VBOTZIP'
+import fcntl, hashlib, os, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+from pathlib import Path
+
+url = "https://github.com/marion001/VBot_Offline/releases/download/Armbian_Backup_INSTALL_FULL_LIB/Armbian_Backup.zip"
+files = {
+    "Magicsee_N5/n5.tar": "a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a",
+    "Magicsee_N5/meson-gxl-s905x-magicsee-n5.dtb": "3b6d0f6a735df735866f5d0ea6dd5a44ed4653fc7c3beb07d9396d04a2092291",
+    "Magicsee_N5/meson-gxl-s905x-magicsee-n5-rtl8723bs-test.dtb": "182a5ddd21dbb061827833390c028cfb40860c27ac40316ad113b1eac64469bc",
+    "Magicsee_N5/rtl8723bs_config.bin": "2de98f7c01e7218a1775c1fa10bc923d9c68fee0a46222123263a9dbd516b8d5",
+    "Magicsee_N5/SHA256SUMS": "178c1bb607681cc8f5d7cb5dc5de73b2bb919a9e61a16b0f4c71ccb4934077c4",
+    "install_vbot_armbian_generic.sh": None,
+    "VBot_Armbian_Media.sh": None,
+}
+os.umask(0o077)
+base = Path("/var/cache/vbot-armbian") if os.geteuid() == 0 else Path.home()/".cache/vbot-armbian"
+cache = base/"release"
+cache.mkdir(parents=True, exist_ok=True)
+def valid(path, expected):
+    if path.is_symlink() or not path.is_file():
+        return False
+    if expected is None:
+        return path.stat().st_size > 0
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+
+def fetch(dest, cached):
+    print("Downloading " + url, file=sys.stderr)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, dest.open("wb") as out:
+                if not response.geturl().startswith("https://"):
+                    sys.exit("Insecure redirect")
+                tag = response.headers.get("ETag", "")
+                if tag and tag == cached:
+                    return None
+                length = response.headers.get("Content-Length")
+                while chunk := response.read(1024*1024):
+                    out.write(chunk)
+                if length and out.tell() != int(length):
+                    raise OSError("Incomplete ZIP")
+            return tag
+        except OSError as error:
+            if attempt == 2:
+                sys.exit(f"Download failed: {error}. Retry or set VBOT_BACKUP_ZIP.")
+            time.sleep(2 ** attempt)
+
+with (cache/".lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    local = os.environ.get("VBOT_BACKUP_ZIP")
+    stamp = cache/".etag"
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        archive = Path(local) if local else Path(tmp)/"Armbian_Backup.zip"
+        cached = ""
+        if not local and stamp.is_file() and all(valid(cache/k, v) for k,v in files.items()):
+            cached = stamp.read_text()
+        tag = "" if local else fetch(archive, cached)
+        if tag is not None:
+            with zipfile.ZipFile(archive) as z:
+                prefix = "" if "Magicsee_N5/n5.tar" in z.namelist() else "Armbian_Backup/"
+                for name, expected in files.items():
+                    temp = Path(tmp)/Path(name).name
+                    with z.open(prefix + name) as src, temp.open("wb") as out:
+                        shutil.copyfileobj(src, out, 1024*1024)
+                    if not valid(temp, expected):
+                        sys.exit("Invalid release file: " + name)
+                    if name.endswith(".sh"):
+                        temp.write_bytes(temp.read_bytes().replace(b"\r\n", b"\n"))
+                        subprocess.run(["bash", "-n", str(temp)], check=True)
+            stamp.unlink(missing_ok=True)
+            for name in files:
+                target = cache/name
+                target.parent.mkdir(exist_ok=True)
+                (Path(tmp)/target.name).replace(target)
+            stamp.write_text(tag)
+    print(cache)
+VBOTZIP
+}
+# END VBOT RELEASE BOOTSTRAP
 
 root=/home/pi/VBot_Offline
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
@@ -13,6 +94,7 @@ bt_node=/soc/bus@c1100000/serial@84c0/bluetooth
 firmware=rtl_bt/rtl8723bs_config.bin
 media_archive=
 basic=false
+bundle=
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -67,7 +149,7 @@ done
 
 run_generic() {
     local script
-    for script in "$here/$generic" "$root/resource/install_vbot_armbian/$generic" "$state/$generic"; do
+    for script in "${bundle:-$here}/$generic" "$here/$generic" "$root/resource/install_vbot_armbian/$generic" "$state/$generic"; do
         if [[ -s $script ]]; then bash "$script" "$@"; return; fi
     done
     fail "Place $generic beside INSTALL_VBot_Armbian_TX3Mini.sh."
@@ -75,7 +157,7 @@ run_generic() {
 
 load_media_helper() {
     local path
-    for path in "$here/$media_helper" "$root/resource/install_vbot_armbian/$media_helper"; do
+    for path in "${bundle:-$here}/$media_helper" "$here/$media_helper" "$root/resource/install_vbot_armbian/$media_helper"; do
         if [[ -s $path ]]; then source "$path"; media_helper_path=$path; return; fi
     done
     fail "Place $media_helper beside the installer."
@@ -113,6 +195,14 @@ check_media_archive() {
     if [[ $basic == true ]]; then
         [[ -z $media_archive ]] || fail 'Choose either --basic or --media-archive.'
         return
+    fi
+    if [[ -z $media_archive ]]; then
+        if bundle=$(vbot_release_assets); then
+            media_archive=$bundle/Magicsee_N5/n5.tar
+        else
+            [[ -z ${VBOT_BACKUP_ZIP:-} ]] || fail 'Invalid local ZIP'
+            bundle=
+        fi
     fi
     if [[ -z $media_archive ]]; then
         local candidate
@@ -247,14 +337,14 @@ case $mode in
     --install|--resume)
         (( EUID == 0 )) || fail 'Run this mode with sudo or as root.'
         check_boot
-        check_media_archive
-        load_media_helper
         if [[ $mode == --install && -f $state/install-complete ]]; then
             echo 'TX3 Mini installation already completed. Reboot if pending, then run --verify as pi.'
             exit 0
         fi
+        if [[ $mode == --install && ! -e $root ]]; then ensure_root_space; fi
+        check_media_archive
+        load_media_helper
         if [[ $mode == --install && ! -e $root ]]; then
-            ensure_root_space
             configure_respeaker
             run_generic --install --board-managed --airplay --bluetooth-audio --sudo-nopasswd "${generic_args[@]}"
         else

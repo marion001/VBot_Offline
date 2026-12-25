@@ -6,8 +6,10 @@ Facebook: https://www.facebook.com/TWFyaW9uMDAx
 Mail: VBot.Assistant@gmail.com
 '''
 
+import errno
 import os
 import signal
+import subprocess
 import sys
 
 os.environ.setdefault("LIBASOUND_THREAD_SAFE", "1")
@@ -61,6 +63,62 @@ _THREAD_POOL_EXECUTOR_CLASS = ThreadPoolExecutor
 
 VBOT_PATH = Path(__file__).resolve().parent
 
+
+class _ResilientConsole:
+    """Keep a disconnected journal or terminal from aborting voice processing."""
+
+    def __init__(self, stream):
+        self._stream = stream
+        self._disconnected = False
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+    def _disconnect(self, error):
+        windows_pipe = False
+        if os.name == "nt" and error.errno == errno.EINVAL:
+            import stat
+            windows_pipe = stat.S_ISFIFO(os.fstat(self._stream.fileno()).st_mode)
+        if not windows_pipe and not isinstance(error, BrokenPipeError) and error.errno not in (
+            errno.EPIPE, errno.ECONNRESET, errno.ENOTCONN, errno.EIO
+        ):
+            raise error
+        self._disconnected = True
+
+    def write(self, text):
+        if not self._disconnected:
+            try:
+                return self._stream.write(text)
+            except OSError as error:
+                self._disconnect(error)
+        # syslog uses a separate socket, independent of stdout/stderr.
+        if text.strip() and os.environ.get("JOURNAL_STREAM"):
+            try:
+                import syslog
+                syslog.syslog(syslog.LOG_INFO, text.rstrip()[:4096])
+            except (ImportError, OSError, ValueError, RuntimeError):
+                pass
+        return len(text)
+
+    def flush(self):
+        if not self._disconnected:
+            try:
+                self._stream.flush()
+            except OSError as error:
+                self._disconnect(error)
+
+def _append_startup_error(text):
+    log_file = VBOT_PATH / "resource" / "log" / "Vbot_error.log"
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    payload = text.encode("utf-8", errors="replace")
+    if len(payload) > 65536:
+        payload = b"[truncated]\n" + payload[-65500:].decode("utf-8", "ignore").encode("utf-8")
+    with log_file.open("ab") as handle:
+        if os.fstat(handle.fileno()).st_size + len(payload) > 262144:
+            handle.truncate(0)
+        handle.write(payload)
+
+
 def _write_startup_log(message: str, *, error: bool = False, context: str = 'Start MQTT') -> None:
     text = str(message)
     timestamp = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
@@ -74,16 +132,19 @@ def _write_startup_log(message: str, *, error: bool = False, context: str = 'Sta
     if not error:
         return
     try:
-        log_file = VBOT_PATH / "resource" / "log" / "Vbot_error.log"
-        log_file.parent.mkdir(parents=True, exist_ok=True)
-        with log_file.open("a", encoding="utf-8") as handle:
-            handle.write(f"[{timestamp}] [{context}] {text}\n")
+        _append_startup_error(f"[{timestamp}] [{context}] {text}\n")
     except Exception as log_error:
         print(f"[{timestamp}] - [{context}] Không thể ghi file log: {log_error}", file=sys.stderr)
 
 
 def main() -> int:
     try:
+        if (os.name == 'posix' and Path('/etc/armbian-release').is_file()
+                and Path('/os_image_created.txt').is_file()
+                and not (VBOT_PATH / '.vbot-managed-permissions').is_file()):
+            # Recover before prepare_startup can enter the legacy chmod path.
+            subprocess.run(['bash', str(VBOT_PATH / 'resource/VBot_Permissions.sh'), '--recover'],
+                           check=True, timeout=90)
         try:
             from Sync_System_Services import prepare_startup
             prepare_startup(VBOT_PATH)
@@ -144,19 +205,24 @@ def main() -> int:
         traceback_text = traceback.format_exc()
         msg_error = f"[Start] Lỗi khi khởi động VBot: {e}\n{traceback_text}"
         try:
-            log_file = VBOT_PATH / "resource" / "log" / "Vbot_error.log"
-            os.makedirs(os.path.dirname(log_file), exist_ok=True)
-            with open(log_file, "a", encoding="utf-8") as f:
-                f.write(f"\n[{datetime.now().strftime('%H:%M:%S %d-%m-%Y')}]\n {msg_error}\n")
+            _append_startup_error(f"\n[{datetime.now().strftime('%H:%M:%S %d-%m-%Y')}]\n {msg_error}\n")
         except Exception as log_error:
             print(f"[Start] Không thể ghi file log: {log_error}", file=sys.stderr)
         try:
-            import Lib
-            Lib.show_log(f"[Start] Lỗi khi khởi động VBot: {e}", color=Lib.Color.RED)
+            # Importing Lib again after a failed initialization can restart workers.
+            loaded_lib = sys.modules.get("Lib")
+            if loaded_lib is None:
+                print(f"[Start] Lỗi khi khởi động VBot: {e}", file=sys.stderr)
+            else:
+                loaded_lib.show_log(f"[Start] Lỗi khi khởi động VBot: {e}", color=loaded_lib.Color.RED)
         except Exception:
             print(f"[Start] Lỗi khi khởi động VBot: {e}", file=sys.stderr)
         print(traceback_text, file=sys.stderr, end="")
         return 1
 
 if __name__ == "__main__":
+    if sys.stdout is not None:
+        sys.stdout = _ResilientConsole(sys.stdout)
+    if sys.stderr is not None:
+        sys.stderr = _ResilientConsole(sys.stderr)
     sys.exit(main())

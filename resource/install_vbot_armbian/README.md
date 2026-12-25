@@ -1,5 +1,25 @@
 # Hướng dẫn cài VBot trên TV Box chạy Armbian
 
+
+## Tải bộ cài qua SSH
+
+Cắm LAN, đăng nhập vào Box chạy Armbian Bookworm ARM64 và chọn đúng bộ cài cho bo mạch. Chỉ cần tải script bên dưới. Bộ cài đầy đủ tự tải [Armbian_Backup.zip từ GitHub Releases](https://github.com/marion001/VBot_Offline/releases/download/Armbian_Backup_INSTALL_FULL_LIB/Armbian_Backup.zip) khoảng 349 MiB, không cần chép thủ công vào BOOT.
+
+```bash
+cd /var/tmp
+curl -fL --retry 3 -o install_vbot_armbian_generic.sh https://raw.githubusercontent.com/marion001/VBot_Offline/main-arm64/resource/install_vbot_armbian/install_vbot_armbian_generic.sh &&
+sudo bash install_vbot_armbian_generic.sh --check &&
+sudo bash install_vbot_armbian_generic.sh --install --sudo-nopasswd
+```
+
+Tùy chọn `--sudo-nopasswd` cho phép tài khoản `pi` chạy sudo không cần mật khẩu. Bỏ tùy chọn này nếu bạn không muốn cấp quyền đó.
+
+Kiểm tra đúng model và DTB trước khi chạy. Nếu thiếu `curl`, cài bằng `sudo apt-get update && sudo apt-get install -y curl ca-certificates`. Cả hai bước dùng sudo để chia sẻ bộ nhớ đệm tại `/var/cache/vbot-armbian`. Cần trống khoảng 790 MiB với gói hiện tại cho bước tải và giải nén, chưa tính dung lượng cài VBot. Không chạy hai bộ cài cùng lúc.
+
+Bộ cài kiểm tra SHA-256 của n5.tar, DTB và firmware, cùng cú pháp các script phụ. Nếu tải bị gián đoạn, chạy lại lệnh. Để dùng ZIP đã tải sẵn, thêm `VBOT_BACKUP_ZIP=/duong/dan/Armbian_Backup.zip` sau `sudo` và trước `bash`. Máy vẫn cần Internet để tải các gói hệ thống và mã VBot. Sau khi cài thành công và reboot, đăng nhập bằng `pi` rồi chạy `bash /var/tmp/install_vbot_armbian_generic.sh --verify`.
+
+Khi đóng gói lại, giữ thư mục `Magicsee_N5/` và các script ở gốc ZIP hoặc trong `Armbian_Backup/`. Bạn có thể cập nhật script và README tại cùng URL. Bộ cài dùng ETag của GitHub để nhận biết gói mới. Chỉ dùng ZIP từ nguồn tin cậy vì các script bên trong có thể chạy với quyền root.
+
 Hướng dẫn này dành cho TV Box có thể boot Armbian từ thẻ nhớ hoặc USB. Quy trình gồm chọn ảnh theo bo mạch, kiểm tra phần cứng, chọn bản VBot đúng ABI Python, thử âm thanh, rồi bật service và WebUI.
 
 Chương trình chạy trên IMG OS: **Armbian_bookworm_arm64_server_...**
@@ -81,10 +101,10 @@ Nếu đã cài Wi-Fi Manager riêng, dùng `systemctl is-active vbot-wifi-manag
 
 ## Cài tự động trên các TV Box Bookworm ARM64 khác
 
-Sau khi `check_vbot_compatibility.sh` báo đủ điều kiện cơ bản, chép [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) và [VBot_Armbian_Media.sh](VBot_Armbian_Media.sh) vào cùng thư mục trên Box. Chạy `--check` trước, rồi `--install`.
+Sau khi kiểm tra tương thích, dùng bộ cài chung ở mục tải qua SSH. Với Magicsee N5 và TX3 Mini, chọn hướng dẫn riêng của từng model.
 
 ```bash
-bash install_vbot_armbian_generic.sh --check
+sudo bash install_vbot_armbian_generic.sh --check
 sudo bash install_vbot_armbian_generic.sh --install --sudo-nopasswd
 ```
 
@@ -102,11 +122,11 @@ Nếu đã đăng nhập `root`, chạy trực tiếp lệnh thứ hai bằng `b
 Để dùng AirPlay 2/Shairport Sync 5.8.2 và BlueALSA 5.0.0 với AAC đã kiểm chứng ở mức dịch vụ trên TX3 Mini, chạy với archive có SHA-256 đúng bản sao lưu N5. Bộ cài lấy các thành phần userspace cần thiết. Phiên bản được ghim để cùng một bộ cài cho kết quả lặp lại. Các bản này khớp các mốc phát hành [Shairport Sync 5.8.2](https://github.com/mikebrady/shairport-sync/releases/tag/5.8.2) và [BlueALSA 5.0.0](https://github.com/arkq/bluez-alsa/blob/master/NEWS.md).
 
 ```bash
-bash install_vbot_armbian_generic.sh --check --media-archive /duong/dan/n5.tar
-sudo bash install_vbot_armbian_generic.sh --install --sudo-nopasswd --media-archive /duong/dan/n5.tar
+sudo bash install_vbot_armbian_generic.sh --check
+sudo bash install_vbot_armbian_generic.sh --install --sudo-nopasswd
 ```
 
-Script tự tìm archive nếu có `n5.tar` cạnh bộ cài hoặc tại `/boot/Armbian_Backup/Magicsee_N5/n5.tar`. Khi thiếu archive, script dùng các phiên bản từ Bookworm. Trên bản đã cài bằng bộ cài chung, có thể dùng `sudo bash install_vbot_armbian_generic.sh --repair-media --media-archive /duong/dan/n5.tar` để cài phần nâng cấp. WebUI dùng SSH dưới tài khoản `pi` cho thao tác cần sudo, gồm kết nối Wi-Fi.
+Mặc định bộ cài lấy gói từ GitHub. Dùng `--media-archive /duong/dan/n5.tar` để chọn bản sao cục bộ đã xác minh. Nếu tải thất bại, script thử `n5.tar` cạnh bộ cài hoặc tại `/boot/Armbian_Backup/Magicsee_N5/n5.tar`. Trên bản đã cài, dùng `sudo bash install_vbot_armbian_generic.sh --repair-media` để tải và cài lại phần media.
 
 | Mục trong FAQ và WebUI | Trên các Box dùng bộ cài chung |
 | --- | --- |
@@ -117,7 +137,23 @@ Script tự tìm archive nếu có `n5.tar` cạnh bộ cài hoặc tại `/boot
 | Wi-Fi, BLE cấp Wi-Fi, AP dự phòng | Cài lần đầu qua Ethernet. Sau đó cấu hình Wi-Fi qua `Wifi.php` hoặc dùng lệnh SSH ở phần trên. BLE và AP cần driver và chế độ radio tương thích của từng Box. |
 | Home Assistant, HomeKit, Tuya, DLNA, Spotify và Multiroom | Thiết lập theo thiết bị, tài khoản và đường âm thanh đang dùng. |
 | Cloudflare Tunnel và Tailscale Funnel | Cài riêng khi cần truy cập từ ngoài. WebUI của bộ cài chung phục vụ LAN. |
-| ZRAM, log2ram, GPIO, IR, OLED và âm thanh I²S | Kiểm tra tính năng có sẵn của ảnh Armbian, chân trên bo mạch và driver trước khi cấu hình. |
+| Log2ram và ZRAM | Bộ cài chung lấy Log2ram, cấu hình và bộ hẹn giờ từ `n5.tar`, cài `zram-tools` qua APT và bật cả hai cho lần khởi động kế tiếp. |
+| GPIO, IR, OLED và âm thanh I²S | Kiểm tra chân trên bo mạch và driver trước khi cấu hình. |
+
+### Kiểm tra Log2ram và ZRAM
+
+Bộ cài đầy đủ tắt tự khởi động `armbian-ramlog.service` và `armbian-zram-config.service` nếu đang bật để tránh hai dịch vụ cùng quản lý một tài nguyên. Cấu hình Log2ram từ N5 sẽ thay thế `/etc/log2ram.conf`. Nếu đã tùy chỉnh, hãy sao lưu tệp trước khi cài.
+
+Máy đã cài bằng script Generic cũ có thể chạy `sudo bash install_vbot_armbian_generic.sh --repair-media` bằng script mới. Lệnh này cũng áp dụng lại cấu hình media. Sau khi cài thành công, chạy `sudo reboot`, đăng nhập lại bằng `pi` và kiểm tra.
+
+```bash
+bash /var/tmp/install_vbot_armbian_generic.sh --verify
+systemctl is-active log2ram.service log2ram-daily.timer zramswap.service
+findmnt /var/log
+swapon --show
+```
+
+Kết quả mong đợi là ba dòng `active` và ít nhất một thiết bị `/dev/zramN` trong danh sách swap. Nếu thiếu, kiểm tra `journalctl -b -u log2ram -u zramswap` và khả năng hỗ trợ ZRAM của kernel.
 
 Sau khi cài, `--verify` kiểm tra các dịch vụ AirPlay và BlueALSA đã chọn. Trạng thái `active` cần được kiểm chứng thêm bằng một lần phát thật trên loa của Box.
 
@@ -180,8 +216,17 @@ Hai bộ cài Armbian và hai updater dùng chung `VBot_Permissions.sh` để á
 
 ```bash
 cd ~/VBot_Offline
+bash resource/VBot_Permissions.sh --recover
 bash resource/VBot_Permissions.sh --check
+```
+
+Sau khi clone lại Git, nếu thiếu tệp ẩn `.vbot-managed-permissions`, bản có hỗ trợ `--recover` sẽ tự kiểm tra khi chạy Start.py hoặc áp dụng cập nhật chương trình và WebUI. Để dùng WebUI trước lần khởi động đầu tiên, chạy hai lệnh trên bằng chính tài khoản sở hữu thư mục. Không chạy bằng root.
+
+Chế độ khôi phục kiểm tra thông tin ảnh Armbian của VBot, chủ sở hữu thư mục, DocumentRoot của Apache và WorkingDirectory của dịch vụ người dùng. Tệp đánh dấu được tạo sau khi áp dụng và kiểm tra ACL. Nếu tệp đã tồn tại, `--recover` giữ nguyên quyền hiện tại. Nếu `--check` báo sai ACL trên bản đã có tệp đánh dấu, chạy lại như sau.
+
+```bash
 bash resource/VBot_Permissions.sh --apply
+bash resource/VBot_Permissions.sh --check
 ```
 
 `--check` đối chiếu ACL hiệu lực. Nếu `pi` có sudo không mật khẩu, lệnh còn thử tạo và xóa tệp dưới tài khoản Apache. `--verify` của bộ cài kiểm tra thêm vùng sao lưu trả HTTP 403 khi truy cập trực tiếp. Các bước OTA tự áp dụng quyền trước và sau khi thay tệp, kể cả khi khôi phục bản sao lưu.
@@ -242,6 +287,16 @@ Chọn nhánh theo **ABI của Python đang chạy**. Một kernel ARM64 vẫn c
 | CPython 3.11 ARM64, ABI `cpython-311-aarch64-linux-gnu` | Nhánh `main-arm64` có các mô-đun ARM64 tương ứng. |
 | CPython 3.9 ARM32 hard-float, ABI `cpython-39-arm-linux-gnueabihf` | Nhánh `main` có các mô-đun ARM32 tương ứng. |
 | CPython hoặc ABI khác | Dùng bản phát hành khớp ABI hoặc tự build từ mã nguồn trên môi trường đích. |
+
+Sau khi tải VBot, chạy lệnh sau bằng tài khoản chạy VBot trên Pi hoặc Box để kiểm tra mô-đun theo Python hệ thống.
+
+```bash
+cd "$HOME/VBot_Offline" && /usr/bin/python3 -I -S resource/tools/system_diagnostics.py --check-modules
+```
+
+Bộ cài Armbian chung, TX3 Mini qua bộ cài chung và Magicsee N5 tự kiểm tra khi cài và khi chạy `--verify`. Bộ cài Pi Bookworm ARM64 kiểm tra khi cài. Bản cũ thiếu danh sách mô-đun sẽ hiện cảnh báo và bỏ qua bước kiểm tra đầy đủ.
+
+Với bản đã build, công cụ đối chiếu tên tệp, kiến trúc ELF và dấu hiệu hàm khởi tạo Python theo `resource/tools/diagnostic_modules.txt`. Nếu báo lỗi, kiểm tra nhánh và tải lại trọn bộ đúng ABI. Bản phát triển có thể dùng đủ các tệp nguồn Python. Kiểm tra tĩnh này chưa xác nhận được thư viện động phụ thuộc, kết nối USB hay hoạt động của dịch vụ.
 
 Nếu `/` còn ít chỗ, kiểm tra phần chưa phân vùng bằng `lsblk` và dùng quy trình mở rộng rootfs của ảnh đang chạy. Tên phân vùng trên Box khác có thể là `mmcblk0`, `mmcblk1` hoặc tên ổ USB. Xác định thiết bị đang gắn tại `/` trước khi thay đổi kích thước. Bộ cài Magicsee N5 cần hơn khoảng 5 GiB trống để giải nén và cài các thành phần.
 

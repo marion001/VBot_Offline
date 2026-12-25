@@ -9,7 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 import Lib_VBot_RP2040 as hub
 
@@ -99,9 +99,27 @@ class Handler(BaseHTTPRequestHandler):
 class Server(socketserver.ThreadingUnixStreamServer):
     daemon_threads = True
     request_queue_size = 12
+    next_directory_check = 0.0
+
+    def service_actions(self):
+        # A fresh clone can replace the directory while the old process still
+        # holds its inode. Let systemd reload the adapter and its native modules.
+        now = time.monotonic()
+        if now < self.next_directory_check:
+            return
+        self.next_directory_check = now + 5
+        try:
+            if os.path.samefile('.', ROOT) or not (ROOT / 'Config.json').is_file():
+                return
+            if not (ROOT / 'resource/vbot_one_hub/hub_web.py').is_file():
+                return
+        except OSError:
+            return
+        raise SystemExit('VBot directory replaced; reloading Hub WebUI adapter')
 
 
 if __name__ == '__main__':
+    os.chdir(ROOT)
     os.umask(0o007)
     path = runtime/'control.sock'
     path.unlink(missing_ok=True)

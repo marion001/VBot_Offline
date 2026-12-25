@@ -19,8 +19,37 @@ if [[ $mode == --usb-respeaker ]]; then
     udevadm settle --timeout=5
     exit
 fi
-[[ $mode == --apply || $mode == --check ]] || fail 'Use --apply or --check'
-[[ -f $root/.vbot-managed-permissions ]] || fail "Managed permissions marker missing: $root"
+marker=$root/.vbot-managed-permissions
+recover=0
+[[ ! -L $marker ]] || fail 'Refusing a symlink permission marker'
+if [[ $mode == --recover ]]; then
+    [[ ! -e $marker ]] || { [[ -f $marker && -O $marker ]] || fail 'Invalid marker'; exit 0; }
+    [[ -f /etc/armbian-release && -f /os_image_created.txt ]] || exit 0
+    grep -Eq '^VBot Assistant OS Image Build: .+-Armbian-' /os_image_created.txt || exit 0
+    home=$(getent passwd "$owner" | cut -d: -f6)
+    [[ $EUID != 0 && $home == /home/"$owner" && $root == "$home/VBot_Offline" &&
+       -O $home && -O $root && ! -L $home ]] || fail 'Unexpected Armbian project owner or location'
+    site=/etc/apache2/sites-enabled/000-default.conf
+    for file in /etc/armbian-release /os_image_created.txt "$site"; do
+        [[ -f $file && $(stat -Lc %u "$file") == 0 && -z $(find -L "$file" -maxdepth 0 -perm /022 -print) ]] ||
+            fail "Untrusted installation metadata: $file"
+    done
+    awk -v dir="$root/html" '$1=="DocumentRoot" {gsub(/"/,"",$2); if ($2==dir) found=1} END {exit !found}' "$site" ||
+        fail 'Apache does not point to this VBot installation'
+    unit=$home/.config/systemd/user/VBot_Offline.service
+    grep -Fxq "WorkingDirectory=$root" "$unit" || fail 'Unexpected VBot service directory'
+    for file in "$root/Start.py" "$root/Config.json" "$root/resource/VBot_Permissions.sh" "$unit"; do
+        [[ -f $file && -O $file && $(realpath -e "$file") == "$file" ]] || fail "Unexpected owner or link: $file"
+    done
+    exec 9<"$root"
+    flock -w 20 9 || fail 'Permission recovery already in progress'
+    [[ ! -L $marker ]] || fail 'Invalid marker'
+    [[ ! -f $marker ]] || exit 0
+    recover=1
+    mode=--apply
+fi
+[[ $mode == --apply || $mode == --check ]] || fail 'Use --apply, --check or --recover'
+[[ $recover == 1 || -f $marker ]] || fail "Managed permissions marker missing: $root"
 [[ -O $root && $owner != root ]] || fail "Run as the VBot project owner: $root"
 
 write_dirs=(
@@ -62,8 +91,9 @@ if [[ $mode == --apply ]]; then
     done
     [[ -f $root/Config.json ]] || fail "Missing $root/Config.json"
     if [[ ! -e $root/Config.json.lock ]]; then
-        (umask 077; touch -- "$root/Config.json.lock")
+        (umask 077; set -C; : > "$root/Config.json.lock")
     fi
+    [[ -f $root/Config.json.lock && $(stat -c %h "$root/Config.json.lock") == 1 ]] || fail 'Invalid Config.json.lock'
     setfacl -m "u:$web:--x" "$(dirname -- "$root")"
     setfacl -m "u:$web:r-x" "$root" "$root/html" "$root/html/includes" "$root/html/includes/other_data"
     pycache=$root/__pycache__
@@ -75,8 +105,18 @@ if [[ $mode == --apply ]]; then
     fi
     setfacl -m "u:$web:r-x" "$pycache"
     setfacl -m "u:$web:--x" "$root/resource"
+    if ((recover)); then
+        [[ $(stat -c %h "$root/Config.json") == 1 ]] || fail 'Unexpected Config.json hard link'
+        chmod 0600 "$root/Config.json"
+    fi
     setfacl -m "u:$web:r--" "$root/Config.json"
-    setfacl -m "u:$web:rw-" "$root/Config.json.lock"
+    if [[ -O $root/Config.json.lock ]]; then
+        setfacl -m "u:$web:rw-" "$root/Config.json.lock"
+    elif [[ $(stat -c %U "$root/Config.json.lock") == "$web" ]]; then
+        sudo -n -u "$web" -- /usr/bin/setfacl -m "u:$owner:rw-,u:$web:rw-" -- "$root/Config.json.lock"
+    else
+        fail 'Unexpected Config.json.lock owner'
+    fi
     for path in "${read_files[@]}"; do
         safe_path "$path"
         if [[ -f $path ]]; then setfacl -m "u:$web:r--" -- "$path"; fi
@@ -107,7 +147,13 @@ if [[ $mode == --apply ]]; then
     for path in "${write_dirs[@]}"; do
         safe_path "$path"
         if [[ ! -d $path ]]; then mkdir -m 2750 -- "$path"; fi
-        setfacl -m "u:$web:rwx,d:u:$web:rwx,d:u:$owner:rwx" "$path"
+        if [[ -O $path ]]; then
+            setfacl -m "u:$web:rwx,d:u:$web:rwx,d:u:$owner:rwx" "$path"
+        elif [[ $(stat -c %U "$path") == "$web" ]]; then
+            sudo -n -u "$web" -- /usr/bin/setfacl -m "u:$owner:rwx,u:$web:rwx,d:u:$web:rwx,d:u:$owner:rwx" -- "$path"
+        else
+            fail "Unexpected data directory owner: $path"
+        fi
     done
     for path in "${write_dirs[@]}"; do
         find "$path" -maxdepth 1 -type f -user "$owner" \( -name '*.json' -o -name '*.json.lock' -o -name '*.log' \) \
@@ -155,4 +201,8 @@ if sudo -n -u "$web" -- /usr/bin/true 2>/dev/null; then
     echo 'VBot permissions verified, including Apache write probes.'
 else
     echo 'VBot ACLs verified. Apache write probes require passwordless sudo.'
+fi
+if ((recover)); then
+    (umask 077; set -C; : > "$marker")
+    echo 'VBot managed permissions restored.'
 fi

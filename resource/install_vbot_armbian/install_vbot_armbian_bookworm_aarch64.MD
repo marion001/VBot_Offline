@@ -2,6 +2,24 @@
 
 Bộ cài dùng |tài khoản `pi`, mật khẩu: `vbot123`| - |tài khoản `root` mật khẩu: `vbot123`| chạy VBot bằng `/usr/bin/python3` và lấy mã từ nhánh `main-arm64` vào `/home/pi/VBot_Offline`.
 
+
+## Tải bộ cài qua SSH
+
+Cắm LAN, đăng nhập vào Box chạy Armbian Bookworm ARM64 và chọn đúng bộ cài cho bo mạch. Chỉ cần tải script bên dưới. Bộ cài đầy đủ tự tải [Armbian_Backup.zip từ GitHub Releases](https://github.com/marion001/VBot_Offline/releases/download/Armbian_Backup_INSTALL_FULL_LIB/Armbian_Backup.zip) khoảng 349 MiB, không cần chép thủ công vào BOOT.
+
+```bash
+cd /var/tmp
+curl -fL --retry 3 -o install_vbot_armbian_bookworm_aarch64.sh https://raw.githubusercontent.com/marion001/VBot_Offline/main-arm64/resource/install_vbot_armbian/install_vbot_armbian_bookworm_aarch64.sh &&
+sudo bash install_vbot_armbian_bookworm_aarch64.sh --check &&
+sudo bash install_vbot_armbian_bookworm_aarch64.sh --install
+```
+
+Kiểm tra đúng model và DTB trước khi chạy. Nếu thiếu `curl`, cài bằng `sudo apt-get update && sudo apt-get install -y curl ca-certificates`. Cả hai bước dùng sudo để chia sẻ bộ nhớ đệm tại `/var/cache/vbot-armbian`. Cần trống khoảng 790 MiB với gói hiện tại cho bước tải và giải nén, chưa tính dung lượng cài VBot. Không chạy hai bộ cài cùng lúc.
+
+Bộ cài kiểm tra SHA-256 của n5.tar, DTB và firmware, cùng cú pháp các script phụ. Nếu tải bị gián đoạn, chạy lại lệnh. Để dùng ZIP đã tải sẵn, thêm `VBOT_BACKUP_ZIP=/duong/dan/Armbian_Backup.zip` sau `sudo` và trước `bash`. Máy vẫn cần Internet để tải các gói hệ thống và mã VBot. Sau khi cài thành công và reboot, đăng nhập bằng `pi` rồi chạy `bash /var/tmp/install_vbot_armbian_bookworm_aarch64.sh --verify`.
+
+Khi đóng gói lại, giữ thư mục `Magicsee_N5/` và các script ở gốc ZIP hoặc trong `Armbian_Backup/`. Bạn có thể cập nhật script và README tại cùng URL. Bộ cài dùng ETag của GitHub để nhận biết gói mới. Chỉ dùng ZIP từ nguồn tin cậy vì các script bên trong có thể chạy với quyền root.
+
 ## Chuẩn bị thẻ mới
 
 1. Flash IMG chuẩn đã cài sẵn VBot Assistant: [TV-Box_Magicsee-N5-S905X_Armbian-Bookworm-arm64](https://drive.google.com/drive/folders/1ZsLbqqSrFqSji5pN8aTRlaIhpqUukthy?usp=drive_link) Trong đây có chứa IMG Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box Magicsee-N5 đã thử
@@ -21,8 +39,8 @@ Khi chưa lưu hồ sơ Wi-Fi nào, AP duy trì để chờ cấu hình. Nếu �
 ## Cài và kiểm tra
 
 ```bash
-bash /boot/install_vbot_armbian_bookworm_aarch64.sh --check &&
-bash /boot/install_vbot_armbian_bookworm_aarch64.sh --install
+sudo bash /var/tmp/install_vbot_armbian_bookworm_aarch64.sh --check &&
+sudo bash /var/tmp/install_vbot_armbian_bookworm_aarch64.sh --install
 ```
 
 `--check` kiểm tra mã băm. Khi phân vùng gốc thiếu chỗ, `--install` kiểm tra bố cục thẻ và mở rộng ext4 nếu phù hợp. Bộ cài **tự động tạo tài khoản SSH mặc định là `pi` / mật khẩu `vbot123`** (không cần nhập tay), thiết lập sudo không mật khẩu cho tài khoản này và cấu hình DTB cùng firmware Bluetooth. *(Khuyến nghị đổi lại mật khẩu bằng lệnh `passwd pi` sau khi cài xong nếu cần bảo mật).*
@@ -30,11 +48,11 @@ bash /boot/install_vbot_armbian_bookworm_aarch64.sh --install
 Khi bộ cài báo `Installed.`, reboot rồi SSH bằng `pi` để kiểm tra:
 
 ```bash
-bash /boot/install_vbot_armbian_bookworm_aarch64.sh --verify
+bash /var/tmp/install_vbot_armbian_bookworm_aarch64.sh --verify
 ```
 
 Mở WebUI, thử gọi VBot, phát qua loa và quét lưu danh sách thiết bị. Nếu muốn chuyển sang Wi-Fi, giữ LAN trong lúc vào `http://IP_LAN_CUA_BOX/Wifi.php` để quét và kết nối Wi-Fi nhà. Tìm IP Wi-Fi trên router hoặc chạy `ip -4 -br address`. **Chỉ rút LAN sau khi mở được WebUI bằng IP Wi-Fi.** Giữ bản gói cài trên máy tính để có thể cài lại.
 
 Nếu cần quét, kết nối hoặc đọc log Wi-Fi bằng dòng lệnh, xem [Kiểm tra và kết nối Wi-Fi qua SSH](README.md#kiểm-tra-và-kết-nối-wi-fi-qua-ssh).
 
-Gói `Armbian_Backup/Magicsee_N5` là dữ liệu cài riêng và cần được cung cấp cùng bộ cài. Nếu dùng ảnh hoặc thiết bị khác, xem [hướng dẫn TV Box Armbian](README.md).
+Bộ cài tự tải DTB, firmware Bluetooth và `n5.tar` trong `Magicsee_N5/`. Chỉ dùng với Magicsee N5 đúng phần cứng. Xem [hướng dẫn cho các TV Box khác](README.md).

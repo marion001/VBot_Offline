@@ -35,6 +35,19 @@ VBOT_UID="$(id -u "$VBOT_USER")"
 VBOT_GID="$(id -g "$VBOT_USER")"
 VBOT_ROOT="${VBOT_ROOT:-/home/${VBOT_USER}/VBot_Offline}"
 
+check_vbot_modules() {
+    local diag="$VBOT_ROOT/resource/tools/system_diagnostics.py"
+    if [[ -f "$diag" ]] && grep -q -- '--check-modules' "$diag"; then
+        runuser -u "$VBOT_USER" -- /usr/bin/python3 -I -S "$diag" --check-modules
+    elif [[ -e "$VBOT_ROOT/resource/tools/diagnostic_modules.txt" ]]; then
+        echo "Missing compatible module checker: $diag" >&2
+        return 1
+    else
+        echo "WARNING: legacy package without module inventory. Full ABI check unavailable." >&2
+    fi
+}
+check_vbot_modules
+
 BOOT_CONFIG="/boot/firmware/config.txt"
 [ -f "$BOOT_CONFIG" ] || BOOT_CONFIG="/boot/config.txt"
 
@@ -301,6 +314,10 @@ if changed:
 PY
 fi
 
+hub_installer="$VBOT_ROOT/resource/vbot_one_hub/install_hub.sh"
+if [[ -f "$hub_installer" ]] && grep -q -- '--auto)' "$hub_installer"; then
+    bash "$hub_installer" "$VBOT_USER" --auto
+fi
 loginctl enable-linger "$VBOT_USER" || true
 USER_SYSTEMD_DIR="/home/${VBOT_USER}/.config/systemd/user"
 mkdir -p "${USER_SYSTEMD_DIR}/default.target.wants"

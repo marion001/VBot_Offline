@@ -6,8 +6,10 @@ Set VBOT_USE_PYTHON_DBUS=1 to force fallback to GLib/pydbus.
 """
 import ctypes as C
 import json
+import math
 import os
 from pathlib import Path
+import subprocess
 import sys
 import threading
 import time
@@ -122,6 +124,13 @@ def load_rust_dbus():
                     C.c_char_p, C.c_char_p, C.c_char_p, C.c_char_p, C.c_int, C.c_int, C.POINTER(C.c_size_t),
                 ]
                 lib.vbot_dbus_set_prop_bool_ex_alloc.restype = C.c_void_p
+
+            if abi >= 6:
+                lib.vbot_dbus_call_scalar_alloc.argtypes = [
+                    C.c_char_p, C.c_char_p, C.c_char_p, C.c_char_p,
+                    C.c_int, C.c_void_p, C.c_int, C.POINTER(C.c_size_t),
+                ]
+                lib.vbot_dbus_call_scalar_alloc.restype = C.c_void_p
 
             if abi >= 5:
                 lib.vbot_dbus_avahi_resolve_host_alloc.argtypes = [
@@ -545,6 +554,57 @@ class RustDbusInterface:
             raise RustDbusException(f"D-Bus Properties.Set({iface}, {prop}) thất bại trên {self._dest}{self._path}")
         return None
 
+    def ChangeVolume(self, value, timeout=None):
+        if isinstance(value, _RustDbusTypedVal):
+            value = value.value
+        volume = float(value)
+        if not 0 <= volume <= 100:
+            raise RustDbusException("Âm lượng AirPlay phải từ 0 đến 100%")
+        self._call_scalar("ChangeVolume", volume, _timeout_to_ms(timeout, default_ms=2500))
+
+    def _call_scalar(self, method, value, ms):
+        if isinstance(value, _RustDbusTypedVal):
+            value = value.value
+        if isinstance(value, bool):
+            kind, scalar, text = "b", C.c_uint32(value), str(value).lower()
+        elif isinstance(value, int) and -(2**31) <= value < 2**31:
+            kind, scalar, text = "i", C.c_int32(value), str(value)
+        elif isinstance(value, float) and math.isfinite(value):
+            kind, scalar, text = "d", C.c_double(value), str(value)
+        elif isinstance(value, str) and "\0" not in value:
+            kind, scalar, text = "s", C.create_string_buffer(value.encode()), value
+        else:
+            raise RustDbusException(f"{method}: unsupported D-Bus argument")
+        lib = load_rust_dbus()
+        if hasattr(lib, "vbot_dbus_call_scalar_alloc"):
+            size = C.c_size_t()
+            err = lib.vbot_dbus_call_scalar_alloc(
+                self._dest.encode(), self._path.encode(), self._iface.encode(), method.encode(),
+                ord(kind), C.byref(scalar), ms, C.byref(size))
+            if err:
+                try:
+                    message = C.string_at(err, size.value).decode("utf-8", "replace")
+                finally:
+                    lib.vbot_dbus_free_str(err)
+                raise RustDbusException(f"{method}: {message}")
+            return
+        # Legacy ABI only. Never resend a possibly executed command after an error.
+        if kind == "s" and hasattr(lib, "vbot_dbus_call_ex_alloc"):
+            ok, error = call_method_ex(self._dest, self._path, self._iface, method, text, ms)
+            if not ok:
+                raise RustDbusException(f"{method}: {error}")
+            return
+        try:
+            result = subprocess.run(
+                ["busctl", "--system", f"--timeout={ms}ms", "--", "call", self._dest,
+                 self._path, self._iface, method, kind, text],
+                capture_output=True, text=True, timeout=ms / 1000 + 1,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise RustDbusException(f"{method}: {error}") from error
+        if result.returncode:
+            raise RustDbusException(f"{method}: {result.stderr.strip() or result.returncode}")
+
     def GetManagedObjects(self, timeout=None):
         ok, val = call_void_reply_json(
             self._dest, self._path, self._iface, "GetManagedObjects",
@@ -568,6 +628,10 @@ class RustDbusInterface:
             raise AttributeError(method_name)
 
         def _invoke(*_args, timeout=None, **_kwargs):
+            if _kwargs or len(_args) > 1:
+                raise RustDbusException(f"{method_name}: unsupported D-Bus arguments")
+            if _args:
+                return self._call_scalar(method_name, _args[0], _timeout_to_ms(timeout))
             ok = call_void(
                 self._dest, self._path, self._iface, method_name,
                 timeout_ms=_timeout_to_ms(timeout),

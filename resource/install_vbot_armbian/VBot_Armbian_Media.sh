@@ -219,9 +219,10 @@ install_shared_audio_route() {
             cat >>/etc/asound.conf <<ALSA
 pcm.!default {
     type asym
-    playback.pcm { type plug slave.pcm "hw:$playback" }
+    playback.pcm "vbot_system_playback"
     capture.pcm { type plug slave.pcm "hw:$capture" }
 }
+pcm.vbot_system_playback { type plug slave.pcm "hw:$playback" }
 ctl.!default { type hw card "${playback%,*}" }
 ALSA
         fi

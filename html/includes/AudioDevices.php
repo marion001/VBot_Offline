@@ -64,7 +64,11 @@ function vbotAudioSelect($config, $direction) {
     $normal = preg_match('/slave\.pcm\s+"dmixer"/', $system);
     $wm = preg_match('/playback\.pcm\s+"speaker"/', $system)
         && preg_match('/pcm\.speaker\s*\{[^}]*slave\.pcm\s+"dmixed"/', $system);
-    if (!$capture && !$normal && !$wm) return;
+    $armbian = preg_match('/^[ \t]*playback\.pcm\s+"vbot_system_playback"/m', $system)
+        || preg_match('/^[ \t]*pcm\.!default\s*\{\s*type\s+asym\s+'
+            .'playback\.pcm\s*\{\s*type\s+plug\s+slave\.pcm\s+"hw:[\w-]+,\d+"\s*\}\s*'
+            .'capture\.pcm\s*\{\s*type\s+plug\s+slave\.pcm\s+"hw:[\w-]+,\d+"\s*\}\s*\}/m', $system);
+    if (!$capture && !$normal && !$wm && !$armbian) return;
     $key = 'alsa_'.$direction;
     $current = $config['smart_config']['audio_devices'][$direction] ?? '';
     $choices = ['' => $capture ? 'Dùng Cấu Hình ID Mic bên dưới' : 'Theo cấu hình ALSA hệ thống'] + vbotAudioChoices($direction);

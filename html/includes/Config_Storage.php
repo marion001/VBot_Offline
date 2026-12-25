@@ -3,6 +3,9 @@
 function vbotConfigReadObject($path, &$content)
 {
     $content = @file_get_contents($path);
+    if (is_string($content) && substr($content, 0, 3) === "\xEF\xBB\xBF") {
+        $content = substr($content, 3);
+    }
     if (!is_string($content) || substr(ltrim($content), 0, 1) !== '{') return null;
     $decoded = json_decode($content, true);
     return json_last_error() === JSON_ERROR_NONE && is_array($decoded) && $decoded !== [] ? $decoded : null;
@@ -84,7 +87,7 @@ function vbotConfigMergeChanges($baseline, $proposed, $current)
     return $current;
 }
 
-function vbotConfigWriteChanges($path, array $baseline, array $proposed, &$saved)
+function vbotConfigWriteChanges($path, array $baseline, array $proposed, &$saved, ?callable $guard = null)
 {
     if ($baseline === [] || $proposed === []) {
         error_log('[PHP Config ERROR] Refusing to save empty Config.json');
@@ -112,6 +115,7 @@ function vbotConfigWriteChanges($path, array $baseline, array $proposed, &$saved
             error_log('[PHP Config ERROR] Không thể lưu Config.json: file hiện tại không đọc được hoặc JSON không hợp lệ: '.$path);
             return false;
         }
+        if ($guard !== null && !$guard($current)) return false;
         $merged = vbotConfigMergeChanges($baseline, $proposed, $current);
         // A settings form must never remove an existing root section.
         foreach (['web_interface','smart_config','api','media_player','contact_info','voice_command_system'] as $section) {
