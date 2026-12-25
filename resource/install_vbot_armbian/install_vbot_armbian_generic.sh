@@ -1,6 +1,87 @@
 #!/usr/bin/env bash
 # Install the common VBot runtime on an existing Armbian Bookworm ARM64 system.
 set -Eeuo pipefail
+# BEGIN VBOT RELEASE BOOTSTRAP (identical in standalone installers)
+vbot_release_assets() {
+    /usr/bin/python3 -I - "$@" <<'VBOTZIP'
+import fcntl, hashlib, os, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+from pathlib import Path
+
+url = "https://github.com/marion001/VBot_Offline/releases/download/Armbian_Backup_INSTALL_FULL_LIB/Armbian_Backup.zip"
+files = {
+    "Magicsee_N5/n5.tar": "a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a",
+    "Magicsee_N5/meson-gxl-s905x-magicsee-n5.dtb": "3b6d0f6a735df735866f5d0ea6dd5a44ed4653fc7c3beb07d9396d04a2092291",
+    "Magicsee_N5/meson-gxl-s905x-magicsee-n5-rtl8723bs-test.dtb": "182a5ddd21dbb061827833390c028cfb40860c27ac40316ad113b1eac64469bc",
+    "Magicsee_N5/rtl8723bs_config.bin": "2de98f7c01e7218a1775c1fa10bc923d9c68fee0a46222123263a9dbd516b8d5",
+    "Magicsee_N5/SHA256SUMS": "178c1bb607681cc8f5d7cb5dc5de73b2bb919a9e61a16b0f4c71ccb4934077c4",
+    "install_vbot_armbian_generic.sh": None,
+    "VBot_Armbian_Media.sh": None,
+}
+os.umask(0o077)
+base = Path("/var/cache/vbot-armbian") if os.geteuid() == 0 else Path.home()/".cache/vbot-armbian"
+cache = base/"release"
+cache.mkdir(parents=True, exist_ok=True)
+def valid(path, expected):
+    if path.is_symlink() or not path.is_file():
+        return False
+    if expected is None:
+        return path.stat().st_size > 0
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+
+def fetch(dest, cached):
+    print("Downloading " + url, file=sys.stderr)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, dest.open("wb") as out:
+                if not response.geturl().startswith("https://"):
+                    sys.exit("Insecure redirect")
+                tag = response.headers.get("ETag", "")
+                if tag and tag == cached:
+                    return None
+                length = response.headers.get("Content-Length")
+                while chunk := response.read(1024*1024):
+                    out.write(chunk)
+                if length and out.tell() != int(length):
+                    raise OSError("Incomplete ZIP")
+            return tag
+        except OSError as error:
+            if attempt == 2:
+                sys.exit(f"Download failed: {error}. Retry or set VBOT_BACKUP_ZIP.")
+            time.sleep(2 ** attempt)
+
+with (cache/".lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    local = os.environ.get("VBOT_BACKUP_ZIP")
+    stamp = cache/".etag"
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        archive = Path(local) if local else Path(tmp)/"Armbian_Backup.zip"
+        cached = ""
+        if not local and stamp.is_file() and all(valid(cache/k, v) for k,v in files.items()):
+            cached = stamp.read_text()
+        tag = "" if local else fetch(archive, cached)
+        if tag is not None:
+            with zipfile.ZipFile(archive) as z:
+                prefix = "" if "Magicsee_N5/n5.tar" in z.namelist() else "Armbian_Backup/"
+                for name, expected in files.items():
+                    temp = Path(tmp)/Path(name).name
+                    with z.open(prefix + name) as src, temp.open("wb") as out:
+                        shutil.copyfileobj(src, out, 1024*1024)
+                    if not valid(temp, expected):
+                        sys.exit("Invalid release file: " + name)
+                    if name.endswith(".sh"):
+                        temp.write_bytes(temp.read_bytes().replace(b"\r\n", b"\n"))
+                        subprocess.run(["bash", "-n", str(temp)], check=True)
+            stamp.unlink(missing_ok=True)
+            for name in files:
+                target = cache/name
+                target.parent.mkdir(exist_ok=True)
+                (Path(tmp)/target.name).replace(target)
+            stamp.write_text(tag)
+    print(cache)
+VBOTZIP
+}
+# END VBOT RELEASE BOOTSTRAP
 trap 'printf "Installation stopped at line %s\n" "$LINENO" >&2' ERR
 
 account=pi
@@ -52,7 +133,7 @@ usage() {
 }
 
 configure_media() {
-    local helper="$script_dir/VBot_Armbian_Media.sh"
+    local helper="${bundle:-$script_dir}/VBot_Armbian_Media.sh"
     [[ -s $helper ]] || helper="$vbot_root/resource/install_vbot_armbian/VBot_Armbian_Media.sh"
     [[ -s $helper ]] || fail 'Place VBot_Armbian_Media.sh beside the installer.'
     source "$helper"
@@ -62,7 +143,13 @@ configure_media() {
     install_debian_media_route
     if [[ -n $media_archive ]]; then
         stage_media_archive
-        install_n5_services --renderers-only
+        # Install the full N5 userspace set, including Log2ram and zram-tools.
+        install_n5_services
+        for unit in log2ram.service log2ram-daily.timer zramswap.service; do
+            systemctl is-enabled --quiet "$unit" || fail "$unit was not enabled."
+        done
+        touch "$state_dir/ram-services.enabled"
+        echo 'Log2ram and zram-tools enabled. Reboot after installation before running --verify.'
         install_airplay2
         touch "$state/media-staged"
     fi
@@ -108,6 +195,18 @@ as_vbot() {
         env PATH="$vbot_path" "$@"
     else
         runuser -u "$account" -- env PATH="$vbot_path" "$@"
+    fi
+}
+
+check_vbot_modules() {
+    local diag="$vbot_root/resource/tools/system_diagnostics.py"
+    if [[ -f "$diag" ]] && grep -q -- '--check-modules' "$diag"; then
+        as_vbot "$python" -I -S "$diag" --check-modules
+    elif [[ -e "$vbot_root/resource/tools/diagnostic_modules.txt" ]]; then
+        echo "Missing compatible module checker: $diag" >&2
+        return 1
+    else
+        echo "WARNING: legacy package without module inventory. Full ABI check unavailable." >&2
     fi
 }
 
@@ -321,16 +420,7 @@ if [[ $mode == --verify || $mode == --repair-deps ]]; then
     if [[ -f $state_dir/airplay.enabled ]]; then airplay=true; fi
     if [[ -f $state_dir/bluetooth-audio.enabled ]]; then bluetooth_audio=true; fi
 fi
-if [[ -z $media_archive && $board_managed == false && ( $mode == --check || $mode == --install ) ]]; then
-    for archive_candidate in "$script_dir/n5.tar" /boot/Armbian_Backup/Magicsee_N5/n5.tar; do
-        if [[ -f $archive_candidate ]]; then media_archive=$archive_candidate; break; fi
-    done
-fi
-if [[ -n $media_archive ]]; then
-    [[ $mode == --check || $mode == --install || $mode == --repair-media ]] || fail '--media-archive requires --check, --install or --repair-media.'
-    [[ $(sha256sum -- "$media_archive" | awk '{print $1}') == "$archive_sha256" ]] || fail 'Media archive checksum mismatch.'
-fi
-
+bundle=
 media_units=()
 if [[ $airplay == true ]]; then
     apt_requirements+=(shairport-sync)
@@ -350,6 +440,7 @@ case "$mode" in
         for unit in apache2 ssh mosquitto avahi-daemon "${media_units[@]}"; do systemctl is-active "$unit"; done
         systemctl --user is-active VBot_Offline.service
         [[ -r $python_lock ]] || fail 'Python version record missing. Run --repair-deps as root first.'
+        check_vbot_modules
         check_python_versions "$python_lock"
         check_python_dependencies
         check_native_dependencies
@@ -359,6 +450,14 @@ case "$mode" in
         [[ $(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1/Backup_Upgrade/) == 403 ]] ||
             fail 'Apache must deny direct HTTP access to Backup_Upgrade.'
         curl -fsS -o /dev/null --max-time 5 http://127.0.0.1/vbot_api_external/
+        if [[ -f $state_dir/ram-services.enabled ]]; then
+            for unit in log2ram.service log2ram-daily.timer zramswap.service; do
+                systemctl is-enabled --quiet "$unit" && systemctl is-active --quiet "$unit" ||
+                    fail "$unit is not ready. Reboot once, then check systemctl status $unit."
+            done
+            grep -q '^/dev/zram[0-9]' /proc/swaps || fail 'No active ZRAM swap. Check zramswap.service and kernel support.'
+            echo 'Log2ram, daily timer and ZRAM swap OK.'
+        fi
         if [[ -f $state_dir/media-configured ]]; then
             [[ $(hostnamectl --static) == VBot-Assistant-Armbian && -s /os_image_created.txt ]]
             [[ -r $vbot_home/VBot_AEC3/webrtc-2.1/libvbot_aec3_music_2_1.so ]]
@@ -384,6 +483,25 @@ esac
     fail 'Armbian installation could not be identified.'
 [[ $("$python" -c 'import sysconfig; print(sysconfig.get_config_var("SOABI"))') == cpython-311-aarch64-linux-gnu ]] ||
     fail 'Expected CPython 3.11 ARM64 for the main-arm64 release.'
+
+if [[ -z $media_archive && $board_managed == false && ( $mode == --check || $mode == --install || $mode == --repair-media ) ]]; then
+    if bundle=$(vbot_release_assets); then
+        media_archive=$bundle/Magicsee_N5/n5.tar
+    else
+        [[ -z ${VBOT_BACKUP_ZIP:-} ]] || fail 'Invalid local ZIP'
+        bundle=
+    fi
+    if [[ -z $media_archive ]]; then
+    for archive_candidate in "$script_dir/n5.tar" /boot/Armbian_Backup/Magicsee_N5/n5.tar; do
+        if [[ -f $archive_candidate ]]; then media_archive=$archive_candidate; break; fi
+    done
+    [[ -n $media_archive ]] || fail 'No verified media archive. Retry the download or use --media-archive.'
+    fi
+fi
+if [[ -n $media_archive ]]; then
+    [[ $mode == --check || $mode == --install || $mode == --repair-media ]] || fail '--media-archive requires --check, --install or --repair-media.'
+    [[ $(sha256sum -- "$media_archive" | awk '{print $1}') == "$archive_sha256" ]] || fail 'Media archive checksum mismatch.'
+fi
 
 if [[ -n $python_archive ]]; then
     [[ $mode != --repair-deps && -z $requirements ]] ||
@@ -477,6 +595,8 @@ for file in Config.json html/Configuration.php html/includes/OwnerJsonWrite.php 
 done
 [[ -s VBot.py || -s VBot.cpython-311-aarch64-linux-gnu.so ]] ||
     fail 'The release does not contain VBot for CPython 3.11 ARM64.'
+
+check_vbot_modules
 
 install_python_dependencies
 
@@ -634,4 +754,4 @@ fi
 if [[ $board_managed == false ]]; then
     configure_media
 fi
-echo 'Installed common VBot runtime. Log in as pi and use --verify after the service starts.'
+echo 'Installed common VBot runtime. Reboot, then log in as pi and use --verify.'

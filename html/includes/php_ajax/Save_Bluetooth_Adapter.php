@@ -34,22 +34,18 @@ if (!preg_match('/^hci\d+$/', $adapter)) {
     ], 400);
 }
 
+$beforeAdapter = $Config;
 if (!isset($Config['bluetooth']) || !is_array($Config['bluetooth'])) {
     $Config['bluetooth'] = [];
 }
 $Config['bluetooth']['adapter'] = $adapter;
-$encodedConfig = json_encode(
-    $Config,
-    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-);
-if ($encodedConfig === false || !vbotAtomicWriteFile($Config_filePath, $encodedConfig, 'Config.json Bluetooth adapter')) {
+if (!vbotConfigWriteChanges($Config_filePath, $beforeAdapter, $Config, $savedConfig)) {
     vbotApiJsonResponse([
         'success' => false,
         'status' => 'error',
         'message' => 'Không thể lưu Bluetooth adapter vào Config.json.'
     ], 500);
 }
-@chmod($Config_filePath, 0777);
 
 vbotApiJsonResponse([
     'success' => true,

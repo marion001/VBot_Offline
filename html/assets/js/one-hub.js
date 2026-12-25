@@ -687,6 +687,7 @@
     const controller=watcher=new AbortController();
     const body=new URLSearchParams({csrf_token:window.VBOT_CSRF_TOKEN,payload:JSON.stringify({action:'watch',levels:measure.checked})});
     let timer, delay=100, received=false;
+    const opened=performance.now();
     const reset=()=>{
       clearTimeout(timer);
       timer=setTimeout(()=>controller.abort(),10000);
@@ -703,17 +704,23 @@
         if(watcher!==controller) return;
         if(done){
           if(!received) throw Error('Empty stream');
+          // A buffering proxy may close after just one sample. Avoid rapid reconnects.
+          if(performance.now()-opened<2000){
+            delay=retryDelay;
+            retryDelay=Math.min(30000,retryDelay*2);
+          }
           break;
         }
         buffer+=decoder.decode(value,{stream:true});
         const frames=buffer.split(/\r?\n\r?\n/);
         buffer=frames.pop();
+        if(buffer.length>262144) throw Error('Incomplete SSE frame');
         for(const frame of frames){
           if(!frame.startsWith('data:')) continue;
           const sample=JSON.parse(frame.slice(5));
           if(!received) streamLabel('SSE đang hoạt động',true);
           received=true;
-          retryDelay=3000;
+          if(performance.now()-opened>=2000) retryDelay=3000;
           reset();
           await run('status',null,sample);
           if(watcher!==controller) return;

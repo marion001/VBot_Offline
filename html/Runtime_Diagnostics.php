@@ -91,7 +91,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
   const el = id => document.getElementById(id);
   const show = value => value === null || value === undefined || value === '' ? '--' : String(value);
   const yesNo = value => value ? 'Có' : 'Không';
-  let busy = false, timer = null;
+  let busy = false, timer = null, activeRequest = null;
 
   function badge(ok, label) {
     const node = document.createElement('span');
@@ -153,9 +153,17 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     lines('diag-connections', [['MQTT', mqtt.connected ? 'Đã kết nối' : 'Mất kết nối'], ['WebSocket', ws.server_running ? 'Đang chạy' : 'Đã dừng'], ['WS clients', ws.connected_clients], ['SSE clients', connections.sse_clients]]);
     lines('diag-watchdog', [['Đang chạy', yesNo(watchdog.running)], ['Chu kỳ', `${show(watchdog.interval_seconds)} giây`], ['Cooldown', `${show(watchdog.restart_cooldown_seconds)} giây`]]);
     const power = data.power_health || {};
+    const usage = data.process_usage || {};
+    const results = backend => {
+      const counts = (backend || {}).counts || {};
+      const total = Object.values(counts).reduce((n, value) => n + Number(value), 0);
+      return total ? `${counts.success || 0}/${total} thành công · ${counts.timeout || 0} hết giờ · ${counts.cancelled || 0} đã hủy` : 'Chưa có lượt hoàn tất';
+    };
     const pStatusMap = { ok: 'Ổn định (0x0)', warning: 'Cảnh báo lịch sử nguồn/nhiệt', critical: 'CẢNH BÁO ĐANG SỤT ÁP / QUÁ NHIỆT!', unavailable: 'Không khả dụng' };
     const pFlagsTxt = Array.isArray(power.throttled_flags) && power.throttled_flags.length ? power.throttled_flags.join('; ') : 'Không có cảnh báo';
     lines('diag-power', [
+      ['CPU VBot (100% mỗi lõi)', usage.cpu_one_core_pct == null ? 'Chờ mẫu tiếp theo' : `${usage.cpu_one_core_pct}%`],
+      ['Luồng Python / FD / Socket', [data.threads?.total, usage.fd_count, usage.socket_count].map(v => show(v)).join(' / ')],
       ['Nguồn điện Pi', `${pStatusMap[power.power_status] || show(power.power_status)}${power.throttled_raw ? ' (' + power.throttled_raw + ')' : ''}`],
       ['Chi tiết nguồn/nhiệt', pFlagsTxt],
       ['Nhiệt độ CPU / Load 1m', `${power.cpu_temp_c !== null && power.cpu_temp_c !== undefined ? power.cpu_temp_c + ' °C' : '--'} / ${show(power.load_1m)}`],
@@ -169,6 +177,8 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       ? `Fail-Safe 1 Mic (${show(dm.fallback_reason)})`
       : (dm.dual_mic_enabled ? `2 Mic Hoạt Động (${show(dm.hw_mode)} · ${show(dm.effective_mode)})` : `1 Mic mặc định (${show(dm.hw_mode)})`);
     lines('diag-voice', [
+      ['STT từ lúc khởi động', results(audio.stt)],
+      ['TTS từ lúc khởi động', results(audio.tts)],
       ['Micro (Dual-Mic)', dmState],
       ['DOA / Coherence / Gain R→L', dm.dual_mic_enabled ? `${Number(dm.doa_deg || 0).toFixed(1)}° / ${Number(dm.coherence || 0).toFixed(2)} / ${Number(dm.gain_ratio_db || 0).toFixed(2)} dB` : '--'],
       ['Chốt câu Smart EOS', eos.active ? `Bật (im lặng ${eos.silence_ms}ms · chờ ${eos.no_speech_timeout}s · VAD=${eos.vad_aggressiveness})` : 'Tắt'],
@@ -182,7 +192,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     const avgEl = el('diag-latency-avg');
     if (avgEl) {
       avgEl.textContent = vl.avg_response_ms !== null && vl.avg_response_ms !== undefined
-        ? `Phản hồi TB: ${vl.avg_response_ms} ms (${vlHist.length}/10 lượt)`
+        ? `Trung bình ${vl.avg_response_ms} ms · Chậm nhất ${vl.max_response_ms ?? '--'} ms (${vlHist.length}/10 lượt)`
         : 'Chưa có lượt hỏi đáp';
     }
     const fmtMs = v => (v === null || v === undefined) ? '--' : `${v} ms`;
@@ -208,16 +218,16 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     el('diag-loading').classList.remove('d-none'); el('diag-error').classList.add('d-none');
     try {
       const headers = {'Accept': 'application/json'};
-      const controller = new AbortController();
+      const controller = activeRequest = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
-      let response;
+      let response, responseText;
       try {
         response = await fetch(endpoint, {headers, cache: 'no-store', signal: controller.signal});
+        responseText = await response.text();
       } finally {
         clearTimeout(timeout);
       }
       const contentType = (response.headers.get('content-type') || '').toLowerCase();
-      const responseText = await response.text();
       if (!response.ok) {
         throw new Error(`VBot API không hoạt động hoặc không truy cập được (HTTP ${response.status})`);
       }
@@ -238,6 +248,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       }
       render(data);
     } catch (error) {
+      if (document.hidden || activeRequest === null) return;
       let message = error.message || 'Không xác định';
       if (error.name === 'AbortError') message = 'VBot API không phản hồi sau 5 giây';
       else if (message === 'Failed to fetch' || message.includes('NetworkError')) {
@@ -246,12 +257,20 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       el('diag-error').textContent = `Không lấy được dữ liệu chẩn đoán: ${message}`;
       el('diag-error').classList.remove('d-none');
       el('diag-updated').textContent = 'VBot không hoạt động hoặc API mất kết nối';
-    } finally { busy = false; el('diag-loading').classList.add('d-none'); }
+    } finally { activeRequest = null; busy = false; el('diag-loading').classList.add('d-none'); }
   }
   function schedule() { if (timer !== null) clearInterval(timer); timer = !document.hidden && el('diag-auto').checked ? setInterval(refresh, 5000) : null; }
   el('diag-refresh').addEventListener('click', refresh); el('diag-auto').addEventListener('change', schedule);
-  document.addEventListener('visibilitychange', () => { schedule(); if (!document.hidden && el('diag-auto').checked) refresh(); });
-  window.addEventListener('beforeunload', () => { if (timer !== null) clearInterval(timer); });
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    if (activeRequest) activeRequest.abort();
+    activeRequest = null;
+  }
+  function resume() { schedule(); if (el('diag-auto').checked) refresh(); }
+  document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume());
+  window.addEventListener('pagehide', pause);
+  window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
   schedule(); refresh();
 })();
 </script>

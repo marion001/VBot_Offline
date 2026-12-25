@@ -4,6 +4,7 @@
         "port": "auto",
         "buttons": false,
         "ir": false,
+        "audio": false,
         "led_target": "external"
     },
     "launch_source": "VBot_Assistant",

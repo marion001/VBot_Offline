@@ -85,6 +85,7 @@ for card in /proc/asound/card[0-9]*; do
     [ -r "$card/usbid" ] || continue
     [ "$(cat "$card/usbid")" = cafe:40a3 ] || continue
     grep -Fq 'VBot One Hub' "$card/stream0" || continue
+    printf '\nVBOT_HUB_PRESENT\n'
     for name in VBot_One_Hub_Speaker VBot_One_Hub_Microphone; do
         amixer -c "${card##*card}" sget "$name" 2>/dev/null || :
     done
@@ -118,13 +119,15 @@ SH;
         vbotApiJsonResponse(['success' => false, 'message' => 'Không đọc được điều khiển ALSA. Kiểm tra amixer scontents bằng tài khoản SSH đã cấu hình.', 'devices' => []], 502);
         return;
     }
+    $hubPresent = strpos($controls, "\nVBOT_HUB_PRESENT\n") !== false;
+    $controls = str_replace("\nVBOT_HUB_PRESENT\n", "\n", $controls);
     preg_match_all("/Simple mixer control '([^']*)',(\d+)[\s\S]*?(?=Simple mixer control|$)/", $controls, $control_blocks, PREG_SET_ORDER);
     $control_data = [];
     $seenHub = [];
     foreach ($control_blocks as $block) {
         $name = $block[1];
         if (in_array($name, ['VBot_One_Hub_Speaker', 'VBot_One_Hub_Microphone'], true)) {
-            if (isset($seenHub[$name])) continue;
+            if (!$hubPresent || isset($seenHub[$name])) continue;
             $seenHub[$name] = true;
         }
         $control_id = (int)$block[2];
@@ -483,6 +486,7 @@ if (isset($_POST['showJsonData_Client'])) {
 }
 
 else if (isset($_POST['xiaozhi'])) {
+    $beforeXiaozhi = $Config;
     vbotApiVerifyCsrf(!empty($Config['contact_info']['user_login']['active']));
     $action = isset($_POST['action']) ? trim((string)($_POST['action'] ?? '')) : '';
     if ($action === 'unlink_reset_data') {
@@ -503,7 +507,7 @@ else if (isset($_POST['xiaozhi'])) {
         $Config['xiaozhi']['system_options']['network']['mqtt_info']['password'] = "";
         $Config['xiaozhi']['system_options']['network']['mqtt_info']['publish_topic'] = "";
         $Config['xiaozhi']['system_options']['network']['mqtt_info']['subscribe_topic'] = "";
-        $result_ConfigJson = vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+        $result_ConfigJson = vbotConfigWriteChanges($Config_filePath, $beforeXiaozhi, $Config, $savedConfig);
         if ($result_ConfigJson !== false) {
             $messages = "Đã hủy liên kết và Reset lại dữ liệu cấu hình trên thiết bị này thành công, bạn cần truy cập trang chủ của Server để xóa liên kết với thiết bị này";
             $success = true;
@@ -576,7 +580,7 @@ else if (isset($_POST['xiaozhi'])) {
         $Config['xiaozhi']['system_options']['network']['websocket_access_token'] = $data['websocket_token'];
         $Config['xiaozhi']['system_options']['network']['mqtt_info'] = $mqttData;
         $Config['xiaozhi']['system_options']['network']['firmware']['version'] = $data['firmware_version'];
-        $result_ConfigJson = vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+        $result_ConfigJson = vbotConfigWriteChanges($Config_filePath, $beforeXiaozhi, $Config, $savedConfig);
         if ($result_ConfigJson !== false) {
             vbotApiJsonResponse([
                 'success' => true,
@@ -592,7 +596,7 @@ else if (isset($_POST['xiaozhi'])) {
         }
     } else if ($action === 'activation_status_false') {
         $Config['xiaozhi']['activation_status'] = false;
-        $result_ConfigJson = vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+        $result_ConfigJson = vbotConfigWriteChanges($Config_filePath, $beforeXiaozhi, $Config, $savedConfig);
         if ($result_ConfigJson !== false) {
             $messages = "Đã yêu cầu liên kết xác thực lại với máy chủ, Chương trình sẽ tự động xác thực lại ở phiên khởi động lần tới. Hoặc nhấn vào đây để: <center><button type='button' class='btn btn-sm btn-success ms-2' onclick='xiaozhi_active_device_info()'><i class='bi bi-link-45deg'></i> Tiến Hành Xác Thực Lại</button></center><br/>";
             $success = true;
@@ -607,7 +611,7 @@ else if (isset($_POST['xiaozhi'])) {
         ], $success ? 200 : 500);
     } else if ($action === 'activation_status_true') {
         $Config['xiaozhi']['activation_status'] = true;
-        $result_ConfigJson = vbotAtomicWriteFile($Config_filePath, json_encode($Config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'Config.json');
+        $result_ConfigJson = vbotConfigWriteChanges($Config_filePath, $beforeXiaozhi, $Config, $savedConfig);
         if ($result_ConfigJson !== false) {
             $messages = "Thay đổi giá trị thành công, thiết bị đã được liên kết với máy chủ Server";
             $success = true;

@@ -6,12 +6,30 @@ Nếu cần đối chiếu hiện tượng ReSpeaker khó nhận USB, có thể 
 
 ## Cài mới bằng INSTALL_VBot_Armbian_TX3Mini.sh
 
-Chép [INSTALL_VBot_Armbian_TX3Mini.sh](INSTALL_VBot_Armbian_TX3Mini.sh), [install_vbot_armbian_generic.sh](install_vbot_armbian_generic.sh) và [VBot_Armbian_Media.sh](VBot_Armbian_Media.sh) vào cùng một thư mục trên Box đã boot Armbian. Đặt bản sao lưu `n5.tar` đã kiểm chứng tại `/boot/Armbian_Backup/Magicsee_N5/n5.tar` hoặc cạnh các script. Cắm Ethernet và giữ dây trong lúc cài. Trình cài dùng tài khoản `pi`, phân vùng hệ điều hành đang boot và Python hệ thống.
+## Tải bộ cài qua SSH
+
+Cắm LAN, đăng nhập vào Box chạy Armbian Bookworm ARM64 và chọn đúng bộ cài cho bo mạch. Chỉ cần tải script bên dưới. Bộ cài đầy đủ tự tải [Armbian_Backup.zip từ GitHub Releases](https://github.com/marion001/VBot_Offline/releases/download/Armbian_Backup_INSTALL_FULL_LIB/Armbian_Backup.zip) khoảng 349 MiB, không cần chép thủ công vào BOOT.
+
+```bash
+cd /var/tmp
+curl -fL --retry 3 -o INSTALL_VBot_Armbian_TX3Mini.sh https://raw.githubusercontent.com/marion001/VBot_Offline/main-arm64/resource/install_vbot_armbian/INSTALL_VBot_Armbian_TX3Mini.sh &&
+sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --check &&
+sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --install
+```
+
+Kiểm tra đúng model và DTB trước khi chạy. Nếu thiếu `curl`, cài bằng `sudo apt-get update && sudo apt-get install -y curl ca-certificates`. Cả hai bước dùng sudo để chia sẻ bộ nhớ đệm tại `/var/cache/vbot-armbian`. Cần trống khoảng 790 MiB với gói hiện tại cho bước tải và giải nén, chưa tính dung lượng cài VBot. Không chạy hai bộ cài cùng lúc.
+
+Bộ cài kiểm tra SHA-256 của n5.tar, DTB và firmware, cùng cú pháp các script phụ. Nếu tải bị gián đoạn, chạy lại lệnh. Để dùng ZIP đã tải sẵn, thêm `VBOT_BACKUP_ZIP=/duong/dan/Armbian_Backup.zip` sau `sudo` và trước `bash`. Máy vẫn cần Internet để tải các gói hệ thống và mã VBot. Sau khi cài thành công và reboot, đăng nhập bằng `pi` rồi chạy `bash /var/tmp/INSTALL_VBot_Armbian_TX3Mini.sh --verify`.
+
+Khi đóng gói lại, giữ thư mục `Magicsee_N5/` và các script ở gốc ZIP hoặc trong `Armbian_Backup/`. Bạn có thể cập nhật script và README tại cùng URL. Bộ cài dùng ETag của GitHub để nhận biết gói mới. Chỉ dùng ZIP từ nguồn tin cậy vì các script bên trong có thể chạy với quyền root.
+
+
+Bản đầy đủ tự tải bộ cài chung, VBot_Armbian_Media.sh và n5.tar. Nếu dùng `--basic` hoặc `--media-archive` để bỏ qua tải ZIP, đặt hai script phụ cạnh script TX3 Mini.
 
 Nếu nhánh phát hành `main-arm64` chưa có bản quyền WebUI và udev ReSpeaker mới, chép thêm [VBot_Permissions.sh](../VBot_Permissions.sh) cạnh ba script. Các sửa đổi PHP và bản build `Led.so` vẫn lấy từ nhánh phát hành.
 
 ```bash
-bash INSTALL_VBot_Armbian_TX3Mini.sh --check
+sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --check
 sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --install
 sudo reboot
 ```
@@ -23,8 +41,8 @@ Nếu bộ cài cũ dừng với `VBot API did not become ready` sau khi đã t�
 Nếu archive ở vị trí khác, chỉ rõ đường dẫn bằng `--media-archive`. Chế độ đầy đủ cài AirPlay 2, BlueALSA 5.0.0 với AAC, ba dịch vụ Multiroom, DLNA và Spotify dưới dạng dịch vụ để bật khi cần, cùng log2ram và zram-tools. Nếu chưa có archive và muốn cài riêng bộ cơ bản, dùng `--basic` cho cả `--check` và `--install`.
 
 ```bash
-bash INSTALL_VBot_Armbian_TX3Mini.sh --check --media-archive /boot/Armbian_Backup/Magicsee_N5/n5.tar
-sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --install --media-archive /boot/Armbian_Backup/Magicsee_N5/n5.tar
+sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --check --media-archive /duong/dan/n5.tar
+sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --install --media-archive /duong/dan/n5.tar
 ```
 
 Script chỉ lấy các thành phần userspace trong danh sách cho phép từ archive. ALSA dùng cấu hình ReSpeaker 16 kHz khi thấy `ArrayUAC10` và chưa có cấu hình riêng. Với thiết bị khác, chọn đầu thu và đầu phát ở WebUI. Script dùng DTB gốc của TX3 Mini để tạo DTB thử cho Bluetooth. Bản cấu hình boot gốc nằm ở `/boot/uEnv.txt.tx3-stock`. Khi root ext4 nằm ở phân vùng 2 trên cùng thiết bị MMC với `/boot` và thiếu dung lượng, bộ cài lưu bảng phân vùng trước khi mở rộng root.

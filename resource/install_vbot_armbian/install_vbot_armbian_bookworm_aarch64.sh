@@ -1,12 +1,109 @@
 #!/usr/bin/env bash
 # Magicsee N5 S905X, Armbian Bookworm ARM64. Run from a trusted VBot source tree.
 set -Eeuo pipefail
+# BEGIN VBOT RELEASE BOOTSTRAP (identical in standalone installers)
+vbot_release_assets() {
+    /usr/bin/python3 -I - "$@" <<'VBOTZIP'
+import fcntl, hashlib, os, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+from pathlib import Path
+
+url = "https://github.com/marion001/VBot_Offline/releases/download/Armbian_Backup_INSTALL_FULL_LIB/Armbian_Backup.zip"
+files = {
+    "Magicsee_N5/n5.tar": "a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a",
+    "Magicsee_N5/meson-gxl-s905x-magicsee-n5.dtb": "3b6d0f6a735df735866f5d0ea6dd5a44ed4653fc7c3beb07d9396d04a2092291",
+    "Magicsee_N5/meson-gxl-s905x-magicsee-n5-rtl8723bs-test.dtb": "182a5ddd21dbb061827833390c028cfb40860c27ac40316ad113b1eac64469bc",
+    "Magicsee_N5/rtl8723bs_config.bin": "2de98f7c01e7218a1775c1fa10bc923d9c68fee0a46222123263a9dbd516b8d5",
+    "Magicsee_N5/SHA256SUMS": "178c1bb607681cc8f5d7cb5dc5de73b2bb919a9e61a16b0f4c71ccb4934077c4",
+    "install_vbot_armbian_generic.sh": None,
+    "VBot_Armbian_Media.sh": None,
+}
+os.umask(0o077)
+base = Path("/var/cache/vbot-armbian") if os.geteuid() == 0 else Path.home()/".cache/vbot-armbian"
+cache = base/"release"
+cache.mkdir(parents=True, exist_ok=True)
+def valid(path, expected):
+    if path.is_symlink() or not path.is_file():
+        return False
+    if expected is None:
+        return path.stat().st_size > 0
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+
+def fetch(dest, cached):
+    print("Downloading " + url, file=sys.stderr)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, dest.open("wb") as out:
+                if not response.geturl().startswith("https://"):
+                    sys.exit("Insecure redirect")
+                tag = response.headers.get("ETag", "")
+                if tag and tag == cached:
+                    return None
+                length = response.headers.get("Content-Length")
+                while chunk := response.read(1024*1024):
+                    out.write(chunk)
+                if length and out.tell() != int(length):
+                    raise OSError("Incomplete ZIP")
+            return tag
+        except OSError as error:
+            if attempt == 2:
+                sys.exit(f"Download failed: {error}. Retry or set VBOT_BACKUP_ZIP.")
+            time.sleep(2 ** attempt)
+
+with (cache/".lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    local = os.environ.get("VBOT_BACKUP_ZIP")
+    stamp = cache/".etag"
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        archive = Path(local) if local else Path(tmp)/"Armbian_Backup.zip"
+        cached = ""
+        if not local and stamp.is_file() and all(valid(cache/k, v) for k,v in files.items()):
+            cached = stamp.read_text()
+        tag = "" if local else fetch(archive, cached)
+        if tag is not None:
+            with zipfile.ZipFile(archive) as z:
+                prefix = "" if "Magicsee_N5/n5.tar" in z.namelist() else "Armbian_Backup/"
+                for name, expected in files.items():
+                    temp = Path(tmp)/Path(name).name
+                    with z.open(prefix + name) as src, temp.open("wb") as out:
+                        shutil.copyfileobj(src, out, 1024*1024)
+                    if not valid(temp, expected):
+                        sys.exit("Invalid release file: " + name)
+                    if name.endswith(".sh"):
+                        temp.write_bytes(temp.read_bytes().replace(b"\r\n", b"\n"))
+                        subprocess.run(["bash", "-n", str(temp)], check=True)
+            stamp.unlink(missing_ok=True)
+            for name in files:
+                target = cache/name
+                target.parent.mkdir(exist_ok=True)
+                (Path(tmp)/target.name).replace(target)
+            stamp.write_text(tag)
+    print(cache)
+VBOTZIP
+}
+# END VBOT RELEASE BOOTSTRAP
 trap 'echo "Installation stopped at line $LINENO" >&2' ERR
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 src=$script_dir
 if [[ $script_dir == */resource/install_vbot_armbian ]]; then
  src=$(dirname -- "$(dirname -- "$script_dir")")
 fi
+check_vbot_modules() {
+    local diag="$root/resource/tools/system_diagnostics.py"
+    if [[ -f "$diag" ]] && grep -q -- '--check-modules' "$diag"; then
+        if (( EUID == 0 )); then
+            runuser -u pi -- /usr/bin/python3 -I -S "$diag" --check-modules
+            return
+        fi
+        /usr/bin/python3 -I -S "$diag" --check-modules
+    elif [[ -e "$root/resource/tools/diagnostic_modules.txt" ]]; then
+        echo "Missing compatible module checker: $diag" >&2
+        return 1
+    else
+        echo "WARNING: legacy package without module inventory. Full ABI check unavailable." >&2
+    fi
+}
+
 assets=$src/Armbian_Backup/Magicsee_N5
 script_name=${BASH_SOURCE[0]##*/}
 vbot_home=/home/pi
@@ -16,7 +113,17 @@ digest=a1f1e7ac43246df157829fc6bba10349a82eb271f9d514371dabf3297f71129a
 fail(){ echo "$*" >&2; exit 1; }
 services=(bluetooth bluealsa bluealsa-aplay vbot-bluetooth-agent vbot-bt-source vbot-pan-policy.timer mosquitto avahi-daemon nqptp shairport-sync vbot-multiroom vbot-multiroom-controller vbot-multiroom-bridge apache2)
 check_assets(){
+  local bundle
+  if bundle=$(vbot_release_assets); then
+    assets=$bundle/Magicsee_N5
+  else
+    [[ -z ${VBOT_BACKUP_ZIP:-} ]] || fail 'Invalid local ZIP'
+    [[ -f $assets/n5.tar ]] || assets=/boot/Armbian_Backup/Magicsee_N5
+    [[ -f $assets/n5.tar ]] || fail 'No verified backup available'
+    echo 'Using local Magicsee_N5 backup' >&2
+  fi
   (cd "$assets"
+   echo "178c1bb607681cc8f5d7cb5dc5de73b2bb919a9e61a16b0f4c71ccb4934077c4  SHA256SUMS" | sha256sum -c -
    sha256sum -c SHA256SUMS
    echo "$digest  n5.tar" | sha256sum -c -
   )
@@ -62,15 +169,16 @@ case ${1:---check} in
  --verify)
   for unit in "${services[@]}"; do systemctl is-active "$unit" || fail "$unit unavailable"; done
   systemctl --user is-active VBot_Offline
+  check_vbot_modules
   bash "$HOME/VBot_Offline/resource/VBot_Permissions.sh" --check
   if python3 -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))["homekit"]["active"])' "$HOME/VBot_Offline/Config.json"; then
     systemctl --user is-active vbot-homekit
   fi
   bluealsactl status
-  curl -fsS -o /dev/null http://127.0.0.1/
+  curl -fsS --max-time 10 -o /dev/null http://127.0.0.1/
   [[ $(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1/Backup_Upgrade/) == 403 ]] ||
     fail "Apache must deny direct HTTP access to Backup_Upgrade"
-  curl -fsS -o /dev/null http://127.0.0.1/vbot_api_external/
+  curl -fsS --max-time 10 -o /dev/null http://127.0.0.1/vbot_api_external/
   /usr/bin/python3 -m pip check
   exit ;;
  --install) ;;
@@ -132,6 +240,7 @@ fi
 for file in Config.json html/Configuration.php Update_Owner.py resource/pip_list_lib_armbian_bookworm_aarch64.txt; do
  test -s "$root/$file" || fail "Missing $file in main-arm64. Publish the matching release first."
 done
+check_vbot_modules
 if [[ ! -s "$root/VBot.py" ]]; then
  compgen -G "$root/VBot.cpython-311-*aarch64*.so" >/dev/null || fail "Missing VBot for CPython 3.11 ARM64"
 fi

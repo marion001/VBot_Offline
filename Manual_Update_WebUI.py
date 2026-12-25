@@ -304,6 +304,9 @@ def safe_extract(archive, target):
             mode = (info.external_attr >> 16) & 0o170000
             if name.is_absolute() or ".." in name.parts or mode == stat.S_IFLNK:
                 raise RuntimeError(f"ZIP chứa đường dẫn/liên kết không an toàn: {info.filename}")
+        target.mkdir(parents=True, exist_ok=True)
+        if sum(info.file_size for info in package.infolist()) > shutil.disk_usage(target).free:
+            raise RuntimeError("Không đủ dung lượng giải nén gói cập nhật")
         package.extractall(target)
     roots = [item for item in target.iterdir() if item.is_dir()]
     if len(roots) != 1:
@@ -324,6 +327,8 @@ def safe_extract_tar(archive, target):
                 relative_target(target, member.name)
             if name.is_absolute() or ".." in name.parts or member.issym() or member.islnk() or member.isdev():
                 raise RuntimeError(f"Tệp rollback chứa mục không an toàn: {member.name}")
+        if sum(item.size for item in members if item.isfile()) > shutil.disk_usage(target).free:
+            raise RuntimeError("Không đủ dung lượng giải nén bản khôi phục")
         package.extractall(target, members=members)
     log("Đã kiểm tra và giải nén tệp rollback an toàn")
     return target
@@ -404,6 +409,11 @@ def validate_package(repo_root):
         path = source / name
         if not path.is_file() or path.stat().st_size == 0:
             raise RuntimeError(f"Thiếu tệp giao diện bắt buộc: html/{name}")
+    scanner = source / "includes/php_ajax/Scanner.php"
+    if scanner.is_file() and b"MediaServiceVersion.php" in scanner.read_bytes():
+        helper = source / "includes/MediaServiceVersion.php"
+        if not helper.is_file() or b"vbotMediaServiceVersion" not in helper.read_bytes():
+            raise RuntimeError("Scanner.php cần html/includes/MediaServiceVersion.php")
     with (source / "Version.json").open("r", encoding="utf-8-sig") as handle:
         if not isinstance(json.load(handle), dict):
             raise RuntimeError("html/Version.json không hợp lệ")
@@ -674,6 +684,11 @@ def main():
     args = parser.parse_args()
     started_at = int(time.time())
     try:
+        if ((args.apply or args.rollback is not None) and os.name == 'posix'
+                and Path('/etc/armbian-release').is_file() and Path('/os_image_created.txt').is_file()
+                and not (ROOT / '.vbot-managed-permissions').is_file()):
+            subprocess.run(['bash', str(ROOT / 'resource/VBot_Permissions.sh'), '--recover'],
+                           check=True, timeout=90)
         update(args)
         if not args.apply and args.rollback is None:
             log("Kiểm tra gói cập nhật WebUI hoàn tất; không ghi kết quả cập nhật")

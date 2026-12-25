@@ -4,30 +4,22 @@
     "code_by":  "Vũ Tuyển",
     "designed_by":  "BootstrapMade",
     "status":  "stable",
-    "version":  "1.6.0",
-    "releaseDate":  "24/12/2026",
-    "description":  "WebUI 1.6.0 bổ sung trang quản lý VBot One Hub qua USB. Có thể kiểm tra bo ngay cả khi chương trình VBot đang dừng, chọn riêng mic và loa, theo dõi hai kênh thu và quản lý dịch vụ từ trình duyệt.",
+    "version":  "1.6.1",
+    "releaseDate":  "26/12/2026",
+    "description":  "WebUI 1.6.1 hỗ trợ chọn loa VBot One Hub trên TV Box Armbian và cải thiện thông báo khi kiểm tra thiết bị âm thanh.",
     "changes":  [
                     {
-                        "type":  "feature",
-                        "description":  "Trang VBot One Hub hiển thị phiên bản firmware, cấu hình chân GPIO và trạng thái USB. Theo dõi trực tiếp qua SSE, bật đo mức mic trái và phải khi cần."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Thử LED trên bo và vòng LED ngoài, chỉnh màu và độ sáng, theo dõi nút nhấn, học và gửi lệnh IR."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Trang Cấu hình cho phép chọn riêng Hub cho mic, loa, LED, nút nhấn và IR. Khi chọn mic qua ALSA, VBot bỏ qua ID Mic của PvRecorder."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Trang Lệnh hỗ trợ kiểm tra, cài đặt, khởi động lại và xem nhật ký dịch vụ Hub. Trang FAQ hướng dẫn nạp firmware bằng BOOTSEL và cài trên Raspberry Pi hoặc Armbian."
+                        "type":  "fix",
+                        "description":  "Hiển thị lựa chọn loa VBot One Hub cho cấu hình ALSA trực tiếp của TX3 Mini và đường phát mới của bộ cài Armbian."
                     },
                     {
                         "type":  "fix",
-                        "description":  "Danh sách mic phân biệt mic qua ALSA Mixer với mic trực tiếp, ẩn loa Hub và các dòng trống, đồng thời giữ đúng ID do PvRecorder cấp."
+                        "description":  "Phân biệt trường hợp WebUI chưa hỗ trợ đường âm thanh hệ thống với trường hợp thiếu thiết bị trong danh sách ALSA."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Bổ sung công cụ kiểm tra các mô-đun VBot theo phiên bản Python và kiến trúc hệ thống."
                     }
                 ],
-    "previousVersion":  "1.5.9"
+    "previousVersion":  "1.6.0"
 }

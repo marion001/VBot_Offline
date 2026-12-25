@@ -132,6 +132,8 @@ def finish_without_update_manager(result, restart_required, service_name="VBot_O
     restarted = service(["restart", service_name])
     if restarted.returncode:
         raise RuntimeError("Không thể restart service sau thông báo kết quả: " + restarted.stdout.strip())
+    if service_stopped and status == "success":
+        verify_managed_api()
 
 def read_json(path):
     with Path(path).open("r", encoding="utf-8-sig") as handle:
@@ -208,7 +210,12 @@ def merge_config(template, old):
         if isinstance(old_value, dict) and isinstance(result[key], dict):
             result[key] = merge_config(result[key], old_value)
             if key == "smart_config" and isinstance(old_value.get("audio_devices"), dict):
-                result[key].setdefault("audio_devices", old_value["audio_devices"])
+                devices = result[key].setdefault("audio_devices", {})
+                if isinstance(devices, dict):
+                    for field in ("capture", "playback", "previous_mixer"):
+                        value = old_value["audio_devices"].get(field)
+                        if isinstance(value, str):
+                            devices[field] = value
         else:
             result[key] = old_value
     return result
@@ -410,6 +417,9 @@ def safe_extract(archive, target):
             mode = (info.external_attr >> 16) & 0o170000
             if name.is_absolute() or ".." in name.parts or mode == stat.S_IFLNK:
                 raise RuntimeError(f"ZIP chứa đường dẫn/liên kết không an toàn: {info.filename}")
+        target.mkdir(parents=True, exist_ok=True)
+        if sum(info.file_size for info in package.infolist()) > shutil.disk_usage(target).free:
+            raise RuntimeError("Không đủ dung lượng giải nén gói cập nhật")
         package.extractall(target)
     roots = [item for item in target.iterdir() if item.is_dir()]
     if len(roots) != 1:
@@ -430,6 +440,8 @@ def safe_extract_tar(archive, target):
                 relative_target(target, member.name)
             if name.is_absolute() or ".." in name.parts or member.issym() or member.islnk() or member.isdev():
                 raise RuntimeError(f"Tệp rollback chứa mục không an toàn: {member.name}")
+        if sum(item.size for item in members if item.isfile()) > shutil.disk_usage(target).free:
+            raise RuntimeError("Không đủ dung lượng giải nén bản khôi phục")
         package.extractall(target, members=members)
     log("Đã kiểm tra và giải nén tệp rollback an toàn")
     return target
@@ -676,6 +688,33 @@ def validate_package_abi(source, host_machine=None, host_soabi=None, host_py_tag
     log(f"Khóa bảo vệ ELF/SOABI hợp lệ ({expected_label}, SOABI={expected_soabi or 'n/a'})")
 
 
+def validate_module_inventory(source):
+    manifest = source / "resource/tools/diagnostic_modules.txt"
+    compiled = list(source.glob("*.cpython-*.so"))
+    if not manifest.is_file() and compiled:
+        manifest = ROOT / "resource/tools/diagnostic_modules.txt"
+    if not manifest.is_file():
+        return  # Older releases predate the inventory.
+    names = manifest.read_text(encoding="utf-8-sig").splitlines()
+    if not names or len(set(names)) != len(names) or any(
+            not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\.py", name) for name in names):
+        raise RuntimeError("Danh sách mô-đun VBot không hợp lệ")
+    for name in names:
+        stem = name[:-3]
+        if not compiled:
+            if not (source / name).is_file() or not (source / name).stat().st_size:
+                raise RuntimeError(f"Thiếu mô-đun {name}")
+            continue
+        matches = [p for p in compiled if p.name.startswith(stem + ".cpython-")]
+        if len(matches) != 1:
+            raise RuntimeError(f"Thiếu hoặc trùng mô-đun đã build: {stem}")
+        binary = matches[0].read_bytes()
+        if (binary[:4] != b"\x7fELF" or binary[5:6] != b"\x01"
+                or binary[16:18] != b"\x03\x00"
+                or b"PyInit_" + stem.encode("ascii") + b"\x00" not in binary):
+            raise RuntimeError(f"Mô-đun Python không hợp lệ: {matches[0].name}")
+
+
 def validate_package(source):
     log("Đang kiểm tra các tệp chương trình bắt buộc...")
     for name in ("Config.json", "Version.json", "Start.py"):
@@ -691,6 +730,7 @@ def validate_package(source):
     read_json(source / "Config.json")
     read_json(source / "Version.json")
     log("Config.json và Version.json trong gói cập nhật hợp lệ")
+    validate_module_inventory(source)
     validate_package_abi(source)
     if any(path.is_file() for path in source.rglob("*.py")):
         log("Đang kiểm tra cú pháp Python trong gói cập nhật...")
@@ -1033,7 +1073,13 @@ def main():
     # tất trước. Update Manager hoặc fallback bên dưới sẽ restart cuối cùng.
     args.no_restart = True
     started_at = int(time.time())
+    finishing = False
     try:
+        if (not check_only and os.name == 'posix' and Path('/etc/armbian-release').is_file()
+                and Path('/os_image_created.txt').is_file()
+                and not (ROOT / '.vbot-managed-permissions').is_file()):
+            subprocess.run(['bash', str(ROOT / 'resource/VBot_Permissions.sh'), '--recover'],
+                           check=True, timeout=90)
         if args.start_sound and not check_only:
             if not play_result_sound(START_SOUND):
                 raise RuntimeError("Không thể phát hết âm báo bắt đầu cập nhật")
@@ -1043,9 +1089,12 @@ def main():
             return 0
         result = {"target": "program", "status": "success", "message": "Cập nhật chương trình VBot thành công", "started_at": started_at, "finished_at": int(time.time()), "restart_required": restart_required, "service": args.service, "service_stopped_for_update": bool(getattr(args, "service_stopped_for_update", False)), "sound_notification": not args.no_result_sound}
         atomic_json_write(UPDATE_RESULT, result)
+        finishing = True
         finish_without_update_manager(result, restart_required, args.service)
         return 0
     except KeyboardInterrupt:
+        if finishing:
+            return 130
         log("Đã nhận Ctrl+C; dữ liệu tạm và marker cập nhật đã được dọn dẹp", error=True)
         result = {
             "target": "program",
@@ -1065,6 +1114,9 @@ def main():
             log(f"Không thể phục hồi service sau khi updater bị dừng: {finish_error}", error=True)
         return 130
     except Exception as error:
+        if finishing:
+            log(f"Đã thay tệp nhưng chưa xác nhận được dịch vụ sau cập nhật: {error}", error=True)
+            return 1
         log(f"Lỗi cập nhật chương trình: {error}", error=True)
         if not args.apply and args.rollback is None:
             return 1

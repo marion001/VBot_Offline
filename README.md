@@ -4,6 +4,10 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+## VBot 1.6.1 · 26/12/2026
+
+Bản cập nhật sửa lỗi gián đoạn đánh thức khi mất đầu ra nhật ký, điều khiển âm lượng AirPlay và khởi động Multiroom khi loa điều phối cũ ngoại tuyến. WebUI hỗ trợ chọn loa VBot One Hub trên TX3 Mini. [Bộ cài Armbian](resource/install_vbot_armbian/README.md) tự tải gói thư viện từ GitHub Releases.
+
 ## VBot 1.6.0 · 24/12/2026
 
 Bản này tích hợp **[VBot One Hub - USB](resource/vbot_one_hub/README.md)** cho Raspberry Pi và TV Box Armbian. Hub là phụ kiện tùy chọn. Bạn có thể giữ mic hoặc loa đang dùng và chỉ chuyển những chức năng cần thiết sang Hub.

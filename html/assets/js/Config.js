@@ -792,8 +792,12 @@ function selectDevice_Alsamixer(name) {
     if (Object.prototype.hasOwnProperty.call(hubPCM, name)) {
         const [id, pcm] = hubPCM[name];
         const select = document.getElementById(id);
-        if (!select || !Array.from(select.options).some(option => option.value === pcm && !option.disabled)) {
-            show_message('Chưa nhận được VBot One Hub - USB. Kiểm tra USB rồi tải lại trang.', 5);
+        if (!select) {
+            show_message('WebUI chưa hỗ trợ chọn đường âm thanh này trong /etc/asound.conf. Kiểm tra cấu hình ALSA của hệ thống.', 7);
+            return;
+        }
+        if (!Array.from(select.options).some(option => option.value === pcm && !option.disabled)) {
+            show_message('Không tìm thấy ' + pcm + ' trong danh sách ALSA. Kiểm tra thiết bị âm thanh USB rồi tải lại trang.', 5);
             return;
         }
         select.value = pcm;
