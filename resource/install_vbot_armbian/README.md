@@ -1,5 +1,7 @@
 # Hướng dẫn cài VBot trên TV Box chạy Armbian
 
+Sau khi kiểm thử Box, xem [Chuẩn bị và kiểm tra bản sao IMG ngoại tuyến](README_IMAGE.md) trước khi chia sẻ.
+
 
 ## Tải bộ cài qua SSH
 

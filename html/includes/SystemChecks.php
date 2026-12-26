@@ -55,6 +55,12 @@ function vbotPythonChecks($root, $add, $inventory) {
         return;
     }
     $add('Python hệ thống', $data['version'].' · '.$data['bits'].' bit · '.$data['suffix']);
+    $rustLabels = ['ok'=>'Đúng kiến trúc ELF','invalid'=>'Sai định dạng hoặc kiến trúc ELF',
+        'legacy'=>'Thiếu hàm truyền tham số D-Bus ABI 6','unavailable'=>'Thiếu tệp hoặc không đọc được'];
+    foreach (($data['rust'] ?? []) as $name=>$state) {
+        $add('Rust · '.$name, $rustLabels[$state] ?? 'Chưa xác định',
+            $state === 'ok' ? true : ($state === 'invalid' ? false : null));
+    }
     $m = $data['modules'] ?? null;
     if ($m) {
         $good = $m['total'] - count($m['source']) - count($m['missing']) - count($m['invalid']);
@@ -143,11 +149,21 @@ function vbotSystemChecks($root, $inventory = null) {
         if ($read($path)==='cafe' && $read(dirname($path).'/idProduct')==='40a3') $seen = true;
     }
     $add('USB · cafe:40a3', $seen ? 'Đã nhận' : 'Chưa thấy', $seen ?: null);
-    if (function_exists('exec') && is_executable('/usr/bin/systemctl')) {
+    $swap = $read('/proc/swaps');
+    $zram = preg_match('~^/dev/zram[0-9]+\s~m', $swap);
+    $add('ZRAM', $zram ? 'Đang dùng làm swap' : 'Chưa thấy swap ZRAM',
+        $zram ? true : (is_file('/var/lib/vbot-armbian/ram-services.enabled') ? false : null));
+    if (is_executable('/usr/bin/systemctl')) {
         $units = ['apache2','bluetooth','mosquitto','shairport-sync','bluealsa','vbot-one-hub-web','vbot-bt-source',
-                  'vbot-one-hub','vbot-bluetooth-agent','vbot-multiroom','vbot-spotify-connect','vbot-dlna-renderer'];
+                  'vbot-one-hub','vbot-bluetooth-agent','vbot-multiroom','vbot-spotify-connect','vbot-dlna-renderer',
+                  'vbot-multiroom-controller','vbot-multiroom-bridge','log2ram','log2ram-daily.timer','zramswap'];
         $out = [];
-        exec('/usr/bin/timeout 3 /usr/bin/systemctl is-active '.implode(' ', $units).' 2>/dev/null', $out);
+        try {
+            $probe = vbotRunLocalProcess(array_merge(['/usr/bin/systemctl','is-active'], $units), '', 3);
+            $out = preg_split('/\R/', trim($probe['stdout']));
+        } catch (Throwable $error) {
+            $add('systemd', 'Không truy vấn được trạng thái dịch vụ trong 3 giây', null);
+        }
         foreach ($units as $i=>$unit) {
             $state = count($out)===count($units) ? $out[$i] : 'Không xác định';
             $add($unit, $state, $state==='active' ? true : ($state==='failed' ? false : null));

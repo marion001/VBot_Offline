@@ -142,10 +142,10 @@ def atomic_copy_file(source, destination):
             pass
         if (ROOT / ".vbot-managed-permissions").is_file() and HTML_ROOT in destination.parents:
             if destination.is_file() and not destination.is_symlink():
-                acl = subprocess.check_output(["getfacl", "-cpE", "--", str(destination)])
-                subprocess.run(["setfacl", "--set-file=-", "--", temp_name], input=acl, check=True)
+                acl = subprocess.check_output(["getfacl", "-cpE", "--", str(destination)], timeout=15)
+                subprocess.run(["setfacl", "--set-file=-", "--", temp_name], input=acl, check=True, timeout=15)
             else:
-                subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True)
+                subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True, timeout=15)
         os.replace(temp_name, destination)
     except Exception as error:
         raise OSError(f"Không thể sao chép {source} -> {destination}: {error}") from error
@@ -164,7 +164,7 @@ def atomic_json_write(path, value):
             handle.flush()
             os.fsync(handle.fileno())
         if path == UPDATE_RESULT and (ROOT / ".vbot-managed-permissions").is_file():
-            subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True)
+            subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True, timeout=15)
         os.replace(temp_name, path)
     finally:
         if os.path.exists(temp_name):
@@ -176,7 +176,7 @@ def apply_project_permissions(root):
         helper = ROOT / "resource/VBot_Permissions.sh"
         if not helper.is_file():
             helper = ROOT / "VBot_Permissions.sh"
-        subprocess.run(["bash", str(helper), "--apply"], check=True)
+        subprocess.run(["bash", str(helper), "--apply"], check=True, timeout=300)
         return
     excluded_roots = {root / "Backup_Upgrade"}
     changed = 0
@@ -423,7 +423,7 @@ def validate_package(repo_root):
     log("Đang kiểm tra cú pháp toàn bộ tệp PHP...")
     for path in source.rglob("*.php"):
         result = subprocess.run(
-            [binary, "-l", str(path)],
+            [binary, "-l", str(path)], timeout=20,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         )
         if result.returncode:

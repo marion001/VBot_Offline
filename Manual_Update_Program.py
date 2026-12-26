@@ -303,7 +303,7 @@ def atomic_json_write(path, value):
                 handle.flush()
                 os.fsync(handle.fileno())
             if (ROOT / ".vbot-managed-permissions").is_file() and path in (ROOT / "Config.json", UPDATE_RESULT):
-                subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True)
+                subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True, timeout=15)
             os.replace(temp_name, path)
         finally:
             if os.path.exists(temp_name):
@@ -326,8 +326,8 @@ def atomic_copy_file(source, destination):
         except OSError:
             pass
         if (ROOT / ".vbot-managed-permissions").is_file() and destination.is_file() and not destination.is_symlink():
-            acl = subprocess.check_output(["getfacl", "-cpE", "--", str(destination)])
-            subprocess.run(["setfacl", "--set-file=-", "--", temp_name], input=acl, check=True)
+            acl = subprocess.check_output(["getfacl", "-cpE", "--", str(destination)], timeout=15)
+            subprocess.run(["setfacl", "--set-file=-", "--", temp_name], input=acl, check=True, timeout=15)
         os.replace(temp_name, destination)
     except Exception as error:
         raise OSError(f"Không thể sao chép {source} -> {destination}: {error}") from error
@@ -341,7 +341,7 @@ def apply_project_permissions(root):
         helper = root / "resource/VBot_Permissions.sh"
         if not helper.is_file():
             helper = root / "VBot_Permissions.sh"
-        subprocess.run(["bash", str(helper), "--apply"], check=True)
+        subprocess.run(["bash", str(helper), "--apply"], check=True, timeout=300)
         return
     excluded_roots = {root / "TTS_Audio", root / "Media", root / "html"}
     changed = 0
@@ -740,7 +740,7 @@ def validate_package(source):
         result = subprocess.run(
             [sys.executable, "-m", "compileall", "-q", str(source)],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            env=environment,
+            env=environment, timeout=180,
         )
         if result.returncode:
             raise RuntimeError("Cú pháp Python không hợp lệ: " + result.stdout.strip())
@@ -841,7 +841,18 @@ def rollback_transaction(rollback):
     log("Đã khôi phục các tệp chương trình cũ")
 
 def service(command):
-    return subprocess.run(["systemctl", "--user", *command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    args = ["systemctl", "--user", *command]
+    query = command[0] == "is-active"
+    try:
+        result = subprocess.run(args, timeout=15 if query else 120,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except subprocess.TimeoutExpired:
+        if query:
+            raise RuntimeError("Hết thời gian kiểm tra trạng thái VBot") from None
+        return subprocess.CompletedProcess(args, 124, "systemctl quá thời gian chờ")
+    if query and result.returncode not in (0, 3):
+        raise RuntimeError("Không xác định được trạng thái VBot: " + result.stdout.strip())
+    return result
 
 @contextlib.contextmanager
 def upgrade_guard():
