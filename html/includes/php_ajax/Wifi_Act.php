@@ -406,6 +406,35 @@ if (isset($_GET['Show_Wifi_List'])) {
 
 #kiểm tra thông tin mạng wifi đang kết nối
 if (isset($_GET['Wifi_Network_Information'])) {
+    $dashboardFallback = static function ($wifiConnected) {
+        if (!isset($_GET['dashboard'])) return;
+        if ($wifiConnected) {
+            vbotApiJsonResponse(['success'=>true, 'data'=>['connected'=>true, 'ESSID'=>'Wi-Fi']]);
+        }
+        $links = json_decode((string) @shell_exec('ip -j addr show up scope global 2>/dev/null'), true);
+        foreach (is_array($links) ? $links : [] as $link) {
+            $iface = $link['ifname'] ?? '';
+            if (!preg_match('/^[a-zA-Z0-9_.-]+$/D', $iface)) continue;
+            $base = '/sys/class/net/'.$iface;
+            if (!is_link($base.'/device') || is_dir($base.'/wireless') || is_link($base.'/phy80211') ||
+                trim((string) @file_get_contents($base.'/type')) !== '1' ||
+                trim((string) @file_get_contents($base.'/carrier')) !== '1') continue;
+            $ip = '';
+            foreach ($link['addr_info'] ?? [] as $addr) {
+                if (($addr['scope'] ?? '') !== 'global') continue;
+                $ip = $addr['local'] ?? '';
+                if (($addr['family'] ?? '') === 'inet') break;
+            }
+            if (!$ip) continue;
+            $speed = (int) @file_get_contents($base.'/speed');
+            vbotApiJsonResponse(['success'=>true, 'data'=>[
+                'type'=>'ethernet', 'interface'=>$iface, 'ip'=>$ip,
+                'speed'=>$speed > 0 ? $speed.' Mb/s' : 'Đã kết nối',
+                'duplex'=>trim((string) @file_get_contents($base.'/duplex'))
+            ]]);
+        }
+        vbotApiJsonResponse(['success'=>true, 'data'=>['type'=>'offline']]);
+    };
     putenv("LANG=C.UTF-8");
     putenv("LC_ALL=C.UTF-8");
 	// Lấy cả interface Wi-Fi lẫn UUID đang kích hoạt trong 1 lệnh nmcli duy nhất (giảm từ 5 xuống 3 fork)
@@ -439,6 +468,7 @@ if (isset($_GET['Wifi_Network_Information'])) {
 		}
 	}
 	if ($wifiInterface === '' || !preg_match('/^[a-zA-Z0-9_.:-]+$/', $wifiInterface)) {
+        $dashboardFallback($activeUuid !== '');
 		vbotApiJsonResponse([
 			'success' => false,
 			'message' => 'Không tìm thấy interface Wi-Fi đang hoạt động.',
@@ -450,6 +480,7 @@ if (isset($_GET['Wifi_Network_Information'])) {
 	if (!$iwconfigAvailable) {
 		$iwLink = (string) @shell_exec('LANG=C.UTF-8 LC_ALL=C.UTF-8 iw dev ' . escapeshellarg($wifiInterface) . ' link 2>&1');
 		if (trim($iwLink) === '' || stripos($iwLink, 'not found') !== false) {
+            $dashboardFallback($activeUuid !== '');
 			vbotApiJsonResponse([
 				'success' => false,
 				'message' => 'Không thể đọc thông tin Wi-Fi bằng iwconfig hoặc iw.',
@@ -521,6 +552,7 @@ if (isset($_GET['Wifi_Network_Information'])) {
     $wifiData['uuid'] = $activeUuid;
     $wifiData['connected'] = $activeUuid !== '' ||
         (bool)preg_match('/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i', $wifiData['Access_Point'] ?? '');
+    if (!$wifiData['connected']) $dashboardFallback(false);
     $net = networkInfo($activeUuid ?: null);
     if ($activeUuid !== '' && !empty($net['ssid'])) {
         $wifiData['ESSID'] = $net['ssid'];

@@ -1,25 +1,29 @@
 {
-    "version": "1.6.1",
+    "version": "1.6.2",
     "projectName": "WebUI VBot Offline",
-    "description": "WebUI 1.6.1 hỗ trợ chọn loa VBot One Hub trên TV Box Armbian và cải thiện thông báo khi kiểm tra thiết bị âm thanh.",
-    "releaseDate": "26/12/2026",
+    "description": "WebUI 1.6.2 bổ sung lựa chọn Assist, đo âm thanh và cập nhật đồng thời chương trình cùng giao diện.",
+    "releaseDate": "26/12/2026-1",
     "changes": [
         {
-            "type": "fix",
-            "description": "Hiển thị lựa chọn loa VBot One Hub cho cấu hình ALSA trực tiếp của TX3 Mini và đường phát mới của bộ cài Armbian."
-        },
-        {
-            "type": "fix",
-            "description": "Phân biệt trường hợp WebUI chưa hỗ trợ đường âm thanh hệ thống với trường hợp thiếu thiết bị trong danh sách ALSA."
+            "type": "feature",
+            "description": "Chọn nguồn xử lý Home Assistant trong Config.php. Cấu hình cũ tiếp tục dùng VBot."
         },
         {
             "type": "feature",
-            "description": "Bổ sung công cụ kiểm tra các mô-đun VBot theo phiên bản Python và kiến trúc hệ thống."
+            "description": "Nhận diện mic và loa độc lập, đo mức âm thanh hai kênh và ước tính độ trễ loa đến mic."
+        },
+        {
+            "type": "feature",
+            "description": "Hiển thị kết nối Ethernet, cảnh báo dung lượng phân vùng và hỗ trợ cập nhật cả hai phần từ một lần tải."
+        },
+        {
+            "type": "feature",
+            "description": "Bổ sung khóa công khai và chữ ký để xác minh firmware VBot One Hub."
         }
     ],
     "author": "Vũ Tuyển",
     "code_by": "Vũ Tuyển",
     "designed_by": "BootstrapMade",
     "status": "stable",
-    "previousVersion": "1.6.0"
+    "previousVersion": "1.6.1"
 }

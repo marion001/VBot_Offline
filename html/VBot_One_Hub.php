@@ -145,7 +145,7 @@ header('Cache-Control: no-store');
 <div class="card"><div class="card-body pt-3"><h2 class="card-title pt-0">Firmware</h2>
 <p id="hubVersion" class="small"></p>
 <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="hubCompare">So sánh với firmware đi kèm VBot</button>
-<p class="small">Đọc <code>resource/vbot_one_hub/hub-release.json</code> trên máy này. Khi nạp, VBot luôn tải <a href="https://github.com/marion001/VBot_Offline/releases/latest" target="_blank" rel="noopener">bản phát hành mới nhất trên GitHub</a>. Bạn có thể nạp lại cùng phiên bản sau khi kiểm tra chữ ký.</p>
+<p class="small">So sánh bản trên bo với <a href="https://github.com/marion001/RP2040-VBot-One-Hub-USB/releases/latest" target="_blank" rel="noopener">firmware VBot One Hub trên GitHub</a>. Bạn có thể xem phiên bản khi chưa có khóa. Nút nạp chỉ bật sau khi xác minh chữ ký và tệp UF2, kể cả khi nạp lại cùng phiên bản.</p>
 <p class="small">Nạp thủ công bằng BOOTSEL? Xem <a class="" href="https://github.com/marion001/RP2040-VBot-One-Hub-USB" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i>firmware và sơ đồ đấu nối RP2040</a>.</p>
 <button data-op="check_release">Kiểm tra firmware trên GitHub</button>
 <pre id="hubRelease" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
@@ -155,4 +155,4 @@ header('Cache-Control: no-store');
 <button data-op="restart">Khởi động lại bo</button><button data-op="bootloader">Vào BOOTSEL</button>
 </div></div></div></div></section></main>
 <?php include 'html_footer.php';include 'html_js.php'; ?>
-<script src="assets/js/one-hub.js?v=27"></script></body></html>
+<script src="assets/js/one-hub.js?v=29"></script></body></html>

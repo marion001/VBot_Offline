@@ -511,7 +511,16 @@ def rollback_transaction(rollback):
         atomic_copy_file(backup, destination)
     log("Đã khôi phục WebUI cũ")
 
-def _update(args):
+def prepare_web_package(repo_root):
+    source, checked = validate_package(repo_root)
+    owner = "includes/OwnerJsonWrite.php"
+    if (HTML_ROOT / owner).exists() and not (source / owner).is_file():
+        raise RuntimeError("OTA package lacks OwnerJsonWrite for Armbian")
+    log(f"Gói WebUI hợp lệ, đã lint {checked} tệp PHP")
+    return source
+
+
+def _update(args, prepared_source=None):
     if args.rollback is not None:
         rollback_latest(args)
         return
@@ -530,12 +539,9 @@ def _update(args):
     }
     with tempfile.TemporaryDirectory(prefix="vbot-manual-webui-") as temp:
         work = Path(temp)
-        repo_root = safe_extract(acquire_zip(args, work), work / "extract")
-        source, checked = validate_package(repo_root)
-        owner = "includes/OwnerJsonWrite.php"
-        if (HTML_ROOT / owner).exists() and not (source / owner).is_file():
-            raise RuntimeError("OTA package lacks OwnerJsonWrite for Armbian")
-        log(f"Gói WebUI hợp lệ, đã lint {checked} tệp PHP")
+        source = prepared_source
+        if source is None:
+            source = prepare_web_package(safe_extract(acquire_zip(args, work), work / "extract"))
         if not args.apply:
             log("Đã hoàn tất chế độ --check-only, không có dữ liệu nào được cập nhật")
             return

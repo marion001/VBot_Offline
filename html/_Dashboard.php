@@ -593,7 +593,11 @@ include 'html_head.php';
                     if (strpos($reply, 'VBOT_JOB_OK') === false) {
                         throw new RuntimeException("Không tạo được tác vụ hoặc đã có cập nhật đang chạy.");
                     }
-                    $messages[] = "Đã gửi yêu cầu kiểm tra và cập nhật kèm sao lưu cục bộ. Xem journalctl --user -u vbot-dashboard-ota.";
+                    $messages[] = !empty($_POST['update_both_program_and_webui'])
+                        ? "Đã giao tác vụ tải một gói, kiểm tra cả hai phần, cập nhật chương trình trước rồi WebUI. Xem journalctl --user -u vbot-dashboard-ota."
+                        : "Đã gửi yêu cầu kiểm tra và cập nhật kèm sao lưu cục bộ. Xem journalctl --user -u vbot-dashboard-ota.";
+                    vbotClearBothUpdatesSessionCache();
+                    $bothUpdatesAvailable = false;
                 } catch (Throwable $e) {
                     $messages[] = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
                 }
@@ -1012,6 +1016,7 @@ include 'html_head.php';
                         ) || !vbotUpgradeValidateJson($directory_path . '/Version.json', $messages, 'INTERFACE', 'Version.json sau cập nhật')) {
                             vbotUpgradeReportError($messages, 'INTERFACE', 'hậu kiểm', 'Giao diện sau cập nhật không đạt kiểm tra bắt buộc');
                             vbotUpgradeRollbackTransaction($interfaceRollbackPath, $directory_path, $messages, 'INTERFACE');
+                            if ($updateBothWithProgram) vbotRollbackCombinedProgram($Download_Path, $VBot_Offline, $messages);
                         } else {
                         deleteDirectory($Extract_Path);
                         deleteDirectory($Download_Path);
@@ -1045,6 +1050,7 @@ include 'html_head.php';
                         }
                     } else {
                         vbotUpgradeReportError($messages, 'INTERFACE', 'cập nhật', 'Sao chép hoặc xác minh giao diện thất bại');
+                        if ($updateBothWithProgram) vbotRollbackCombinedProgram($Download_Path, $VBot_Offline, $messages);
                     }
                     }
                     }
@@ -1242,7 +1248,7 @@ if (isset($_POST['Check_For_Upgrade'])) {
 						} else {
 							$check_lib_noti = null;
 						}
-                        if ($localData['releaseDate'] !== $remoteData['releaseDate']) {
+                        if (vbotReleaseHasUpdate($localData, $remoteData)) {
                             $messages[] = "<font color=green><b>- Có bản cập nhật giao diện VBot mới:</b></font>";
                             $messages[] = "
 							  <font color=green><ul>
@@ -1390,11 +1396,10 @@ if (isset($_POST['Check_For_Upgrade'])) {
     </div>
 </div>
                             </div>
-<?php if (!empty($bothUpdatesAvailable)) : ?>
                             <div class="row mb-3">
                                 <label class="col-sm-3 col-form-label text-primary fw-bold" for="update_both_program_and_webui">
                                     Đồng thời cập nhật cả WebUI / Giao Diện
-                                    <i class="bi bi-question-circle-fill" onclick="show_message('Phát hiện có cả 2 bản cập nhật Chương Trình và Giao Diện WebUI mới. Khi bật tùy chọn này, hệ thống chỉ tải dữ liệu từ GitHub 1 lần duy nhất, luôn sao chép cập nhật Chương Trình trước rồi mới cập nhật Giao Diện WebUI.')"></i>:
+                                    <i class="bi bi-question-circle-fill" onclick="event.preventDefault(); show_message('Bạn có thể cập nhật ngay mà không cần kiểm tra phiên bản trước. Khi bật, VBot tải một gói ZIP và cập nhật chương trình trước, WebUI sau. Tắt để chỉ cập nhật giao diện.')"></i>:
                                 </label>
                                 <div class="col-sm-9">
                                     <div class="form-switch">
@@ -1403,10 +1408,9 @@ if (isset($_POST['Check_For_Upgrade'])) {
                                     </div>
                                 </div>
                             </div>
-<?php endif; ?>
                             <center>
                                 <button type="submit" name="Check_For_Upgrade" class="btn btn-primary rounded-pill" onclick="loading('show')">Kiểm Tra Bản Cập Nhật</button>
-                                <button type="submit" name="Backup_Upgrade_Interface" value="yes_interface_upgrade" class="btn btn-success rounded-pill" onclick="return confirmRestore('Bạn có chắc chắn muốn cập nhật phiên bản giao diện mới?')">Cập Nhật Giao Diện</button>
+                                <button type="submit" name="Backup_Upgrade_Interface" value="yes_interface_upgrade" class="btn btn-success rounded-pill" onclick="return confirmRestore(document.getElementById('update_both_program_and_webui').checked ? 'Bạn muốn cập nhật chương trình VBot trước rồi cập nhật WebUI từ cùng một gói ZIP?' : 'Bạn muốn chỉ cập nhật giao diện?')">Cập Nhật Giao Diện</button>
                                 <a href="FAQ.php#accordion_manual_update_ssh" class="btn btn-outline-warning rounded-pill" title="Hướng dẫn cập nhật thủ công qua SSH khi WebUI bị lỗi"><i class="bi bi-terminal"></i> Hướng Dẫn Cập Nhật Thủ Công</a>
                             </center>
                         </div>

@@ -1,0 +1,4 @@
+release.pub text eol=lf
+hub-release.json -text
+hub-release.sig binary
+*.uf2 binary

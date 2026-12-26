@@ -2937,11 +2937,129 @@ function updateNewsPaperLinkName(index, select) {
 }
 
 // Fill the form only; the normal configuration save handles persistence.
+document.addEventListener('DOMContentLoaded', () => {
+    const source = document.getElementById('hass_processing_source');
+    const ws = document.getElementById('hass_realtime_state_ws');
+    if (!source || !ws) return;
+    let manual = ws.checked;
+    ws.addEventListener('change', () => { if (source.value !== 'assist') manual = ws.checked; });
+    function syncSource() {
+        ws.disabled = source.value === 'assist';
+        ws.checked = ws.disabled || manual;
+    }
+    source.addEventListener('change', syncSource);
+    syncSource();
+});
+
+async function vbotAudioTool(mode, capture, playback) {
+    const token = window.VBOT_CSRF_TOKEN || '';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 22000);
+    loading('show');
+    try {
+        const result = await fetch('includes/php_ajax/Audio_Calibration.php', {
+            method:'POST', headers:{'X-CSRF-Token':token}, signal:controller.signal,
+            body:new URLSearchParams({mode, capture, playback, csrf_token:token})
+        });
+        const reply = await result.json();
+        if (!reply.success) throw Error(reply.message || 'Không đọc được thiết bị.');
+        return reply.data;
+    } finally {
+        clearTimeout(timeout);
+        loading('hide');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const get = id => document.getElementById(id);
+    if (!get('audio_preset_map')) return;
+    const {profiles,routes,os} = JSON.parse(get('audio_preset_map').textContent);
+    const audio = get('audio_processing_reset_defaults'), mixer = get('alsa_mixer_reset_defaults');
+    const apply = get('calibrate_apply'), output = get('calibrate_result'), probe = get('calibrate_probe');
+    const choice = dir => get('alsa_'+dir)?.value || '';
+    let suggestion = null, revision = 0;
+    function refresh() {
+        revision++;
+        suggestion = null;
+        apply.hidden = true;
+        output.textContent = '';
+        const capture = choice('capture'), playback = choice('playback');
+        const mic = routes.capture[capture], speaker = routes.playback[playback];
+        const label = board => profiles[board]?.audio.label || 'Đã ngắt kết nối';
+        const micLabel = !capture && mic==='generic' ? 'Theo ID Mic' : label(mic);
+        get('audio_preset_label').textContent = os+' · Mic: '+micLabel;
+        audio.disabled = !mic;
+        audio.dataset.boardPreset = JSON.stringify(profiles[mic]?.audio || null);
+        const fields = {}, hub = {capture:'',playback:''};
+        for (const [dir,board,value] of [['capture',mic,capture],['playback',speaker,playback]]) {
+            if (board==='vbot_one_hub') {
+                if (dir==='playback' || value==='vbot_hub_microphone') hub[dir]=value;
+                continue;
+            }
+            for (const [id,v] of Object.entries(profiles[board]?.mixer.fields || {})) {
+                const isOutput = /_(speaker|playback)$/.test(id);
+                if (id==='alsa_mixer_persist_state' || isOutput===(dir==='playback')) fields[id]=v;
+            }
+        }
+        const title = 'Mic: '+micLabel+' · Loa: '+label(speaker);
+        mixer.dataset.boardPreset=JSON.stringify({label:title,fields,hub});
+        mixer.disabled = !hub.capture && !hub.playback && !Object.keys(fields).length;
+        get('mixer_preset_label').textContent = title+(mixer.disabled?' · Chưa có bộ thông số mixer phù hợp.':'');
+    }
+    for (const id of ['alsa_capture','alsa_playback','calibrate_probe']) get(id)?.addEventListener('change',refresh);
+    refresh();
+    get('calibrate_audio').addEventListener('click',async function(){
+        const capture=choice('capture'), playback=probe.checked ? choice('playback') : '';
+        if (!capture || !routes.capture[capture]) return show_message('Hãy chọn một mic ALSA đang kết nối để đo.');
+        if (probe.checked && (!playback || !routes.playback[playback])) return show_message('Hãy chọn loa ALSA đang kết nối.');
+        if (probe.checked && !confirm('Giảm âm lượng trước khi thử. Phát một tín hiệu ngắn sau 1 giây thu trong yên lặng?')) return;
+        const current=revision;
+        this.disabled=true;
+        apply.hidden=true;
+        output.textContent='Đang thu 3 giây. Giữ yên lặng…';
+        try {
+            const result=await vbotAudioTool('measure',capture,playback);
+            if (current!==revision) return;
+            const lines=result.channels.map((c,i)=>(i?'Phải':'Trái')+' · RMS '+c.rms+' dBFS · Đỉnh '+c.peak+' dBFS · '+c.clip+' mẫu clipping');
+            lines.push('Chênh lệch hai kênh: '+result.difference+' dB.');
+            if (probe.checked) lines.push(result.delay_ms===null?'Không đủ tín hiệu để đo trễ.':
+                'Trễ vòng loa → mic ước tính: '+result.delay_ms+' ms (gồm bộ đệm ALSA, không tự ghi vào AEC3).');
+            if (result.pcm_db?.length) {
+                lines.push('USB PCM: '+result.pcm_db.join(' / ')+' dB.'+
+                    (result.pcm_db.some(v=>v < -6)?' Loa đang giảm trên 6 dB. Kiểm tra mixer nếu nghe nhỏ.':''));
+            }
+            if (result.channels.some(c=>c.clip>0)) {
+                lines.push('Mic bị clipping. Giảm gain đầu vào và đo lại trước khi áp dụng.');
+            } else if (result.channels.some(c=>c.rms<=-90) || result.difference>10) {
+                lines.push('Kiểm tra lại hai kênh mic trước khi hiệu chỉnh.');
+            } else {
+                const noisy=result.channels.some(c=>c.rms>-40);
+                suggestion={aec3_capture_gain:result.gain,audio_noise_suppression:noisy?'moderate':'low'};
+                lines.push('Đề xuất gain thu '+result.gain+'×, khử ồn '+suggestion.audio_noise_suppression+'. Nhấn Lưu Cài Đặt sau khi điền để áp dụng.');
+                apply.hidden=false;
+            }
+            output.textContent=lines.join('\n');
+        } catch(e){output.textContent=e.message;}
+        finally {this.disabled=false;}
+    });
+    apply.addEventListener('click',()=>{
+        if (!suggestion) return;
+        for(const [id,value] of Object.entries(suggestion)){
+            const field=get(id);
+            if (!field) continue;
+            field.value=String(value);
+            field.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        apply.hidden=true;
+        showMessagePHP('Đã điền đề xuất. Kiểm tra và nhấn Lưu Cài Đặt để lưu.',5);
+    });
+});
+
 function resetMicrophoneBoardDefaults(button) {
     try {
         const preset = JSON.parse(button.dataset.boardPreset || 'null');
-        if (!preset || !['i2s', 'wm8960'].includes(preset.board) || !preset.fields) {
-            throw new Error('Không nhận diện được mạch từ /os_image_created.txt.');
+        if (!preset || !preset.fields) {
+            throw new Error('Không nhận diện được thiết bị thu âm.');
         }
         const fields = Object.entries(preset.fields).map(([id, value]) => {
             const element = document.getElementById(id);
@@ -2983,11 +3101,20 @@ function resetLANCallBoardDefaults(button) {
     }
 }
 
-function resetALSAMixerBoardDefaults(button) {
+async function resetALSAMixerBoardDefaults(button) {
     try {
         const preset = JSON.parse(button.dataset.boardPreset || 'null');
         if (!preset || !preset.fields) {
             throw new Error('Không đọc được thông số ALSA Mixer mặc định.');
+        }
+        const hub=preset.hub;
+        if(hub && (hub.capture || hub.playback)){
+            const levels=[hub.capture?'Mic ALSA 255/255':'',hub.playback?'PCM loa 0 dB':'',
+                hub.playback==='vbot_hub_speaker'?'Loa ALSA 250/255':''].filter(Boolean);
+            if(!confirm('Dừng nhạc trước khi tiếp tục. Áp dụng ngay trên One Hub: '+levels.join(', ')+'? Âm lượng có thể tăng mạnh.')) return;
+            const result=await vbotAudioTool('reset',hub.capture,hub.playback);
+            showMessagePHP('Đã áp dụng trên Hub: '+result.controls.join(', '),6);
+            if (!Object.keys(preset.fields).length) return;
         }
         const fields = Object.entries(preset.fields).map(([id, value]) => {
             const element = document.getElementById(id);

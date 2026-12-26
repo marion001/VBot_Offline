@@ -1,35 +1,27 @@
 {
-    "version": "1.6.1",
+    "version": "1.6.2",
     "projectName": "Program VBot Offline",
-    "description": "VBot 1.6.1 cải thiện độ ổn định khi đánh thức, điều khiển âm lượng AirPlay và khởi động Multiroom. Bộ cài Armbian tự tải gói thư viện từ GitHub Releases.",
-    "releaseDate": "26/12/2026",
+    "description": "VBot 1.6.2 hỗ trợ gửi câu lệnh nhà thông minh tới Assist và tự tìm lại mic sau khi mất kết nối USB.",
+    "releaseDate": "26/12/2026-1",
     "changes": [
         {
-            "type": "fix",
-            "description": "Tiếp tục xử lý đánh thức khi đầu ra nhật ký bị ngắt, tránh dừng trước khi phát âm báo."
-        },
-        {
-            "type": "fix",
-            "description": "Truyền đúng giá trị âm lượng AirPlay qua Rust D-Bus ABI 6. Hỗ trợ thư viện cũ qua cơ chế dự phòng."
-        },
-        {
-            "type": "fix",
-            "description": "Kiểm tra bộ điều khiển Multiroom cục bộ khi khởi động để tránh chờ loa điều phối cũ đã mất kết nối."
-        },
-        {
-            "type": "fix",
-            "description": "Hỗ trợ chọn loa VBot One Hub trên các Box dùng đường phát ALSA trực tiếp, giữ nguyên cấu hình thu âm."
+            "type": "feature",
+            "description": "Chọn VBot hoặc Assist của Home Assistant để xử lý câu lệnh nhà thông minh qua WebSocket."
         },
         {
             "type": "feature",
-            "description": "Sao lưu và vô hiệu hóa khai báo IR TX tĩnh phù hợp trên Raspberry Pi. Người dùng khởi động lại một lần để áp dụng."
+            "description": "Lệnh Stop qua API và MQTT có thể hủy thu âm và đưa VBot về chờ đánh thức."
+        },
+        {
+            "type": "fix",
+            "description": "Tiếp tục tìm mic sau 5 lần thử và tránh khởi động lại Bluetooth Source khi bản cài Armbian không thay đổi."
         },
         {
             "type": "feature",
-            "description": "Bộ cài Armbian tự tải Armbian_Backup.zip. Bản Generic đầy đủ cài Log2ram và zram-tools."
+            "description": "Dùng chung gói tải khi cập nhật chương trình và WebUI, giữ bản sao lưu riêng."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.6.0"
+    "previousVersion": "1.6.1"
 }

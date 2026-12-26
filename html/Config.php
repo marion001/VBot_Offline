@@ -790,8 +790,10 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['home_assistant']['external_url'] = $_POST['hass_external_url'];
   $Config['home_assistant']['long_token'] = $_POST['hass_long_token'];
   $Config['home_assistant']['active'] = isset($_POST['hass_active']) ? true : false;
+  $source = $_POST['hass_processing_source'] ?? ($Config['home_assistant']['processing_source'] ?? 'vbot');
+  $Config['home_assistant']['processing_source'] = $source === 'assist' ? 'assist' : 'vbot';
   $Config['home_assistant']['auto_refresh_on_startup'] = isset($_POST['hass_auto_refresh_on_startup']);
-  $Config['home_assistant']['realtime_state_ws'] = isset($_POST['hass_realtime_state_ws']);
+  $Config['home_assistant']['realtime_state_ws'] = $source === 'assist' || isset($_POST['hass_realtime_state_ws']);
   $hassWsUrlMode = trim((string)($_POST['hass_realtime_state_ws_url_mode'] ?? 'auto'));
   $Config['home_assistant']['realtime_state_ws_url_mode'] = in_array($hassWsUrlMode, ['auto', 'internal', 'external'], true) ? $hassWsUrlMode : 'auto';
   $Config['home_assistant']['custom_commands']['active'] = isset($_POST['hass_custom_commands_active']) ? true : false;
@@ -3456,15 +3458,22 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                           onclick="resetMicrophoneBoardDefaults(this)" <?= $audioBoardPreset === null ? 'disabled' : '' ?>>
                           <i class="bi bi-arrow-counterclockwise"></i> Đặt lại mặc định các thông số
                         </button>
-                        <span class="form-text m-0"><?= $audioBoardPreset === null ? 'Không đọc được /os_image_created.txt để nhận diện mạch.' : 'Nhận diện từ image: '.htmlspecialchars($audioBoardPreset['label'], ENT_QUOTES, 'UTF-8') ?></span>
-                        <?= vbotConfigHelpIcon('Đọc /os_image_created.txt trên loa: có chữ i2s là mạch VBot AIO I2S; không có là mạch VBot AIO WM8960. Nút điền lại NS, AGC, high-pass, chế độ đầu ra AEC và các thông số gain/buffer/delay/clock theo bộ tham khảo của mạch. Giữ nguyên công tắc bật WebRTC/AEC3, đường dẫn thư viện và thiết bị loa. Nhấn Lưu Cài Đặt rồi khởi động lại VBot để áp dụng. Nút không chỉnh mixer hoặc /etc/asound.conf.') ?>
+                        <span class="form-text m-0" id="audio_preset_label"></span>
+                        <?= vbotConfigHelpIcon('Điền thông số xử lý âm thanh theo mic ALSA đã chọn. Khi dùng ID Mic, hãy kiểm tra tên bộ thông số bên cạnh nút. Độ trễ AEC là giá trị tham khảo. Giữ nguyên công tắc WebRTC/AEC3, thư viện và đường phát. Lưu cài đặt rồi khởi động lại VBot để áp dụng.') ?>
                       </div>
                     </div>
                     </div>
                   </div>
                   <div class="card">
                     <div class="card-body">
-                      <h5 class="card-title">Tự Động Cân Chỉnh ALSA Mixer (Capture / Speaker / Playback) Theo Mạch I2S &amp; WM8960</h5>
+                      <h5 class="card-title">Đo và hiệu chỉnh âm thanh</h5>
+                      <p class="form-text">Chọn mic ALSA bên dưới và dừng các ứng dụng đang thu. Giữ yên lặng trong giây đầu. Nếu chọn đo độ trễ, hãy giảm âm lượng loa trước khi thử.</p>
+                      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="calibrate_probe"><label for="calibrate_probe" class="form-check-label">Phát tín hiệu thử ngắn qua loa đã chọn để ước tính độ trễ</label></div>
+                      <button type="button" id="calibrate_audio" class="btn btn-outline-primary"><i class="bi bi-mic"></i> Đo và đề xuất thông số</button>
+                      <div id="calibrate_result" class="mt-2 text-break" style="white-space:pre-line" role="status"></div>
+                      <button type="button" id="calibrate_apply" class="btn btn-primary mt-2" hidden>Điền thông số đề xuất</button>
+                      <script type="application/json" id="audio_preset_map"><?= json_encode(vbotAudioPresetMap(),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?></script>
+                      <h5 class="card-title">Cân chỉnh ALSA Mixer theo thiết bị thu và phát</h5>
                       <div class="alert alert-primary" role="alert">
                       <?php
                       $alsaMixer=vbotALSAMixerSettings([], $Config['smart_config']);
@@ -3473,7 +3482,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       <input type="hidden" name="alsa_mixer_present" value="1">
                       <?php
                       echo switch_field('alsa_mixer_active','Bật tự động đặt ALSA Mixer theo phiên bản OS Image (I2S / WM8960) khi khởi chạy VBot',$alsaMixer['active'],
-                          'Đọc /os_image_created.txt (hoặc card âm thanh): có chữ i2s sẽ áp dụng bộ thông số I2S; không có chữ i2s sẽ áp dụng bộ thông số WM8960. Khi tắt công tắc này, VBot sẽ không can thiệp vào mức Capture của alsamixer.');
+                          'Tự động khi khởi động chỉ dành cho I2S và WM8960. Với One Hub, nút đặt lại bên dưới sẽ hỏi xác nhận trước khi áp dụng vào mixer USB.');
                       echo switch_field('alsa_mixer_persist_state','Lưu bền vững qua Reboot vào /var/lib/alsa/asound.state (và vbot-wm8960.state)',$alsaMixer['persist_state'],
                           'Chỉ ghi xuống thẻ nhớ khi phát hiện giá trị alsamixer thay đổi so với lần trước, giúp giữ nguyên mức Capture/Speaker sau mỗi lần khởi động lại thiết bị.');
                       ?>
@@ -3506,8 +3515,8 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                           onclick="resetALSAMixerBoardDefaults(this)">
                           <i class="bi bi-arrow-counterclockwise"></i> Đặt lại mặc định các thông số
                         </button>
-                        <span class="form-text m-0">Nhận diện mạch hiện tại: <strong><?= htmlspecialchars($alsaMixerPreset['label'], ENT_QUOTES, 'UTF-8') ?></strong></span>
-                        <?= vbotConfigHelpIcon('Đặt lại các thông số ALSA Mixer về chuẩn thực nghiệm cho cả hai mạch (I2S: VBot_DAC_Microphone = 150, VBot_DAC_Speaker = 247; WM8960: Capture = 35 [on], Input Boost = 2, ADC HPF = on, ALC = Off, Speaker = 123, Playback = 255). Nhấn Lưu Cài Đặt rồi khởi động lại VBot để áp dụng và lưu vào /var/lib/alsa/asound.state.') ?>
+                        <span class="form-text m-0" id="mixer_preset_label"></span>
+                        <?= vbotConfigHelpIcon('Mic và loa được nhận diện riêng. Với I2S và WM8960, lưu cài đặt rồi khởi động lại VBot. Với VBot One Hub, mixer ALSA thay đổi ngay khi xác nhận. Hãy dừng nhạc trước khi đặt lại. Cấu hình firmware trên bo được giữ nguyên.') ?>
                       </div>
                       </div>
                     </div>
@@ -4837,6 +4846,17 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                       <div class="form-switch">
                         <input class="form-check-input border-success" type="checkbox" name="hass_active" id="hass_active" <?php echo $Config['home_assistant']['active'] ? 'checked' : ''; ?>>
                       </div>
+                    </div>
+                  </div>
+                  <div class="row mb-3">
+                    <label class="col-sm-3 col-form-label" for="hass_processing_source">Nguồn xử lý dữ liệu Home Assistant</label>
+                    <div class="col-sm-9">
+                      <?php $useAssist = ($Config['home_assistant']['processing_source'] ?? 'vbot') === 'assist'; ?>
+                      <select class="form-select border-success" id="hass_processing_source" name="hass_processing_source" aria-describedby="hass_source_help">
+                        <option value="vbot" <?= !$useAssist ? 'selected' : '' ?>>Hệ thống VBot Xử Lý</option>
+                        <option value="assist" <?= $useAssist ? 'selected' : '' ?>>Assist Home Assistant xử lý</option>
+                      </select>
+                      <div class="form-text" id="hass_source_help">VBot tìm và điều khiển thiết bị theo cấu hình bên dưới. Khi chọn Assist, VBot gửi câu lệnh nhà thông minh qua WebSocket và đọc câu trả lời từ Home Assistant. Hãy quản lý thiết bị được phép điều khiển trong mục Assist của Home Assistant vì bộ lọc thiết bị và lệnh tùy chỉnh của VBot sẽ được bỏ qua. Lưu và khởi động lại VBot để áp dụng.</div>
                     </div>
                   </div>
                   <div class="row mb-3">
@@ -8148,7 +8168,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
       return true;
     }
   </script>
-  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-hub1"></script>
+  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-assist1"></script>
 <script>
 document.getElementById('hass-refresh-registry').addEventListener('click', async function() {
  this.disabled=true; const status=document.getElementById('hass-refresh-status'); status.textContent='Đang đọc lại dữ liệu từ Home Assistant…';

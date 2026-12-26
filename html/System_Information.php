@@ -40,59 +40,6 @@ function convertToGB($value)
   }
 }
 
-function read_partition_size($path)
-{
-  if (!file_exists($path)) return 0;
-  $blocks = (int)trim(file_get_contents($path));
-  return $blocks * 512; // mỗi block = 512 byte
-}
-
-function format_bytes($bytes)
-{
-  $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  $i = 0;
-  while ($bytes >= 1024 && $i < count($units) - 1) {
-    $bytes /= 1024;
-    $i++;
-  }
-  return round($bytes, 2) . ' ' . $units[$i];
-}
-
-// Đường dẫn thiết bị lưu trữ động (hỗ trợ cả thẻ nhớ mmcblk0, USB sda và NVMe nvme0n1 trên Pi 5)
-$root_partition_path = '/sys/class/block/mmcblk0p2/size';
-$sd_card_path = '/sys/block/mmcblk0/size';
-$rootDev = trim((string) @shell_exec('findmnt -n -o SOURCE / 2>/dev/null'));
-if ($rootDev !== '' && strpos($rootDev, '/dev/') === 0) {
-  $partName = basename($rootDev);
-  $candidatePart = '/sys/class/block/' . $partName . '/size';
-  if (is_readable($candidatePart)) {
-    $root_partition_path = $candidatePart;
-    $parentDev = preg_replace('/p?\d+$/', '', $partName);
-    if (is_string($parentDev) && $parentDev !== '' && is_readable('/sys/block/' . $parentDev . '/size')) {
-      $sd_card_path = '/sys/block/' . $parentDev . '/size';
-    }
-  }
-}
-
-// Đọc dung lượng (cộng tổng tất cả các phân vùng trên ổ gốc gồm cả /boot 256MB Bullseye hoặc /boot/firmware 512MB Bookworm)
-$root_size = read_partition_size($root_partition_path);
-$card_size = read_partition_size($sd_card_path);
-$allocated_size = $root_size;
-$cardDevName = basename(dirname($sd_card_path));
-if ($cardDevName !== '' && is_dir('/sys/block/' . $cardDevName)) {
-  $partSizeFiles = glob('/sys/block/' . $cardDevName . '/' . $cardDevName . '*/size') ?: [];
-  if (!empty($partSizeFiles)) {
-    $sumParts = 0;
-    foreach ($partSizeFiles as $pf) {
-      $sumParts += read_partition_size($pf);
-    }
-    if ($sumParts > $allocated_size) {
-      $allocated_size = $sumParts;
-    }
-  }
-}
-$unallocated_size = max(0, $card_size - $allocated_size);
-
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -116,24 +63,7 @@ include 'html_head.php';
       </nav>
     </div>
 
-    <?php
-    if ($card_size > 0 && $unallocated_size > 500 * 1024 * 1024) {
-      $unallocGb = round($unallocated_size / 1073741824, 2);
-      echo '<div class="alert alert-danger" role="alert">
-  <div class="fw-bold mb-1">⚠️ Hệ thống chưa mở rộng hết dung lượng thẻ nhớ (còn khoảng ' . htmlspecialchars((string)$unallocGb, ENT_QUOTES, 'UTF-8') . ' GB chưa sử dụng)</div>
-  - Nhấn nút bên dưới để hệ thống tự động chạy mở rộng phân vùng (<code>sudo raspi-config --expand-rootfs</code>) và khởi động lại ngay.<br/>
-  - Hoặc chạy thủ công qua SSH: <b>sudo raspi-config</b> → <b>(6) Advanced Options</b> → <b>(A1) Expand Filesystem</b> → <b>OK</b> → <b>Finish</b> → <b>Yes</b> để reboot.
-  <div class="mt-3 d-flex flex-wrap gap-2">
-    <button type="button" class="btn btn-danger" onclick="command_php(\'expand_rootfs_reboot\')">
-      <i class="bi bi-arrows-fullscreen"></i> Tự Động Mở Rộng Thẻ Nhớ &amp; Reboot Ngay
-    </button>
-    <a href="Command.php" class="btn btn-outline-danger">
-      <i class="bi bi-terminal"></i> Mở trang Command
-    </a>
-  </div>
-</div>';
-    }
-    ?>
+    <?php include __DIR__.'/includes/RootPartitionAlert.php'; ?>
 
     <section class="section dashboard">
       <div class="row">

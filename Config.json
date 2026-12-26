@@ -353,6 +353,7 @@
     "home_assistant": {
         "active": false,
         "auto_refresh_on_startup": true,
+        "processing_source": "vbot",
         "realtime_state_ws": true,
         "realtime_state_ws_url_mode": "auto",
         "search_sources": {

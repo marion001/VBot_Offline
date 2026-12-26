@@ -31,6 +31,27 @@ journalctl -u vbot-one-hub -u vbot-one-hub-web -n 30 --no-pager
 - Nếu Multiroom vẫn mở loa, thao tác yêu cầu USB rảnh như nạp firmware hoặc ghi lại cấu hình sẽ vẫn bị chặn. Việc nạp qua GitHub vẫn yêu cầu chữ ký hợp lệ và quyền gắn ổ BOOTSEL.
 - Nếu cần quay về kết nối trực tiếp, dừng VBot, chạy sudo systemctl disable --now vbot-one-hub.service rồi chạy lại VBot. Cài lại bằng lệnh trên để khôi phục.
 
+## Kiểm tra và nạp firmware từ WebUI
+
+Mở **VBot One Hub → Firmware → Kiểm tra firmware trên GitHub**. WebUI đọc [bản phát hành của One Hub](https://github.com/marion001/RP2040-VBot-One-Hub-USB/releases/latest). Khi chỉ có `hub-release.json` trong mã nguồn tại tag, bạn vẫn xem được phiên bản. Trạng thái **Chưa xác minh chữ ký** giữ nút nạp bị khóa.
+
+Người phát hành cần kiểm tra `sha256sum VBot_Assistant_One_Hub.uf2` khớp trường `sha256` trong manifest. Ký đúng tệp JSON cuối cùng bằng khóa ký riêng đã lưu ở ngoài kho mã nguồn. Ví dụ trên máy ký đã cấu hình đường dẫn `HUB_SIGNING_KEY` và có khóa công khai tương ứng trong `release.pub`:
+
+```bash
+openssl dgst -sha256 -sign "$HUB_SIGNING_KEY" -out hub-release.sig hub-release.json
+openssl dgst -sha256 -verify release.pub -signature hub-release.sig hub-release.json
+```
+
+Sau khi xác minh thành công, đính kèm đúng ba tệp `hub-release.json`, `hub-release.sig` và `VBot_Assistant_One_Hub.uf2` vào cùng GitHub Release. Giữ nguyên nội dung và kiểu xuống dòng của JSON sau khi ký. Không đưa khóa riêng vào Git, IMG hoặc thiết bị.
+
+Trên Pi hoặc Box, bộ cài VBot mới đã kèm khóa công khai. Chế độ `--auto` của bộ cài Armbian cài khóa ngay cả khi chưa cắm Hub. Máy đã cài VBot trước đó cần cập nhật VBot rồi chạy lệnh sau với tài khoản dùng VBot. Bộ cài kiểm tra dấu vân tay và dừng nếu máy đang dùng khóa khác.
+
+```bash
+sudo bash ~/VBot_Offline/resource/vbot_one_hub/install_hub.sh "$USER" --auto
+```
+
+Kiểm tra lại trên WebUI. VBot chỉ cho phép nạp sau khi xác minh chữ ký, nội dung UF2 và đúng bo. Dừng các luồng mic, loa và IR trước khi nạp. Bản sao cấu hình nằm trong `~/.local/state/vbot-one-hub/` của tài khoản chạy dịch vụ. VBot chỉ ghi lại cấu hình nếu giá trị thay đổi, cấu trúc tương thích và bo đang rảnh. Nếu cần xử lý thủ công, WebUI hiển thị đường dẫn bản sao.
+
 ## 1.0.0 (24/12/2026)
 
 Firmware 1.0.0: [VBot_Assistant_One_Hub.uf2](VBot_Assistant_One_Hub.uf2)

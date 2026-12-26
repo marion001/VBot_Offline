@@ -8,6 +8,28 @@
  *   2) Giao Diện WebUI sau (kèm PHP lint + giữ keep_file_directory của WebUI)
  */
 
+function vbotReleaseHasUpdate($local, $remote)
+{
+    $old = trim((string)($local['version'] ?? ''));
+    $new = trim((string)($remote['version'] ?? ''));
+    if (preg_match('/^\d+(\.\d+)+$/D', $old) && preg_match('/^\d+(\.\d+)+$/D', $new)) {
+        $comparison = version_compare($new, $old);
+        if ($comparison !== 0) return $comparison > 0;
+    }
+    $before = DateTimeImmutable::createFromFormat('!d/m/Y', (string)($local['releaseDate'] ?? ''));
+    $after = DateTimeImmutable::createFromFormat('!d/m/Y', (string)($remote['releaseDate'] ?? ''));
+    return $before && $after && $after > $before;
+}
+
+function vbotRollbackCombinedProgram($download, $root, &$messages)
+{
+    $dir = rtrim($download, '/\\');
+    vbotUpgradeRollbackTransaction($dir.'/rollback_program_combined', $root, $messages, 'PROGRAM');
+    if (!@copy($dir.'/Config_combined_old.json', rtrim($root, '/\\').'/Config.json')) {
+        vbotUpgradeReportError($messages, 'PROGRAM', 'rollback', 'Không thể khôi phục Config.json cũ');
+    }
+}
+
 if (!function_exists('vbotFetchGithubVersionJson')) {
     function vbotFetchGithubVersionJson($git_username, $git_repository, $relativePath, $updateBranch)
     {
@@ -68,7 +90,7 @@ if (!function_exists('vbotDetectBothUpdates')) {
                 $remoteProg = vbotFetchGithubVersionJson($git_username, $git_repository, 'Version.json', $updateBranch);
                 if ($remoteProg['ok'] && is_array($remoteProg['data'])) {
                     $result['program_remote'] = $remoteProg['data'];
-                    $result['program_has_update'] = ($localProg['releaseDate'] !== $remoteProg['data']['releaseDate']);
+                    $result['program_has_update'] = vbotReleaseHasUpdate($localProg, $remoteProg['data']);
                 }
             }
         }
@@ -80,7 +102,7 @@ if (!function_exists('vbotDetectBothUpdates')) {
                 $remoteWeb = vbotFetchGithubVersionJson($git_username, $git_repository, 'html/Version.json', $updateBranch);
                 if ($remoteWeb['ok'] && is_array($remoteWeb['data'])) {
                     $result['interface_remote'] = $remoteWeb['data'];
-                    $result['interface_has_update'] = ($localWeb['releaseDate'] !== $remoteWeb['data']['releaseDate']);
+                    $result['interface_has_update'] = vbotReleaseHasUpdate($localWeb, $remoteWeb['data']);
                 }
             }
         }

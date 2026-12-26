@@ -237,6 +237,7 @@ include 'html_head.php';
       </nav>
     </div>
     <!-- End Page Title -->
+    <?php include __DIR__.'/includes/RootPartitionAlert.php'; ?>
     <section class="section dashboard">
       <div class="row">
         <div class="col-lg-12" id="div_message_error" style="display: none;">
@@ -278,18 +279,20 @@ include 'html_head.php';
             <div class="col-xxl-4 col-md-6">
               <div class="card info-card revenue-card" style="background-color: #f8f9fa;">
                 <div class="card-body">
-                  <h5 class="card-title" id="show_wifi_name">N/A</h5>
+                  <h5 class="card-title" id="show_wifi_name">Đang kiểm tra kết nối…</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-wifi"></i>
+                      <i id="network_card_icon" class="bi bi-wifi"></i>
                     </div>
                     <div class="ps-3">
                       <b>
                         <h5 id="show_bit_rate">N/A</h5>
                       </b>
-                      <span class="text-muted small pt-2 ps-1">Tần số: </span> <span class="text-success small pt-1 fw-bold" id="show_frequency">N/A</span>
-                      <br /><span class="text-muted small pt-2 ps-1">Tx_Power: </span> <span class="text-success small pt-1 fw-bold" id="show_Tx_Power">N/A</span>
-                      <br /><span class="text-muted small pt-2 ps-1">Link_Quality: </span> <span class="text-success small pt-1 fw-bold" id="show_Link_Quality">N/A</span>
+                      <div id="network_card_details" class="text-break">
+                        <span id="network_label_1" class="text-muted small pt-2 ps-1">Tần số: </span> <span class="text-success small pt-1 fw-bold" id="show_frequency">—</span>
+                        <br /><span id="network_label_2" class="text-muted small pt-2 ps-1">Công suất phát: </span> <span class="text-success small pt-1 fw-bold" id="show_Tx_Power">—</span>
+                        <br /><span id="network_label_3" class="text-muted small pt-2 ps-1">Chất lượng: </span> <span class="text-success small pt-1 fw-bold" id="show_Link_Quality">—</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -3289,18 +3292,27 @@ function update_index_data(data){
     //Lấy thông tin mạng đang kết nối
     function getWifiNetworkInformation() {
       var xhr = vbotCreateXhr();
-      xhr.open('GET', 'includes/php_ajax/Wifi_Act.php?Wifi_Network_Information', true);
+      xhr.open('GET', 'includes/php_ajax/Wifi_Act.php?Wifi_Network_Information&dashboard=1', true);
       xhr.onreadystatechange = function() {
         if (xhr.readyState === XMLHttpRequest.DONE) {
           if (xhr.status === 200) {
             try {
               var response = JSON.parse(xhr.responseText);
               if (response.success) {
-                document.getElementById('show_wifi_name').textContent = response.data.ESSID;
-                document.getElementById('show_bit_rate').textContent = response.data.Bit_Rate;
-                document.getElementById('show_frequency').textContent = response.data.Frequency;
-                document.getElementById('show_Tx_Power').textContent = response.data.Tx_Power;
-                document.getElementById('show_Link_Quality').textContent = response.data.Link_Quality;
+                const data = response.data;
+                const lan = data.type === 'ethernet';
+                const offline = data.type === 'offline';
+                const ssid = data.ESSID && data.ESSID !== 'N/A' ? data.ESSID : 'Wi-Fi';
+                document.getElementById('show_wifi_name').textContent = offline ? 'Chưa kết nối mạng' : lan ? 'Ethernet (LAN)' : ssid;
+                document.getElementById('network_card_icon').className = 'bi ' + (offline ? 'bi-wifi-off' : lan ? 'bi-ethernet' : 'bi-wifi');
+                document.getElementById('show_bit_rate').textContent = offline ? '' : lan ? data.speed : (data.Bit_Rate || 'Đã kết nối');
+                document.getElementById('network_card_details').hidden = offline;
+                const labels = lan ? ['Giao diện', 'Địa chỉ IP', 'Duplex'] : ['Tần số', 'Công suất phát', 'Chất lượng'];
+                const values = lan ? [data.interface, data.ip, data.duplex] : [data.Frequency, data.Tx_Power, data.Link_Quality];
+                ['show_frequency','show_Tx_Power','show_Link_Quality'].forEach((id, i) => {
+                  document.getElementById('network_label_' + (i + 1)).textContent = labels[i] + ': ';
+                  document.getElementById(id).textContent = values[i] || '—';
+                });
               } else {
                 show_message('Lỗi:' + response.message);
               }

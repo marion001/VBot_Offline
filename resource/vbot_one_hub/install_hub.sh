@@ -12,6 +12,44 @@ for arg in "$@"; do
     esac
 done
 mode=${mode:---install}
+src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+install_hub_key() {
+    local key_dir=/etc/vbot-one-hub
+    local expected=92e8bab1689da58b1b562ccb697f0c7b69fd08264a9412c6f57f30ccb3fb6ba7
+    local key="$key_dir/release.pub" source="$src/release.pub"
+    [[ -f "$source" && ! -L "$source" && ! -L "$key_dir" && ! -L "$key" ]] ||
+        { echo 'One Hub: missing key or unexpected symlink.' >&2; return 1; }
+    [[ $(tr -d '\r' < "$source" | sha256sum | cut -d' ' -f1) == "$expected" ]] ||
+        { echo 'One Hub: unexpected bundled public key.' >&2; return 1; }
+    if [[ -e "$key" ]]; then
+        [[ -f "$key" && $(tr -d '\r' < "$key" | sha256sum | cut -d' ' -f1) == "$expected" ]] ||
+            { echo 'One Hub: different signing key already installed, leaving it unchanged.' >&2; return 1; }
+    elif [[ $mode == --check ]]; then
+        echo 'One Hub: release.pub missing. Run --install.' >&2
+        return 1
+    fi
+    if [[ $mode != --check ]]; then
+        [[ $EUID == 0 ]] || { echo 'Run with sudo or use --check.' >&2; return 1; }
+        if [[ ! -d "$key_dir" ]]; then install -d -o root -g root -m 0755 "$key_dir"; fi
+        [[ $(stat -c %u "$key_dir") == 0 && $((8#$(stat -c %a "$key_dir") & 022)) == 0 ]] ||
+            { echo 'Unsafe owner or permissions on /etc/vbot-one-hub.' >&2; return 1; }
+        if [[ ! -e "$key" ]]; then
+            local tmp
+            tmp=$(mktemp "$key_dir/.release.XXXXXXXX")
+            tr -d '\r' < "$source" > "$tmp"
+            if [[ $(sha256sum "$tmp" | cut -d' ' -f1) != "$expected" ]]; then
+                unlink "$tmp"; return 1
+            fi
+            chmod 0644 "$tmp"
+            mv -T "$tmp" "$key"
+        fi
+    fi
+    [[ $(stat -c %u "$key") == 0 && $((8#$(stat -c %a "$key") & 022)) == 0 ]] ||
+        { echo 'Unsafe owner or permissions on release.pub.' >&2; return 1; }
+    echo 'One Hub: firmware verification key OK.'
+}
+# Armbian --auto also provisions the key before a Hub is connected.
+install_hub_key
 if [[ $mode == --auto ]]; then
     # Optional step during OS installation. Never guess between devices.
     hubs=()
@@ -49,7 +87,7 @@ bash -n "$speaker"
 id "$account" >/dev/null
 if [[ $(id -u "$account") == 0 ]]; then echo 'Specify the non-root VBot account.' >&2; exit 2; fi
 missing=()
-for package in python3-serial alsa-utils usbutils openssl udisks2; do
+for package in python3-serial python3-numpy alsa-utils usbutils openssl udisks2; do
     dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -qx 'install ok installed' || missing+=("$package")
 done
 groups=$(id -nG "$account")

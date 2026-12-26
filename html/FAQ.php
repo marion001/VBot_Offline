@@ -1769,6 +1769,14 @@ curl  -L https://raw.githubusercontent.com/marion001/Rpi-SetWiFi-viaBluetooth/ma
                     Liên Kết VBot Vào Hass - Home Assistant:
                   </h5>
                   <div id="collapse_button_add_vbot_assist_hass" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#collapse_button_add_vbot_assist_hass">
+                    <h6 class="fw-bold">Chọn nơi xử lý câu lệnh nhà thông minh</h6>
+                    <ol>
+                      <li>Mở <a href="Config.php">Cấu hình</a> → Cấu Hình Kết Nối Tới Home Assistant (HASS). Bật kết nối và kiểm tra URL, token.</li>
+                      <li>Ở <b>Nguồn xử lý dữ liệu Home Assistant</b>, chọn <b>Hệ thống VBot Xử Lý</b> để dùng bộ lọc, tên thiết bị và lệnh tùy chỉnh của VBot như trước.</li>
+                      <li>Chọn <b>Assist Home Assistant xử lý</b> để gửi câu lệnh qua WebSocket đang kết nối. Trong Home Assistant, chỉ cho Assist truy cập các thiết bị bạn muốn điều khiển. Bộ lọc của VBot không giới hạn thiết bị mà Assist có thể điều khiển.</li>
+                      <li>Lưu, khởi động lại VBot và thử hỏi “Đèn phòng khách đang bật chưa?”. Dùng đúng tên hoặc tên gọi khác đã đặt trong Home Assistant.</li>
+                    </ol>
+                    <p>Nếu mất kết nối khi gửi lệnh, hãy kiểm tra trạng thái thiết bị trước khi nói lại. VBot không tự gửi lại lệnh qua HTTP hoặc chuyển sang điều khiển cục bộ.</p>
                     Truy Cập Tài Liệu: <a href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank">https://github.com/marion001/VBot_Offline_Custom_Component</a>
                   </div>
                 </div>
