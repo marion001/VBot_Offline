@@ -496,11 +496,22 @@ def restore_full_tree(source, destination, skip_html=False):
 
 def verify_managed_api():
     if (ROOT / ".vbot-managed-permissions").is_file():
-        subprocess.run([
-            "curl", "--fail", "--silent", "--show-error", "--output", "/dev/null",
-            "--max-time", "5", "--retry", "10", "--retry-delay", "2", "--retry-all-errors",
-            "http://127.0.0.1/vbot_api_external/",
-        ], check=True)
+        started = time.monotonic()
+        log("Đang chờ API VBot sẵn sàng sau khi khởi động lại...")
+        try:
+            result = subprocess.run([
+                "curl", "--fail", "--silent", "--output", "/dev/null",
+                "--write-out", "%{http_code}", "--noproxy", "*",
+                "--max-time", "5", "--retry", "10", "--retry-delay", "2", "--retry-all-errors",
+                "http://127.0.0.1/vbot_api_external/",
+            ], capture_output=True, text=True, timeout=80)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError("API VBot chưa sẵn sàng sau 80 giây") from exc
+        code = result.stdout.strip()
+        if result.returncode or len(code) != 3 or not code.isdigit() or not code.startswith("2"):
+            raise RuntimeError(f"API VBot chưa sẵn sàng (HTTP {code or '000'}, curl {result.returncode}). "
+                               "Kiểm tra VBot_Offline.service và proxy Apache.")
+        log(f"API VBot đã sẵn sàng sau {time.monotonic() - started:.1f} giây (HTTP {code}).")
 
 
 def rollback_latest(args):
@@ -894,6 +905,20 @@ def _update(args):
         if (ROOT / "Audio_Devices.py").exists() and not (source / "Audio_Devices.py").is_file() and not list(source.glob("Audio_Devices*.so")):
             raise RuntimeError("OTA package lacks Audio_Devices for Armbian")
         log(f"Gói cập nhật hợp lệ: {source.name}")
+        web_source = None
+        if getattr(args, "both", False):
+            # Import before replacing any updater on disk. Both phases use the
+            # original updater code, shared extraction and program upgrade_guard.
+            import Manual_Update_WebUI as web
+            web_source = web.prepare_web_package(source)
+            web_args = argparse.Namespace(
+                rollback=None, apply=True, no_configured_keep=False,
+                keep=args.web_keep, replace_json=[], no_configured_backup_excludes=False,
+                backup_before_update=args.web_backup_before_update,
+                backup_exclude=args.web_backup_exclude,
+                backup_exclude_format=args.web_backup_exclude_format,
+            )
+            log("Đã kiểm tra cả hai phần. Dùng chung một gói ZIP cho chương trình và WebUI.")
         if not args.apply:
             log("Đã hoàn tất chế độ --check-only; không có dữ liệu nào được cập nhật")
             return
@@ -971,13 +996,18 @@ def _update(args):
         atomic_copy_file(ROOT / "Config.json", rollback / "Config.json")
         log(f"Đã tạo vùng rollback: {rollback}")
         try:
-            log("Đang sao chép các tệp chương trình mới...")
+            log(("[1/2] " if web_source else "") + "Đang sao chép các tệp chương trình mới...")
             copy_transaction(source, rollback, keep_entries, replace_json)
             atomic_copy_file(rollback / "Config.json", ROOT / "Config.json.bak")
             atomic_json_write(ROOT / "Config.json", merged_config)
             log("Đã cài Config.json mới và tạo Config.json.bak")
             log("Đang áp dụng quyền an toàn cho phần chương trình, bỏ qua toàn bộ html và *.lock...")
             apply_project_permissions(ROOT)
+            if web_source is not None:
+                log("[2/2] Đang cập nhật WebUI từ cùng gói chương trình...")
+                if (ROOT / ".vbot-managed-permissions").is_file():
+                    web.apply_project_permissions(web.HTML_ROOT)
+                web._update(web_args, prepared_source=web_source)
             if not args.no_restart:
                 log(f"Đang restart service: {args.service}")
                 restarted = service(["restart", args.service])
@@ -1048,6 +1078,11 @@ def main():
     parser.add_argument("--repo", default="https://github.com/marion001/VBot_Offline")
     parser.add_argument("--branch", default=default_update_branch())
     parser.add_argument("--zip", help="Dùng gói ZIP local thay vì tải GitHub")
+    parser.add_argument("--both", action="store_true", help="Cập nhật chương trình rồi WebUI từ cùng một ZIP")
+    parser.add_argument("--web-keep", action="append", default=[])
+    parser.add_argument("--web-backup-before-update", action="store_true", default=None)
+    parser.add_argument("--web-backup-exclude", action="append", default=[])
+    parser.add_argument("--web-backup-exclude-format", action="append", default=[])
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--service", default="VBot_Offline.service")
     parser.add_argument("--keep", action="append", default=[], help="Tệp/thư mục tương đối cần giữ lại")
@@ -1078,6 +1113,8 @@ def main():
         help="Khôi phục FILE backup; nếu không truyền FILE sẽ dùng bản .tar.gz mới nhất",
     )
     args = parser.parse_args()
+    if args.both and args.rollback is not None:
+        parser.error("Khôi phục riêng từng phần, không dùng --both cùng --rollback")
     check_only = not args.apply and args.rollback is None
     restart_required = not args.no_restart
     # Mọi đường cập nhật đều hoãn restart: kết quả, log và âm báo phải hoàn
@@ -1099,6 +1136,8 @@ def main():
             log("Kiểm tra gói cập nhật hoàn tất; không ghi kết quả, không phát âm báo và không restart service")
             return 0
         result = {"target": "program", "status": "success", "message": "Cập nhật chương trình VBot thành công", "started_at": started_at, "finished_at": int(time.time()), "restart_required": restart_required, "service": args.service, "service_stopped_for_update": bool(getattr(args, "service_stopped_for_update", False)), "sound_notification": not args.no_result_sound}
+        if args.both:
+            result["message"] = "Cập nhật chương trình VBot và WebUI thành công"
         atomic_json_write(UPDATE_RESULT, result)
         finishing = True
         finish_without_update_manager(result, restart_required, args.service)

@@ -23,6 +23,36 @@ function vbotAudioChoices($direction) {
     return $choices;
 }
 
+function vbotAudioPresetMap() {
+    $map = ['profiles'=>[], 'routes'=>[], 'os'=>is_file('/etc/armbian-release') ? 'Armbian' : 'Linux'];
+    foreach (['generic','vbot_one_hub','usb_audio','respeaker','i2s','wm8960'] as $board) {
+        $map['profiles'][$board] = [
+            'audio'=>vbotAudioBoardPreset('/os_image_created.txt',$board),
+            'mixer'=>vbotALSAMixerPreset('/os_image_created.txt',$board)
+        ];
+    }
+    $cards = [];
+    foreach (glob('/proc/asound/card[0-9]*/id') ?: [] as $path) {
+        $id = trim((string)@file_get_contents($path));
+        $usb = strtolower(trim((string)@file_get_contents(dirname($path).'/usbid')));
+        $name = (string)@file_get_contents(dirname($path).'/stream0',false,null,0,256);
+        if ($usb === 'cafe:40a3' && strpos($name,'VBot One Hub') !== false) $board='vbot_one_hub';
+        elseif ($usb === '2886:0018' || stripos($name,'respeaker') !== false) $board='respeaker';
+        elseif ($usb !== '') $board='usb_audio';
+        else $board=['sndrpigooglevoi'=>'i2s','wm8960soundcard'=>'wm8960'][$id] ?? 'generic';
+        $cards[$id]=$board;
+    }
+    foreach (['capture','playback'] as $dir) {
+        $routes = [];
+        foreach (vbotAudioChoices($dir) as $key=>$name) {
+            $routes[$key] = strpos($key,'vbot_hub_')===0 ? 'vbot_one_hub' : ($cards[explode(',',$key)[0]] ?? 'generic');
+        }
+        $routes[''] = vbotAudioBoardId('/os_image_created.txt') ?? 'generic';
+        $map['routes'][$dir]=$routes;
+    }
+    return $map;
+}
+
 function vbotSaveAudioDevices(&$config, $post) {
     foreach (['capture', 'playback'] as $direction) {
         $key = 'alsa_'.$direction;

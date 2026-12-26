@@ -167,6 +167,7 @@ ensure_root_space(){
 case ${1:---check} in
  --check) check_assets; exit ;;
  --verify)
+  /usr/bin/python3 -B "$HOME/VBot_Offline/resource/tools/audio_calibration.py" --check || fail 'Audio calibration tools unavailable'
   for unit in "${services[@]}"; do systemctl is-active "$unit" || fail "$unit unavailable"; done
   systemctl --user is-active VBot_Offline
   check_vbot_modules
@@ -225,6 +226,7 @@ mkdir "$stage"
 for f in runtime settings extra python; do tar --no-same-owner -xzf "$work/$f.gz" -C "$stage"; done
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
+apt-get install -y --no-install-recommends --no-remove python3-numpy alsa-utils
 mapfile -t deps < <(grep -E '^[a-z0-9][a-z0-9.+-]+$' "$work/packages" | grep -Ev '^(pulseaudio|libspa-0.2-bluetooth|bluez-alsa-utils|libasound2-plugin-bluez)$')
 apt-get install -y --no-install-recommends --no-remove "${deps[@]}" python3-venv python3-pip python3-serial udisks2 openssl usbutils acl sudo rsync curl git composer nmap python3-nmap python3-requests openssh-server dbus-user-session libapache2-mod-php php-ssh2 zram-tools avahi-daemon mosquitto vlc bluez kmod v4l-utils swig autoconf automake libtool pkg-config xxd zlib1g-dev usbutils
 modprobe snd-aloop

@@ -435,6 +435,7 @@ case "$mode" in
     --help|-h) usage; exit ;;
     --verify)
         [[ $(id -un) == "$account" ]] || fail "Run --verify as $account"
+        /usr/bin/python3 -B "$vbot_root/resource/tools/audio_calibration.py" --check || fail 'Audio calibration tools unavailable'
         missing=$(missing_apt_packages)
         [[ -z $missing ]] || fail "APT packages missing. Run --repair-deps as root:"$'\n'"$missing"
         for unit in apache2 ssh mosquitto avahi-daemon "${media_units[@]}"; do systemctl is-active "$unit"; done

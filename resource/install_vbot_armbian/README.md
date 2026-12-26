@@ -454,7 +454,9 @@ Nếu Box mất mạng khi bật VBot, tạm tắt tự khởi động từ cons
 
 Bo tham chiếu của VBot One Hub là **RP2040 Type-C 16MB** (bộ nhớ flash 16 MB), có **1 LED RGB WS2812 tích hợp trên mạch**, nối sẵn với **GP23**. Bạn có thể thử LED ngay sau khi nạp firmware. **GP19** dành cho vòng LED WS2812B ngoài, nếu có.
 
-Bộ cài Generic và Bookworm cài pySerial, usbutils, OpenSSL, udisks2 và thêm tài khoản VBot vào dialout và audio. Với máy đã cài VBot, xem [hướng dẫn cài One Hub](../vbot_one_hub/README.md), chạy `sudo bash ../vbot_one_hub/install_hub.sh pi` từ thư mục này rồi đăng nhập lại. Kiểm tra `lsusb -d cafe:40a3`, `aplay -l` và `arecord -l`. Bật kết nối Hub ở cấu hình âm thanh trên WebUI. Chỉ bật tự chọn mic/loa nếu chưa định tuyến ALSA mặc định qua Hub. Chọn riêng nút nhấn, LED và IR, lưu rồi khởi động lại VBot. Mở VBot One Hub để kiểm tra serial và cấu hình bo. Cần khóa công khai tin cậy riêng để dùng chức năng nạp firmware có chữ ký.
+Bộ cài Generic và Bookworm cài pySerial, usbutils, OpenSSL, udisks2 và thêm tài khoản VBot vào dialout và audio. Với máy đã cài VBot, xem [hướng dẫn cài One Hub](../vbot_one_hub/README.md), chạy `sudo bash ../vbot_one_hub/install_hub.sh pi` từ thư mục này rồi đăng nhập lại. Kiểm tra `lsusb -d cafe:40a3`, `aplay -l` và `arecord -l`. Trong Config.php, chọn riêng mic và loa ALSA. Chọn nút nhấn, LED và IR theo phần cứng, lưu rồi khởi động lại VBot. Mở VBot One Hub để kiểm tra serial và cấu hình bo.
+
+Để kiểm tra công cụ đo trên cả Generic, Magicsee N5 và TX3 Mini, chạy `python3 -B ~/VBot_Offline/resource/tools/audio_calibration.py --check`. Nếu thiếu phụ thuộc, cài bằng `sudo apt install python3-numpy alsa-utils coreutils`. Dừng ứng dụng đang giữ mic, chọn mic ALSA trong Config.php rồi nhấn **Đo và đề xuất thông số**. Nếu thử cả loa, giảm âm lượng trước khi bật tín hiệu thử. Độ trễ vòng loa–mic bao gồm bộ đệm và không phải giá trị để điền thẳng vào độ trễ thu AEC3. Nút đặt lại mixer Hub áp dụng ngay sau xác nhận, còn thông số xử lý mic cần lưu rồi khởi động lại.
 
 
 ## Tự nhận VBot One Hub - USB trên Armbian

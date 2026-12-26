@@ -573,6 +573,16 @@
       } else if(action.endsWith('_release')) {
         el('hubRelease').textContent=pretty(data);
         if(action==='check_release') {
+          if(data.verified===false) {
+            const same=firmware?.version===data.version && firmware?.release===data.release;
+            const details='GitHub · '+data.version+' '+data.release+
+              (firmware ? (same?' · Trùng phiên bản trên bo.':' · Khác phiên bản trên bo.') : '');
+            el('hubRelease').textContent=details+'\nChưa xác minh chữ ký. '+data.notice;
+            el('hubInstall').textContent='Nạp bản đã kiểm tra';
+            msg.textContent=details+' Chỉ xem phiên bản. '+data.notice;
+            hubNotice(msg.textContent,true);
+            return;
+          }
           if(!data.github_tag || !data.sha256) throw Error('Chưa xác nhận bản GitHub.');
           checkedTag=data.github_tag;
           digest=data.sha256;
@@ -615,6 +625,12 @@
         install_release:'Đã nạp và xác minh firmware.',restart:'Đã gửi lệnh khởi động lại bo.',
         bootloader:'Đã yêu cầu vào BOOTSEL. Kiểm tra ổ RPI-RP2.'
       };
+      if(action==='install_release'){
+        const state = {preserved:'Cấu hình được giữ nguyên.', restored:'Đã khôi phục và đọc lại cấu hình.',
+          schema_changed:'Cấu trúc cấu hình đã thay đổi. Hãy kiểm tra và khôi phục thủ công.'};
+        notices.install_release+=' '+(state[data.config_state]||'Cần kiểm tra lại cấu hình thủ công.')+
+          (data.backup?' Bản sao lưu trên máy VBot: '+data.backup:'');
+      }
       msg.textContent=notices[action]||'Đã nhận phản hồi từ bo.';
       if(button) hubNotice(msg.textContent,action.endsWith('_release')||action==='bootloader');
     } catch(e) {

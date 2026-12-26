@@ -21,12 +21,20 @@ def main():
     args.branch = program.default_update_branch()
     args.timeout = 120
     root = Path(__file__).resolve().parent
+    if args.both:
+        command = [sys.executable, "Manual_Update_Program.py", "--both",
+                   "--web-backup-before-update", "--branch", args.branch, "--timeout", str(args.timeout)]
+        command.extend("--web-" + option[2:] for option in options)
+        if args.zip:
+            command.extend(["--zip", args.zip])
+        if args.check_only:
+            command.append("--check-only")
+        subprocess.run(command, cwd=root, check=True)
+        return
     with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
         archive = program.acquire_zip(args, Path(tmp))
         commands = [[sys.executable, "Manual_Update_WebUI.py", "--zip", str(archive),
                      "--backup-before-update", *options]]
-        if args.both:
-            commands.append([sys.executable, "Manual_Update_Program.py", "--zip", str(archive)])
         for command in commands:
             subprocess.run(command + ["--check-only"], cwd=root, check=True)
         if not args.check_only:

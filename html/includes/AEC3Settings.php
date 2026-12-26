@@ -1,11 +1,29 @@
 <?php
-function vbotAudioBoardPreset(string $imageFile = '/os_image_created.txt'): ?array {
+function vbotAudioBoardId(string $imageFile) {
     $image = @file_get_contents($imageFile, false, null, 0, 4096);
-    if ($image === false || trim($image) === '') return null;
-    $i2s = stripos($image, 'i2s') !== false;
+    if ($imageFile === '/os_image_created.txt') {
+        $cards = (string)@file_get_contents('/proc/asound/cards', false, null, 0, 4096);
+        $i2s = stripos($cards, 'sndrpigooglevoi') !== false;
+        $wm = stripos($cards, 'wm8960soundcard') !== false;
+        if ($i2s !== $wm) return $i2s ? 'i2s' : 'wm8960';
+        if (is_file('/etc/armbian-release')) return 'generic';
+        if (trim($cards) && !$i2s && !$wm) return 'generic';
+    }
+    if (stripos((string)$image,'i2s') !== false) return 'i2s';
+    if (stripos((string)$image,'wm8960') !== false) return 'wm8960';
+    if (stripos((string)$image,'armbian') !== false) return 'generic';
+    return trim((string)$image) === '' ? null : 'wm8960';
+}
+
+function vbotAudioBoardPreset(string $imageFile = '/os_image_created.txt', $board = null): ?array {
+    $board = $board ?? vbotAudioBoardId($imageFile);
+    if ($board === null) return null;
+    $labels = ['i2s'=>'VBot AIO I2S','wm8960'=>'VBot AIO WM8960',
+        'vbot_one_hub'=>'VBot One Hub - USB','respeaker'=>'ReSpeaker USB',
+        'usb_audio'=>'USB Audio','generic'=>'ALSA hệ thống'];
     return [
-        'board'=>$i2s ? 'i2s' : 'wm8960',
-        'label'=>$i2s ? 'VBot AIO I2S' : 'VBot AIO WM8960',
+        'board'=>$board,
+        'label'=>$labels[$board] ?? $labels['generic'],
         'fields'=>[
             'audio_noise_suppression'=>'low',
             'audio_high_pass_filter'=>true,
@@ -17,7 +35,7 @@ function vbotAudioBoardPreset(string $imageFile = '/os_image_created.txt'): ?arr
             'aec3_capture_gain'=>1,
             'aec3_wake_gain'=>1,
             'aec3_playback_latency_ms'=>100,
-            'aec3_capture_delay_ms'=>$i2s ? -16 : 8,
+            'aec3_capture_delay_ms'=>['i2s'=>-16,'wm8960'=>8][$board] ?? 0,
             'aec3_render_clock_ppm'=>0,
         ],
     ];
@@ -111,28 +129,10 @@ function vbotALSAMixerDefaults(): array {
     ];
 }
 
-function vbotALSAMixerPreset(string $imageFile = '/os_image_created.txt'): array {
-    $image = @file_get_contents($imageFile, false, null, 0, 4096);
-    if ($image !== false && trim($image) !== '') {
-        $i2s = stripos($image, 'i2s') !== false;
-        $board = $i2s ? 'i2s' : 'wm8960';
-        $label = $i2s ? 'VBot AIO I2S' : 'VBot AIO WM8960';
-    } else {
-        $cards = $imageFile === '/os_image_created.txt'
-            ? (string)@file_get_contents('/proc/asound/cards', false, null, 0, 4096)
-            : '';
-        if ($cards !== '' && stripos($cards, 'sndrpigooglevoi') !== false) {
-            $board = 'i2s';
-            $label = 'VBot AIO I2S';
-        } elseif ($cards !== '' && stripos($cards, 'wm8960soundcard') !== false) {
-            $board = 'wm8960';
-            $label = 'VBot AIO WM8960';
-        } else {
-            $board = 'wm8960';
-            $label = 'VBot AIO I2S / WM8960';
-        }
-    }
-    return [
+function vbotALSAMixerPreset(string $imageFile = '/os_image_created.txt', $board = null): array {
+    $board = $board ?? vbotAudioBoardId($imageFile) ?? 'generic';
+    $label = vbotAudioBoardPreset($imageFile, $board)['label'];
+    $preset = [
         'board'=>$board,
         'label'=>$label,
         'fields'=>[
@@ -147,6 +147,12 @@ function vbotALSAMixerPreset(string $imageFile = '/os_image_created.txt'): array
             'alsa_wm8960_playback'=>255,
         ],
     ];
+    foreach ($preset['fields'] as $name=>$value) {
+        if ($name !== 'alsa_mixer_persist_state' && strpos($name, 'alsa_'.$board.'_') !== 0)
+            unset($preset['fields'][$name]);
+    }
+    if (!in_array($board,['i2s','wm8960'],true)) $preset['fields']=[];
+    return $preset;
 }
 
 function vbotALSAMixerSettings(array $post, array $smart): array {

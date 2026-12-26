@@ -28,7 +28,8 @@ try {
     }
     if (in_array($data['action'], ['check_release','install_release'], true)) {
         // Resolve on both requests. Never accept a tag or download URL from the browser.
-        $github=curl_init('https://api.github.com/repos/marion001/VBot_Offline/releases/latest');
+        $repo='marion001/RP2040-VBot-One-Hub-USB';
+        $github=curl_init('https://api.github.com/repos/'.$repo.'/releases/latest');
         curl_setopt_array($github,[CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>4,
             CURLOPT_TIMEOUT=>10, CURLOPT_USERAGENT=>'VBot-One-Hub-WebUI',
             CURLOPT_HTTPHEADER=>['Accept: application/vnd.github+json','Cache-Control: no-cache']]);
@@ -37,18 +38,39 @@ try {
         curl_close($github);
         $tag=$release['tag_name']??'';
         if ($code!==200 || !is_string($tag) || $tag==='local' ||
-            !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/D',$tag))
+            !preg_match('~^(?:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}|[0-9]{2}/[0-9]{2}/[0-9]{4})$~D',$tag))
             throw new RuntimeException('Không lấy được bản phát hành GitHub mới nhất (HTTP '.$code.').');
         $assets=array_column($release['assets']??[], 'name');
         $missing=array_diff(['hub-release.json','hub-release.sig','VBot_Assistant_One_Hub.uf2'],$assets);
         $issues=[];
-        if ($missing) $issues[]='GitHub '.$tag.' thiếu tệp đính kèm: '.implode(', ',$missing).'.';
-        if (!is_file('/etc/vbot-one-hub/release.pub'))
-            $issues[]='Máy chạy VBot chưa có khóa xác minh /etc/vbot-one-hub/release.pub. Cần cài khóa công khai của người ký firmware.';
-        if ($issues) throw new RuntimeException(implode(' ',$issues));
+        if ($missing) $issues[]='Bản phát hành chưa có đủ gói nạp kèm chữ ký.';
+        if (!is_readable('/etc/vbot-one-hub/release.pub'))
+            $issues[]='Chưa đọc được khóa công khai /etc/vbot-one-hub/release.pub.';
+        if ($issues) {
+            if ($data['action']==='install_release') throw new RuntimeException(implode(' ', $issues));
+            // Read-only preview. Never give older clients a digest they can submit for installation.
+            $url=in_array('hub-release.json',$assets,true)
+                ? 'https://github.com/'.$repo.'/releases/download/'.rawurlencode($tag).'/hub-release.json'
+                : 'https://raw.githubusercontent.com/'.$repo.'/refs/tags/'.$tag.'/hub-release.json';
+            $preview=curl_init($url);
+            curl_setopt_array($preview,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,
+                CURLOPT_TIMEOUT=>10,CURLOPT_FOLLOWLOCATION=>true,CURLOPT_MAXREDIRS=>3,
+                CURLOPT_REDIR_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_USERAGENT=>'VBot-One-Hub-WebUI']);
+            $raw=curl_exec($preview);
+            $code=curl_getinfo($preview,CURLINFO_HTTP_CODE);
+            curl_close($preview);
+            $meta=is_string($raw) && strlen($raw)<=4096 ? json_decode($raw,true) : null;
+            if ($code!==200 || ($meta['product']??null)!=='VBot One Hub' ||
+                !is_string($meta['version']??null) || !trim($meta['version']) ||
+                !is_string($meta['release']??null) || !trim($meta['release']) ||
+                !is_string($meta['sha256']??null) || !preg_match('/^[a-f0-9]{64}$/D',$meta['sha256']))
+                throw new RuntimeException('Không đọc được thông tin firmware từ tag GitHub '.$tag.' (HTTP '.$code.').');
+            vbotApiJsonResponse(['success'=>true,'data'=>['github_tag'=>$tag,'version'=>$meta['version'],
+                'release'=>$meta['release'],'verified'=>false,'notice'=>implode(' ', $issues)]]);
+        }
         if ($data['action']==='install_release' && ($data['checked_tag']??null)!==$tag)
             throw new RuntimeException('Bản GitHub đã thay đổi. Hãy kiểm tra lại.');
-        $data['tag']=$tag;
+        $data['tag']='hub:'.$tag;
     }
     if (in_array($data['action'], ['watch','status'], true)) $data['levels']=($data['levels']??false)===true;
     // Decide before sending the request. Never replay a write after a timeout.
@@ -105,6 +127,7 @@ try {
         $result['message']='VBot không đọc được khóa công khai /etc/vbot-one-hub/release.pub. Kiểm tra tệp và quyền đọc của tài khoản chạy VBot.';
     if ($data['action']==='check_release' && $result['success']) {
         $result['data']['github_tag']=$tag;
+        $result['data']['verified']=true;
     }
     vbotApiJsonResponse($result,$status>=200 && $status<=599?$status:502);
 } catch (Throwable $error) {
