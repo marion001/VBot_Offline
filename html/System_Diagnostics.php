@@ -48,6 +48,11 @@ if (isset($_GET['report'])) {
 }
 session_start();
 $_SESSION['vbot_diagnostic_snapshot'] = $checks;
+$history = $_SESSION['vbot_diagnostic_history'] ?? [];
+array_unshift($history, ['time'=>date('H:i:s d/m/Y'), 'failed'=>array_column(array_filter(
+    $checks, static function ($row) { return $row['ok'] === false; }), 'name')]);
+$history = $_SESSION['vbot_diagnostic_history'] = array_slice($history, 0, 10);
+session_write_close();
 ?>
 <!DOCTYPE html><html lang="vi">
 <?php include 'html_head.php'; ?>
@@ -56,6 +61,15 @@ $_SESSION['vbot_diagnostic_snapshot'] = $checks;
 <main id="main" class="main">
   <div class="card"><div class="card-body">
     <h5 class="card-title">Chẩn đoán hệ thống</h5>
+    <details class="mb-3"><summary>Lịch sử 10 lần kiểm tra gần nhất trong phiên</summary>
+      <ul class="mt-2"><?php foreach ($history as $entry): ?>
+        <li><?=htmlspecialchars($entry['time'].' · '.(implode(', ', $entry['failed']) ?: 'Không phát hiện lỗi'), ENT_QUOTES, 'UTF-8')?></li>
+      <?php endforeach; ?></ul>
+    </details>
+    <details class="mb-3"><summary>Khôi phục dịch vụ âm thanh bị lỗi qua SSH</summary>
+      <p>Chạy từ thư mục VBot sau khi kiểm tra nguyên nhân. Công cụ chỉ thử khởi động một lần với dịch vụ Hub, Multiroom, AirPlay hoặc BlueALSA đang bật tự khởi động và có trạng thái failed.</p>
+      <code>sudo python3 -I -S resource/tools/system_diagnostics.py --recover-failed</code>
+    </details>
     <p><?=count($checks)?> mục đã kiểm tra · <strong><?=$failed?> mục cần xem lại</strong>. Thiết bị và dịch vụ tùy chọn có thể đang tắt.</p>
     <?php if ($created !== null): ?>
       <div class="alert alert-info">Đã tạo <?=count($created)?> thư mục. Xem các mục quyền ghi bên dưới để kiểm tra lại.</div>

@@ -1,13 +1,59 @@
-"""Read-only inventory for the system interpreter. Run with python3 -I -S."""
+"""Read-only by default. Only --recover-failed can start enabled failed units."""
 
 import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import sysconfig
 from importlib import metadata
 from pathlib import Path
+
+
+RECOVERABLE = ("vbot-one-hub.service", "vbot-multiroom.service",
+               "vbot-multiroom-controller.service", "vbot-multiroom-bridge.service",
+               "shairport-sync.service", "bluealsa.service")
+
+
+def unit_state(unit):
+    if unit not in RECOVERABLE:
+        raise ValueError("Unknown service")
+    result = subprocess.run(
+        ["/usr/bin/systemctl", "show", "-p", "LoadState,ActiveState,UnitFileState", unit],
+        timeout=4, capture_output=True, text=True, check=True)
+    return dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+
+
+def recover_failed(unit):
+    state = unit_state(unit)
+    if (state.get("LoadState"), state.get("UnitFileState"), state.get("ActiveState")) != (
+            "loaded", "enabled", "failed"):
+        return "skipped"
+    # One attempt. Never restart an active service or reset systemd's rate limit.
+    subprocess.run(["/usr/bin/systemctl", "start", unit], timeout=20,
+                   capture_output=True, check=True)
+    return "started" if unit_state(unit).get("ActiveState") == "active" else "not_ready"
+
+
+def rust_libraries(root, bits):
+    result = {}
+    for folder, name in (("tools", "libvbot_dbus_rs.so"), ("vbot_one_hub", "libvbot_hw_rs.so")):
+        binary = root / "resource" / folder / "bin" / ("arm64" if bits == 64 else "") / name
+        try:
+            with binary.open("rb") as stream:
+                header = stream.read(20)
+                expected = (2, 183) if bits == 64 else (1, 40)
+                if (header[:6] != b"\x7fELF" + bytes([expected[0], 1])
+                        or header[16:20] != bytes([3, 0, expected[1], 0])):
+                    result[name] = "invalid"
+                elif folder == "tools" and b"vbot_dbus_call_scalar_alloc\0" not in stream.read(4194304):
+                    result[name] = "legacy"
+                else:
+                    result[name] = "ok"
+        except OSError:
+            result[name] = "unavailable"
+    return result
 
 
 def requirements(path):
@@ -159,6 +205,17 @@ def main():
     bits = struct.calcsize("P") * 8
     version = f"{sys.version_info.major}.{sys.version_info.minor}"
     suffix = sysconfig.get_config_var("EXT_SUFFIX")
+    if "--recover-failed" in sys.argv:
+        if sys.argv[1:] != ["--recover-failed"] or os.geteuid() != 0:
+            raise SystemExit("Run --recover-failed alone as root")
+        report = {}
+        for unit in RECOVERABLE:
+            try:
+                report[unit] = recover_failed(unit)
+            except (subprocess.SubprocessError, OSError):
+                report[unit] = "error"
+        print(json.dumps(report))
+        return int(any(v in ("error", "not_ready") for v in report.values()))
     if "--check-modules" in sys.argv:
         try:
             count = check_modules(root, suffix, bits)
@@ -166,7 +223,8 @@ def main():
             raise SystemExit(f"Module check failed ({suffix}): {exc}") from None
         print(f"VBot modules OK: {count} ({suffix})")
         return
-    data = {"version": version, "bits": bits, "suffix": suffix}
+    data = {"version": version, "bits": bits, "suffix": suffix,
+            "rust": rust_libraries(root, bits)}
     inventory = None
     if "--inventory" in sys.argv:
         inventory = json.load(sys.stdin)
@@ -184,4 +242,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
