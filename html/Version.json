@@ -2,7 +2,7 @@
     "version": "1.6.3",
     "projectName": "WebUI VBot Offline",
     "description": "WebUI 1.6.3 gộp cập nhật chương trình và giao diện trên một trang, bổ sung cấu hình Assist và cải thiện thông báo khi VBot tạm dừng.",
-    "releaseDate": "27/12/2026",
+    "releaseDate": "27/12/2026-1",
     "changes": [
         {
             "type": "feature",

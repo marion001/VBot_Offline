@@ -11,8 +11,8 @@ $Version_VBot_Interface = $Version_VBot_Interface ?? $readRelease(dirname(__DIR_
 $panelSection = $webTab ? 'interface' : 'program';
 ?>
 <div id="updatePanel">
-<div class="alert alert-secondary" data-vbot-stream="update" role="status">Đang kết nối…</div>
-<script defer src="assets/js/vbot-stream.js"></script>
+<div class="alert alert-secondary" data-vbot-stream="update" role="status" hidden></div>
+<script defer src="assets/js/vbot-stream.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/js/vbot-stream.js') ?>"></script>
 <div class="table-responsive pt-3">
   <table class="table align-middle">
     <thead><tr><th>Thành phần</th><th>Đang dùng</th><th>Trên GitHub</th><th>Trạng thái</th></tr></thead>
@@ -34,7 +34,7 @@ $panelSection = $webTab ? 'interface' : 'program';
 <p id="updateScope" class="text-muted" aria-live="polite"></p>
 <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
   <button type="button" id="checkReleases" class="btn btn-outline-primary rounded-pill"><i class="bi bi-search"></i> Kiểm tra cập nhật</button>
-  <button type="submit" id="installSelected" name="vbot_install" value="1" formaction="Update.php?section=<?= $panelSection ?>" class="btn btn-success rounded-pill"><i class="bi bi-download"></i> Cập nhật ngay</button>
+  <button type="submit" id="installSelected" name="vbot_install" value="1" formaction="Update.php" class="btn btn-success rounded-pill"><i class="bi bi-download"></i> Cập nhật ngay</button>
 </div>
 <h5 class="card-title">Tùy chọn, sao lưu và khôi phục</h5>
 <details class="mb-3">
@@ -62,8 +62,8 @@ $panelSection = $webTab ? 'interface' : 'program';
   <?php endforeach; ?>
 </details>
 <nav class="nav nav-tabs" aria-label="Tùy chọn, sao lưu và khôi phục">
-  <a class="nav-link <?= !$webTab ? 'active' : '' ?>" href="Update.php">Chương trình VBot</a>
-  <a class="nav-link <?= $webTab ? 'active' : '' ?>" href="Update.php?section=interface">WebUI / Giao diện</a>
+  <button type="button" class="nav-link <?= !$webTab ? 'active' : '' ?>" data-section="program">Chương trình VBot</button>
+  <button type="button" class="nav-link <?= $webTab ? 'active' : '' ?>" data-section="interface">WebUI / Giao diện</button>
 </nav>
 </div>
 <script>
@@ -73,7 +73,7 @@ $panelSection = $webTab ? 'interface' : 'program';
     const install = document.getElementById('installSelected');
     const scope = document.getElementById('updateScope');
     const panel = document.getElementById('updatePanel');
-    const tabs = panel.querySelectorAll('nav a');
+    const tabs = panel.querySelectorAll('nav button[data-section]');
     let current = '<?= $panelSection ?>';
     const forms = new Map([[current, panel.closest('form')]]);
     const slot = document.createComment('update options');
@@ -96,7 +96,7 @@ $panelSection = $webTab ? 'interface' : 'program';
         link.addEventListener('click', async event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            const next = new URL(link.href).searchParams.get('section') || 'program';
+            const next = link.dataset.section;
             if (busy || current === next) return;
             busy = true;
             panel.setAttribute('aria-busy', 'true');
@@ -105,14 +105,20 @@ $panelSection = $webTab ? 'interface' : 'program';
             try {
                 if (!forms.has(next)) {
                     loading('show');
-                    const response = await fetch(link.href, {signal: timer.signal, cache: 'no-store'});
+                    const response = await fetch('Update.php', {headers: {'X-VBot-Update-Section': next}, signal: timer.signal, cache: 'no-store'});
                     if (!response.ok) throw Error();
                     const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
                     const source = doc.querySelector('#updatePanel')?.closest('form');
-                    if (!source || new URL(source.getAttribute('action'), location.href).searchParams.get('section') !== next) throw Error();
+                    if (!source || source.dataset.updateSection !== next) throw Error();
                     const form = document.importNode(source, true);
                     form.querySelectorAll('script').forEach(s => s.remove());
                     form.querySelector('#updatePanel').replaceWith(slot);
+                    // DOMContentLoaded only initialized the first form.
+                    const csrf = form.querySelector('input[name="csrf_token"]') || document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = 'csrf_token';
+                    csrf.value = window.VBOT_CSRF_TOKEN || '';
+                    form.appendChild(csrf);
                     bindGroups(form);
                     forms.set(next, form);
                 }
@@ -130,7 +136,7 @@ $panelSection = $webTab ? 'interface' : 'program';
                     a.classList.toggle('active', a === link);
                     a.setAttribute('aria-current', a === link ? 'page' : 'false');
                 });
-                history.replaceState(history.state, '', link.href);
+                if (location.hash === '#interface' || location.search) history.replaceState(history.state, '', 'Update.php');
                 refresh();
                 link.focus({preventScroll:true});
             } catch (_) {
@@ -143,6 +149,7 @@ $panelSection = $webTab ? 'interface' : 'program';
             }
         });
     });
+    if (location.hash === '#interface') panel.querySelector('[data-section=interface]').click();
     function refresh() {
         install.disabled = !program.checked && !web.checked;
         scope.textContent = install.disabled ? 'Chọn ít nhất một thành phần.' :
@@ -159,7 +166,11 @@ $panelSection = $webTab ? 'interface' : 'program';
         if (!window.checkAllWebuiUpdates) return showMessagePHP('Đang tải bộ kiểm tra, vui lòng thử lại.', 3);
         this.disabled = true;
         loading('show');
-        try { await window.checkAllWebuiUpdates(); }
+        try {
+            const rows = await window.checkAllWebuiUpdates();
+            if (rows?.length === 2 && rows.every(row => !row.error && row.changed === false))
+                showMessagePHP('Không có bản cập nhật mới nào', 3);
+        }
         finally { this.disabled = false; loading('hide'); }
     };
 })();

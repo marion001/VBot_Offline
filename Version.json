@@ -2,7 +2,7 @@
     "version": "1.6.3",
     "projectName": "Program VBot Offline",
     "description": "VBot 1.6.3 cải thiện xử lý giọng nói, kết nối Multiroom và khả năng khôi phục khi cập nhật.",
-    "releaseDate": "27/12/2026",
+    "releaseDate": "27/12/2026-1",
     "changes": [
         {
             "type": "feature",

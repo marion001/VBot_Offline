@@ -198,6 +198,7 @@ case ${1:---check} in
     fail "Apache must deny direct HTTP access to Backup_Upgrade"
   curl -fsS --max-time 10 -o /dev/null http://127.0.0.1/vbot_api_external/
   /usr/bin/python3 -m pip check
+  /usr/bin/python3 -c 'import google.protobuf, google.cloud.translate, google.cloud.speech_v2, google.cloud.texttospeech'
   exit ;;
  --install) ;;
  *) fail "Use bash $script_name --check, --install or --verify" ;;
@@ -298,7 +299,9 @@ if [[ -n ${archive_home:-} && -d $archive_home/VBot_venv/lib/python3.11/site-pac
 fi
 runuser -u pi -- /usr/bin/python3 -m pip install --timeout 30 --retries 5 --user --break-system-packages picovoice==3.0.4 pvrhino==3.0.3 pvporcupine==3.0.3
 runuser -u pi -- /usr/bin/python3 -c 'import picovoice, pvrhino, pvporcupine'
+runuser -u pi -- /usr/bin/python3 -m pip install --timeout 30 --retries 5 --user --break-system-packages protobuf==5.29.6
 runuser -u pi -- /usr/bin/python3 -m pip check
+runuser -u pi -- /usr/bin/python3 -c 'import google.protobuf, google.cloud.translate, google.cloud.speech_v2, google.cloud.texttospeech'
 sed -i -e 's|/home/pi/VBot_venv/bin/python|/usr/bin/python3|g' -e 's|/home/pi/VBot_venv/bin:||g' \
  -e "s|^ExecStart=.*|ExecStart=/usr/bin/python3 -u $root/Start.py|" \
  "$vbot_home/.config/systemd/user/VBot_Offline.service"

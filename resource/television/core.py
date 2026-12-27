@@ -18,11 +18,19 @@ DEFAULTS = dict(active=False, default_device="", connection_timeout=5, command_t
 PROTOCOLS = ("android_tv", "google_cast", "samsung", "lg_webos", "dlna", "sony", "ir")
 KEYS = ("volume_up","volume_down","mute","play","pause","stop","next","previous",
         "home","back","up","down","left","right","ok","power_off")
+ANDROID_APPS = {
+    "youtube": ("YouTube", "https://www.youtube.com/"),
+    "netflix": ("Netflix", "https://www.netflix.com/browse"),
+    "fpt play": ("FPT Play", "https://fptplay.vn/"),
+    "vieon": ("VieON", "https://vieon.vn/"),
+}
 CAPS = {
-    "android_tv": KEYS + ("youtube","power_on","status"),
-    "google_cast": ("volume_up","volume_down","set_volume","mute","play","pause","stop","youtube","status","play_url"),
-    "samsung": KEYS + ("status",),
-    "lg_webos": KEYS + ("status","set_volume","youtube"),
+    "android_tv": KEYS + ("youtube","power_on","status","open_app","channel_up","channel_down",
+                          "adjust_volume","set_volume","text","search",
+                          "digit","channel","input","hdmi","forward","rewind"),
+    "google_cast": ("volume_up","volume_down","set_volume","adjust_volume","mute","play","pause","stop","youtube","status","play_url","seek"),
+    "samsung": KEYS + ("status","channel_up","channel_down","channel","digit","input","forward","rewind"),
+    "lg_webos": KEYS + ("status","set_volume","youtube","channel_up","channel_down","hdmi","forward","rewind"),
     "dlna": ("play","pause","stop","play_url","status"),
     "sony": ("power_on","power_off","status","set_volume","mute"),
     "ir": (),
@@ -30,6 +38,14 @@ CAPS = {
 
 class TVError(Exception):
     pass
+
+
+def bounded(value, low, high, default=DEFAULTS["conversation_timeout"]):
+    try:
+        number = int(value)
+    except (ValueError, TypeError, OverflowError):
+        number = default
+    return max(low, min(high, number))
 
 
 def normalize(s):
@@ -99,6 +115,17 @@ def local_ip(value, nets):
     return str(ip)
 
 
+def spoken_name(d):
+    name = normalize(d["name"])
+    if name.startswith("tivi "):
+        return name
+    if d.get("aliases"):
+        name = normalize(d["aliases"][0])
+    elif normalize(d.get("room") or ""):
+        name = normalize(d["room"])
+    return name if name.startswith("tivi ") else "tivi " + name
+
+
 def names(d):
     return {normalize(x) for x in [d["name"], *d["aliases"]]}
 
@@ -114,9 +141,40 @@ def select(devices, target, default=""):
         raise TVError("Hãy nói rõ tên TV hoặc chọn TV mặc định.")
     key = normalize(target)
     matches = [d for d in devices.values() if key in names(d) or "tivi "+key in names(d)]
+    if not matches and key.startswith("tivi "):
+        matches = [d for d in devices.values() if key[5:] in names(d)]
+    # Explicit names and aliases take priority. Several TVs may share a room.
+    if not matches:
+        location = re.sub(r"^tivi ", "", key)
+        for device in devices.values():
+            room = normalize(device.get("room") or "")
+            if room and location in (room, room if room.startswith("phòng ") else "phòng " + room):
+                matches.append(device)
+        if len(matches) > 1:
+            favorites=[d for d in matches if d.get("room_default")]
+            if len(favorites)==1:
+                return favorites[0]
+            raise TVError("Có nhiều TV trong phòng này. Hãy nói tên hoặc biệt danh của TV.")
     if len(matches) != 1:
         raise TVError("Chưa xác định được TV. Kiểm tra tên và phòng trong VBot Smart TV.")
     return matches[0]
+
+
+def applications(device):
+    apps = dict(ANDROID_APPS)
+    custom = device.get("apps", {})
+    if not isinstance(custom,dict) or len(custom)>16:
+        raise TVError("Tối đa 16 ứng dụng tùy chỉnh.")
+    for title,url in custom.items():
+        if (not isinstance(title,str) or not 1<=len(title)<=80 or not isinstance(url,str)
+                or len(url)>512 or not re.fullmatch(r"https://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s\\]*)?",url)):
+            raise TVError("Nhập tên ứng dụng và liên kết HTTPS hợp lệ.")
+        for alias in title.split("|"):
+            key=normalize(alias)
+            if not key or key in apps:
+                raise TVError("Tên ứng dụng trống hoặc trùng.")
+            apps[key]=(title.split("|")[0].strip(),url)
+    return apps
 
 
 def record(p, devices, nets):
@@ -140,6 +198,11 @@ def record(p, devices, nets):
     if not isinstance(d["ir"],dict) or any(k not in KEYS+("power_on",) or not isinstance(v,str) or len(v)>120 for k,v in d["ir"].items()):
         raise TVError("Ánh xạ IR không hợp lệ.")
     d["identity"] = str(p.get("identity") or "")[:240]
+    d["apps"]=p.get("apps",devices.get(uid,{}).get("apps",{}))
+    d["room_default"]=p.get("room_default",devices.get(uid,{}).get("room_default",False)) is True
+    if d["room_default"] and not normalize(d["room"]):
+        raise TVError("Nhập tên phòng trước khi đặt TV ưu tiên.")
+    applications(d)
     for other in devices.values():
         if uid != other["id"] and (names(d) & names(other) or (d["ip"] and d["ip"] == other["ip"])):
             raise TVError("Tên hoặc IP trùng. Sửa thiết bị đã lưu để thêm giao thức.")
@@ -170,7 +233,11 @@ async def discover(seconds):
         d = found.setdefault(host,dict(ip=host,name=name[:80],protocols=[],identity=identity[:240]))
         if proto not in d["protocols"]:
             d["protocols"].append(proto)
-        if identity.startswith("uuid:"):
+        # Cast and Android Remote can advertise the same TV in either order.
+        if proto=="google_cast":
+            d["name"] = name[:80]
+            d["identity"] = identity[:240]
+        elif identity.startswith("uuid:") and "google_cast" not in d["protocols"]:
             d["identity"] = identity[:240]
     async def listen(s):
         while True:

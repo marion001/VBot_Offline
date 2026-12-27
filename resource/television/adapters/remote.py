@@ -4,13 +4,16 @@ import json
 import os
 from pathlib import Path
 import sys
+from urllib.parse import quote_plus
 
 ANDROID_KEYS = dict(volume_up="VOLUME_UP",volume_down="VOLUME_DOWN",mute="VOLUME_MUTE",
+                    input="TV_INPUT", forward="MEDIA_FAST_FORWARD", rewind="MEDIA_REWIND",
                     play="MEDIA_PLAY",pause="MEDIA_PAUSE",stop="MEDIA_STOP",next="MEDIA_NEXT",
                     previous="MEDIA_PREVIOUS",ok="DPAD_CENTER",power_off="SLEEP",power_on="WAKEUP",
                     **{k:"DPAD_"+k.upper() for k in ("up","down","left","right")})
 NATIVE_KEYS = dict(volume_up="VOLUP",volume_down="VOLDOWN",previous="REWIND",next="FF",
-                   ok="ENTER",back="RETURN",power_off="POWEROFF")
+                   ok="ENTER",back="RETURN",power_off="POWEROFF",channel_up="CHUP",channel_down="CHDOWN",
+                   input="SOURCE",forward="FF",rewind="REWIND")
 
 
 class Remote:
@@ -27,6 +30,14 @@ class Remote:
         if self.proto == "android_tv":
             from androidtvremote2 import AndroidTVRemote
             self.client = AndroidTVRemote("VBot",str(base/"cert.pem"),str(base/"key.pem"),ip)
+            self.volume_changed=asyncio.Event()
+            self.client.add_volume_info_updated_callback(lambda _: self.volume_changed.set())
+            def update(_):
+                self.snapshot={"app":self.client.current_app,"power":self.client.is_on,
+                               "volume":self.client.volume_info}
+            self.client.add_current_app_updated_callback(update)
+            self.client.add_is_on_updated_callback(update)
+            self.client.add_volume_info_updated_callback(update)
             await self.client.async_generate_cert_if_missing()
             if pair:
                 await self.client.async_start_pairing()
@@ -51,6 +62,7 @@ class Remote:
             if not self.client.client_key:
                 raise PermissionError()
             path.write_text(self.client.client_key)
+            path.chmod(0o600)
         elif self.proto == "samsung":
             from samsungtvws import SamsungTVWS
             path = base/"samsung.key"
@@ -59,8 +71,38 @@ class Remote:
             self.client = SamsungTVWS(host=ip,port=8002,name="VBot",timeout=30 if pair else self.timeout,
                                       token_file=str(path),key_press_delay=0.2)
             await asyncio.to_thread(self.client.open)
+            if path.exists():
+                path.chmod(0o600)
         else:
             raise ValueError()
+
+    async def adjust_android(self,action,value):
+        c=self.client
+        info=c.volume_info or {}
+        top,level=info.get("max"),info.get("level")
+        if not isinstance(top,int) or top<=0 or not isinstance(level,int) or not 0<=level<=top:
+            return {"problem":"TV chưa cung cấp mức âm lượng."}
+        if info.get("muted"):
+            return {"problem":"TV đang tắt tiếng. Hãy bật tiếng trước khi chỉnh."}
+        goal=round(top*value/100)+(level if action=="adjust_volume" else 0)
+        goal=max(0,min(goal,top))
+        direction=1 if goal>level else -1
+        end=asyncio.get_running_loop().time()+9
+        for _ in range(100):
+            if direction*(goal-level)<=0 or asyncio.get_running_loop().time()>=end:
+                break
+            self.volume_changed.clear()
+            c.send_key_command("VOLUME_UP" if direction>0 else "VOLUME_DOWN")
+            try:
+                await asyncio.wait_for(self.volume_changed.wait(),.8)
+            except asyncio.TimeoutError:
+                return {"problem":"TV chưa xác nhận mức âm lượng mới. Đã dừng gửi phím."}
+            current=(c.volume_info or {}).get("level")
+            if not isinstance(current,int) or direction*(current-level)<=0:
+                return {"problem":"TV không thay đổi âm lượng như yêu cầu."}
+            level=current
+            await asyncio.sleep(.06)
+        return {"percent":round(level*100/top),"reached":level==goal}
 
     async def send(self, action, value):
         c = self.client
@@ -74,9 +116,38 @@ class Remote:
         if self.pending:
             raise PermissionError()
         if self.proto == "android_tv":
+            if action in ("connected","snapshot"):
+                protocol=getattr(c,"_remote_message_protocol",None)
+                transport=getattr(protocol,"transport",None)
+                if not transport or transport.is_closing() or protocol.on_con_lost.done():
+                    return False
+                if action=="connected":
+                    return True
+                return getattr(self,"snapshot",None) or {"app":c.current_app,"power":c.is_on,"volume":c.volume_info}
             if action == "status":
-                return {"app":c.current_app}
-            if action == "youtube":
+                if not c.current_app and c.is_on:
+                    await asyncio.sleep(.25)
+                return {"app":c.current_app,"power":c.is_on,"volume":c.volume_info}
+            if action in ("adjust_volume","set_volume"):
+                return await self.adjust_android(action,value)
+            if action=="search":
+                c.send_launch_app_command("https://www.youtube.com/results?search_query="+quote_plus(value))
+            elif action=="text":
+                keys={" ":"SPACE",".":"PERIOD","-":"MINUS"}
+                for char in value:
+                    c.send_key_command("KEYCODE_"+keys.get(char,char.upper()))
+                    await asyncio.sleep(.08)
+            elif action == "open_app":
+                c.send_launch_app_command(value)
+            elif action in ("channel","digit"):
+                for digit in str(value):
+                    c.send_key_command("KEYCODE_"+digit)
+                    await asyncio.sleep(.14)
+                if action=="channel":
+                    c.send_key_command("DPAD_CENTER")
+            elif action=="hdmi":
+                c.send_key_command("TV_INPUT_HDMI_"+str(value))
+            elif action == "youtube":
                 c.send_launch_app_command("https://www.youtube.com/watch?v="+value)
             else:
                 c.send_key_command(ANDROID_KEYS.get(action,action.upper()))
@@ -84,7 +155,7 @@ class Remote:
         elif self.proto == "google_cast":
             m = c.media_controller
             if action == "status":
-                return {"app":c.app_display_name,"state":m.status.player_state}
+                return {"app":c.app_display_name,"state":m.status.player_state,"title":m.status.title,"artist":m.status.artist}
             if action == "youtube":
                 if not self.youtube:
                     from pychromecast.controllers.youtube import YouTubeController
@@ -99,6 +170,17 @@ class Remote:
                 await asyncio.to_thread(controller.play_video,value)
             elif action == "play_url":
                 await asyncio.to_thread(m.play_media,value,"audio/mpeg")
+            elif action == "seek":
+                position=m.status.adjusted_current_time
+                if position is None or not m.status.supports_seek:
+                    from ..core import TVError
+                    raise TVError("Nội dung Cast hiện tại không hỗ trợ tua.")
+                await asyncio.to_thread(m.seek,max(0,position+value))
+            elif action == "adjust_volume":
+                level=c.status.volume_level
+                if level is None:
+                    return {"problem":"Cast chưa báo mức âm lượng."}
+                await asyncio.to_thread(c.set_volume,max(0,min(1,level+value/100)))
             elif action == "set_volume":
                 await asyncio.to_thread(c.set_volume,value/100)
             elif action == "mute":
@@ -108,21 +190,50 @@ class Remote:
             else:
                 await asyncio.to_thread(getattr(m,action))
         elif self.proto == "lg_webos":
+            if action == "connected":
+                return c.is_connected()
             if action == "status":
-                return {"app":await c.get_current_app()}
+                app = await c.get_current_app()
+                volume = {}
+                if type(c.volume) is int and 0 <= c.volume <= 100:
+                    volume.update(level=c.volume, max=100)
+                if type(c.muted) is bool:
+                    volume["muted"] = c.muted
+                return {"app":app, "volume":volume, "power":c.is_on}
+            if action == "hdmi":
+                await c.set_input("HDMI_" + str(value))
+                return
+            if action in ("channel_up","channel_down","forward","rewind","stop"):
+                await getattr(c, "fast_forward" if action=="forward" else action)()
+                return
             if action == "youtube":
                 await c.launch_app_with_content_id("youtube.leanback.v4","v="+value)
             elif action == "set_volume":
                 await c.set_volume(value)
             elif action == "mute":
-                await c.set_mute(True)
+                muted = await c.get_muted()
+                if type(muted) is not bool:
+                    raise ConnectionError("No mute state")
+                await c.set_mute(not muted)
             elif action in ("power_off","volume_up","volume_down","pause","play"):
                 await getattr(c,action)()
             else:
                 await c.button({"ok":"ENTER","next":"FASTFORWARD","previous":"REWIND"}.get(action,action.upper()))
         elif self.proto == "samsung":
+            if action == "connected":
+                return bool(c.connection and c.connection.connected)
             if action == "status":
-                return {"connected":bool(self.client.connection and self.client.connection.connected)}
+                if not c.connection or not c.connection.connected:
+                    raise ConnectionError("TV disconnected")
+                info = await asyncio.to_thread(c.rest_device_info)
+                state = str((info.get("device") or {}).get("PowerState", "")).lower()
+                return {"connected":True, "power":{"on":True,"off":False,"standby":False}.get(state)}
+            if action in ("digit","channel"):
+                for digit in str(value):
+                    await asyncio.to_thread(c.send_key, "KEY_"+digit)
+                if action == "channel":
+                    await asyncio.to_thread(c.send_key, "KEY_ENTER")
+                return
             await asyncio.to_thread(c.send_key,"KEY_"+NATIVE_KEYS.get(action,action.upper()))
 
     async def close(self):
@@ -139,7 +250,10 @@ class Remote:
 
 
 async def android_worker():
-    # Private import path prevents loading the Android protobuf runtime into VBot.
+    # Reserve stdout exclusively for replies, including during optional imports.
+    replies = sys.stdout
+    sys.stdout = sys.stderr
+    # The adapter directory only supplies protobuf on legacy installations.
     sys.path.insert(0,str(Path.home()/".local/share/vbot/television/android_tv"))
     os.umask(0o077)
     client = None
@@ -156,9 +270,9 @@ async def android_worker():
                     result = None
                 else:
                     result = await client.send(p["op"],p.get("value"))
-                print(json.dumps({"ok":True,"data":result}),flush=True)
+                print(json.dumps({"ok":True,"data":result}),file=replies,flush=True)
             except Exception as e:
-                print(json.dumps({"error":type(e).__name__}),flush=True)
+                print(json.dumps({"error":type(e).__name__}),file=replies,flush=True)
     finally:
         if client:
             await client.close()

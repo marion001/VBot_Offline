@@ -1,4 +1,52 @@
 <?php
+function vbotTvPresets(): array {
+  static $presets;
+  if ($presets===null) {
+    $file=dirname(__DIR__,2).'/resource/television/actions.json';
+    $presets=is_readable($file)?json_decode((string)file_get_contents($file),true):[];
+    if (!is_array($presets)) $presets=[];
+  }
+  return $presets;
+}
+
+function vbotTvActionValid(string $value): bool {
+  return preg_match('/^tv:(?:default|[0-9a-f]{32}):([a-z0-9_]{1,32})$/D',$value,$m)
+    && isset(vbotTvPresets()[$m[1]]);
+}
+
+function vbotTvActionOptions(array $config): array {
+  if (empty($config['television']['active'])) return [];
+  $options=[];
+  foreach (vbotTvPresets() as $key=>$item) $options['tv:default:'.$key]='TV mặc định · '.$item[0];
+  $port=(int)($config['api']['port']??0);
+  if (empty($config['api']['active']) || !$port || !function_exists('curl_init')) return $options;
+  $headers=['Content-Type: application/json'];
+  if (!empty($config['api']['auth']['active'])) $headers[]='VBot-API-Key: '.($config['api']['auth']['api_key']??'');
+  $ch=curl_init('http://127.0.0.1:'.$port.'/television');
+  curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>'{"action":"list"}',
+    CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_PROXY=>'',
+    CURLOPT_CONNECTTIMEOUT_MS=>250,CURLOPT_TIMEOUT_MS=>1200]);
+  $data=json_decode((string)curl_exec($ch),true);
+  curl_close($ch);
+  if (empty($data['success'])) return $options;
+  foreach ($data['devices']??[] as $device) {
+    $id=$device['id']??'';
+    if (!preg_match('/^[0-9a-f]{32}$/D',$id)) continue;
+    $label=(!empty($device['room'])?$device['room'].' · ':'').($device['name']??$id);
+    $available=[];
+    foreach ($device['protocols']??[] as $protocol) {
+      $keys=$protocol==='ir'?array_keys($device['ir']??[]):($data['caps'][$protocol]??[]);
+      foreach ($keys as $key) $available[$key]=true;
+    }
+    if (!empty($device['mac'])) $available['power_on']=true;
+    if (isset($available['power_off'])) $available['sleep']=true;
+    foreach (vbotTvPresets() as $key=>$item) {
+      if (isset($available[$item[1]])) $options['tv:'.$id.':'.$key]='TV · '.$label.' · '.$item[0];
+    }
+  }
+  return $options;
+}
+
 function vbotActionRegistryStatic(): array
 {
   static $actions = null;
@@ -34,6 +82,8 @@ function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=fal
   $btVoicePath = $root.'/resource/bluetooth/voice_commands.json';
   $cacheKey = hash('sha256', serialize([
     $includeDeviceActions,
+    $Config['television']['active'] ?? false,
+    $Config['api']['port'] ?? null,
     $Config['smart_config']['led']['led_type'] ?? '',
     $Config['media_player']['radio_data'] ?? [],
     $Config['wake_on_lan']['active'] ?? null,
@@ -71,6 +121,7 @@ function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=fal
     }
   }
   if (!$includeDeviceActions) return $options;
+  $options+=vbotTvActionOptions($Config);
   $btVoiceCfg = is_file($btVoicePath) && (@filesize($btVoicePath) ?: 0) <= 262144
     ? json_decode((string)@file_get_contents($btVoicePath), true) : [];
   $btSavedEntries = [];
@@ -222,6 +273,7 @@ function vbotActionRegistryNormalize(array $Config, $action): string
 {
   $action = trim((string)$action);
   if (strpos($action, 'vbot_action:') === 0) $action = substr($action, 12);
+  if (vbotTvActionValid($action)) return $action;
   if (array_key_exists($action, vbotActionRegistryOptions($Config, true))) return $action;
   if (array_key_exists($action, vbotActionRegistryOptions($Config))) return $action;
   if (preg_match('/^(?:toggle:)?(?:(?:routine|wol):[A-Za-z0-9_-]{1,64}|playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12}|ir:[0-9a-f]{40}|tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|hass:[A-Za-z0-9_-]{1,220})$/D', $action)

@@ -6,9 +6,7 @@ if (!empty($Config['contact_info']['user_login']['active']) &&
     (empty($_SESSION['user_login']) || time()-($_SESSION['user_login']['login_time']??time())>43200)) {
     header('Location: Login.php'); exit;
 }
-if (empty($_SESSION['vbot_csrf_token'])) $_SESSION['vbot_csrf_token']=bin2hex(random_bytes(32));
-$tvToken=$_SESSION['vbot_csrf_token'];
-session_write_close();
+// html_head.php creates the shared token and releases the session lock.
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html><html lang="vi"><?php include 'html_head.php'; ?><body>
@@ -37,19 +35,94 @@ header('Cache-Control: no-store');
 <label class="form-label" for="tvProtocol">Giao thức</label>
 <select class="form-select mb-3" id="tvProtocol"></select>
 <button id="tvPair" class="btn btn-outline-primary mb-2">Ghép đôi</button>
+<button id="tvPin" hidden class="btn btn-primary mb-2">Nhập PIN đang hiện trên TV</button>
 <button id="tvClose" class="btn btn-outline-secondary mb-2">Đóng kết nối</button>
-<div class="form-text mb-3">Chọn từng giao thức để ghép đôi. Với LG và Samsung, xác nhận trên TV. Các nút là lệnh có thể thử, tùy model.</div>
-<div class="d-flex gap-2 flex-wrap mb-3" id="tvKeys"></div>
-<div class="input-group mb-3"><input class="form-control" id="tvVolume" type="number" min="0" max="100" value="25" aria-label="Âm lượng"><button class="btn btn-outline-primary" id="tvSet">Đặt âm lượng %</button></div>
+<div class="form-text mb-3" id="tvPairHint" role="status"></div>
+<style>
+#tvKeys{box-sizing:border-box;max-width:330px;margin:1rem auto 1.5rem;padding:16px 12px;border-radius:32px;background:linear-gradient(155deg,#243856,#101b30 75%);color:#fff;box-shadow:0 8px 18px #10244930,inset 0 1px 2px #ffffff45}
+#tvKeys:empty{display:none}
+#tvKeys .remote-row{display:flex;justify-content:center;gap:4px}
+#tvKeys .remote-result:not(:empty){margin:10px 0;padding:9px;background:#09162b;border-radius:12px;color:#a7e6ff;text-align:center;overflow-wrap:anywhere;font-size:14px}
+#tvKeys .remote-result.error{color:#ffb5b5}
+#tvKeys button{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:48px;border:0;border-radius:16px;padding:4px 0;background:#ffffff0e;color:inherit;font-family:inherit;font-weight:500;touch-action:manipulation}
+#tvKeys button{font-size:12px;line-height:1.3}
+#tvKeys i{font-size:21px}
+#tvKeys [data-key=power_on]{color:#76efc1}
+#tvKeys [data-key=power_off]{color:#ff939c}
+#tvKeys .remote-pad{display:grid;margin:14px auto;width:min(100%,192px);aspect-ratio:1;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);grid-template-areas:". up ." "left ok right" ". down .";border-radius:50%;background:#304560;box-shadow:inset 0 1px 2px #ffffff40,0 4px 8px #0003}
+#tvKeys .remote-pad button{border-radius:50%;background:transparent;font-size:17px;font-weight:700}
+#tvKeys .remote-pad [data-key=ok]{background:#2668eb;box-shadow:0 2px 8px #0004}
+#tvKeys .remote-audio{margin-top:12px;border-top:1px solid #ffffff26;padding-top:12px}
+#tvKeys .remote-media{margin-top:8px}
+#tvKeys .remote-media button{font-size:11px}
+#tvKeys button:hover{background:#ffffff25}
+#tvKeys button:focus-visible{outline:3px solid #95dbff}
+#tvKeys button:active{transform:scale(.94);background:#2765c5}
+</style>
+<style>
+#tvConsole.expanded{position:fixed;inset:0;z-index:1060;background:#eef3fa;overflow:auto;padding:1rem;overscroll-behavior:contain}
+#tvConsole.expanded>div:not(#tvKeys){max-width:420px;margin:auto}
+#tvKeys details{margin-top:12px;text-align:center}
+#tvVoiceGuide summary{display:flex;cursor:pointer;list-style:none}
+#tvVoiceGuide summary::-webkit-details-marker{display:none}
+#tvVoiceGuide .badge{flex-shrink:0}
+#tvVoiceGuide li{padding:.25rem 0;overflow-wrap:anywhere}
+#tvKeys summary{padding:8px;color:#b5d7ff}
+#tvKeys .tv-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#tvKeys [data-key^=volume]{touch-action:none;user-select:none}
+</style>
+<div id="tvConsole">
+<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+<label class="form-check form-switch mb-0"><input type="checkbox" class="form-check-input" id="tvLive"> Theo dõi trực tiếp</label>
+<button type="button" class="btn btn-sm btn-outline-primary" id="tvExpand">Toàn màn hình</button></div>
+<div class="text-center small py-2" id="tvLiveInfo" role="status"></div>
+<div id="tvKeys" role="group" aria-label="Điều khiển TV"></div>
+<div class="form-text mb-3">Giữ phím âm lượng để chỉnh liên tục. Dùng phím mũi tên, Enter, số và +/− khi remote ở toàn màn hình. Esc để thoát.</div>
+</div>
+<details class="mb-3"><summary class="fw-bold">Hẹn giờ và nguồn</summary>
+<p class="form-text">Hẹn giờ cần VBot đang chạy. Khởi động lại VBot hoặc sửa thiết bị sẽ hủy hẹn.</p>
+<div class="input-group mb-2"><input type="number" class="form-control" id="tvMinutes" aria-label="Số phút" min="1" max="1440" value="30"><span class="input-group-text">phút</span>
+<button class="btn btn-primary" id="tvSleep">Hẹn tắt</button><button class="btn btn-outline-secondary" id="tvCancelSleep">Hủy hẹn tắt</button></div>
+<div class="input-group mb-2"><input type="time" class="form-control" id="tvClock" value="22:00" aria-label="Giờ bật hoặc tắt theo đồng hồ loa">
+<button class="btn btn-outline-primary" id="tvAt">Hẹn theo giờ loa</button>
+<button class="btn btn-outline-secondary" id="tvRemaining">Còn bao lâu?</button></div>
+<div class="d-flex gap-2 flex-wrap mb-2">
+<button type="button" class="btn btn-outline-success" id="tvWake">Hẹn bật sau số phút trên</button>
+<button type="button" class="btn btn-outline-success" id="tvWakeAt">Hẹn bật theo giờ loa</button>
+<button type="button" class="btn btn-outline-secondary" id="tvWakeQuery">Còn bao lâu nữa bật?</button>
+<button type="button" class="btn btn-outline-secondary" id="tvCancelWake">Hủy hẹn bật</button>
+</div>
+<div id="tvWakeDeadline" class="form-text" role="status"></div>
+<div id="tvDeadline" class="form-text" role="status"></div>
+<button class="btn btn-outline-danger mt-2" id="tvAllOff">Tắt tất cả TV</button></details>
+<div id="tvAppPanel" class="mb-3" hidden>
+<h6 class="fw-bold">Mở ứng dụng trên Android TV</h6>
+<div id="tvApps" class="d-flex gap-2 flex-wrap"></div>
+<div class="form-text">TV cần cài ứng dụng và hỗ trợ mở bằng liên kết. Bấm Trạng thái để kiểm tra ứng dụng đang mở.</div>
+</div>
+<div class="d-flex gap-2 align-items-center mb-3"><input class="form-range" id="tvVolume" type="range" min="0" max="100" value="25" aria-label="Âm lượng"><button class="btn btn-outline-primary text-nowrap" id="tvSet">Đặt 25%</button></div>
+<div class="d-flex flex-wrap gap-2 mb-3" id="tvDelta">
+<button class="btn btn-outline-primary" id="tvQuieter">−5%</button>
+<button class="btn btn-outline-primary" id="tvLouder">+5%</button>
+<button class="btn btn-outline-secondary" id="tvPlaying">Đang phát gì?</button></div>
+<div id="tvTyping" class="mb-3">
+<label for="tvText" class="form-label">Nhập vào ô đang chọn trên Android TV</label>
+<div class="input-group"><input class="form-control" id="tvText" autocomplete="off" maxlength="64" placeholder="nhac tre"><button class="btn btn-outline-primary" id="tvType">Gửi phím</button></div>
+<div class="form-text">Chọn ô nhập trên TV trước. Dùng chữ thường không dấu, số, khoảng trắng, dấu chấm hoặc gạch ngang. Không nhập mật khẩu. Để tìm tiếng Việt có dấu, dùng ô YouTube bên dưới.</div></div>
 <label for="tvMedia" class="form-label">Tên video, ID YouTube hoặc liên kết MP3</label>
 <input class="form-control mb-2" id="tvMedia" maxlength="250" placeholder="Nhạc trẻ remix">
 <button id="tvYoutube" class="btn btn-danger"><i class="bi bi-youtube"></i> Phát YouTube</button>
+<button id="tvSearch" class="btn btn-outline-danger">Tìm trên YouTube</button>
 <button id="tvURL" class="btn btn-outline-primary">Phát MP3</button>
 </div></div>
 </div>
 <div class="col-xl-5"><div class="card"><div class="card-body">
 <h5 class="card-title" id="tvTitle">Thêm TV</h5>
 <form id="tvEditor">
+<label class="form-check mb-3"><input class="form-check-input" type="checkbox" id="tvRoomDefault"> TV ưu tiên khi gọi tên phòng</label>
+<details class="mb-3"><summary>Ứng dụng Android TV tùy chỉnh</summary>
+<label class="form-text" for="tvCustom">Mỗi dòng nhập tên, các tên khác ngăn bằng | và liên kết HTTPS. Ví dụ “Mở ứng dụng Tin tức trên tivi phòng khách”.</label>
+<textarea class="form-control" rows="3" id="tvCustom" placeholder="Tin tức|Thời sự = https://example.org/"></textarea></details>
 <?php foreach (['name'=>'Tên TV','room'=>'Phòng','aliases'=>'Tên khác, cách nhau bằng dấu phẩy','ip'=>'IPv4 trong LAN','mac'=>'MAC cho Wake-on-LAN (tùy chọn)'] as $field=>$label): ?>
 <label class="form-label" for="tv_<?=$field?>"><?=$label?></label>
 <input class="form-control mb-3" id="tv_<?=$field?>" name="<?=$field?>" <?=$field==='name'?'required':''?>>
@@ -62,6 +135,13 @@ header('Cache-Control: no-store');
 <button class="btn btn-success" type="submit">Lưu thiết bị</button>
 <button type="button" class="btn btn-light" id="tvReset">Nhập lại</button>
 </form>
+</div></div>
+<div class="card"><div class="card-body">
+<h5 class="card-title"><i class="bi bi-mic"></i> Hướng dẫn điều khiển TV bằng giọng nói</h5>
+<p>Chọn thiết bị ở mục Điều khiển và ghép đôi. Gọi VBot rồi nói một trong các câu sau.</p>
+<div id="tvVoiceGuide" class="accordion accordion-flush"></div>
+<div class="alert alert-info mt-3 mb-0">Sau một lệnh thành công, bạn có thể gọi VBot và nói ngắn gọn “Tăng âm lượng”, “Tạm dừng” hoặc “Phát tiếp” trong thời gian ghi nhớ TV (mặc định 90 giây). Dừng hoặc tắt TV sẽ kết thúc lượt ghi nhớ.</div>
+<p class="form-text mb-0">Nếu nhiều TV cùng phòng, hãy đặt tên riêng như “Tivi cạnh cửa”. VBot ưu tiên tên bắt đầu bằng “Tivi”, sau đó đến tên khác đầu tiên, phòng và cuối cùng là tên thiết bị.</p>
 </div></div></div>
 </div></section></main>
 <?php include 'html_footer.php';include 'html_js.php'; ?>
@@ -70,29 +150,159 @@ header('Cache-Control: no-store');
 const el=id=>document.getElementById(id), form=el('tvEditor'), target=el('tvTarget'), proto=el('tvProtocol');
 const protocols={android_tv:'Android TV / Google TV',google_cast:'Google Cast',samsung:'Samsung Tizen',lg_webos:'LG webOS',sony:'Sony BRAVIA IP',dlna:'DLNA',ir:'IR qua One Hub'};
 const labels={status:'Trạng thái',power_on:'Bật',power_off:'Tắt',volume_down:'Giảm âm',volume_up:'Tăng âm',mute:'Tắt tiếng',play:'Phát',pause:'Tạm dừng',stop:'Dừng',next:'Bài sau',previous:'Bài trước',home:'Trang chủ',back:'Quay lại',left:'←',up:'↑',ok:'OK',down:'↓',right:'→'};
-let devices=[],caps={},editing='',identity='',busy=false;
+let devices=[],caps={},appsAvailable={},editing='',identity='',busy=false;
+let stream,hold;
+function stopHold(){clearTimeout(hold);hold=null}
+function watch(){
+ stream?.abort();stream=null;
+ const info=el('tvLiveInfo'), id=target.value, protocol=proto.value;
+ info.textContent='';
+ if(!el('tvLive').checked||document.hidden||!id||el('tvLive').disabled)return;
+ stream=new AbortController();
+ const signal=stream.signal;
+ info.textContent='Đang kết nối…';
+ async function read(){
+  let delay=1200;
+  try{
+   const response=await fetch('includes/php_ajax/Television_Control.php',{method:'POST',signal,
+    headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN},body:new URLSearchParams({payload:JSON.stringify({action:'watch',id,protocol})})});
+   if(!response.headers.get('Content-Type')?.includes('text/event-stream'))throw Error((await response.json()).message);
+   const reader=response.body.getReader(), decoder=new TextDecoder();let buffer='';
+   while(!signal.aborted){
+    const {value,done}=await reader.read();if(done)break;
+    buffer+=decoder.decode(value,{stream:true});
+    const blocks=buffer.split('\n\n');buffer=blocks.pop();
+    for(const block of blocks){
+     if(!block.startsWith('data: ')||signal.aborted)continue;
+     const d=JSON.parse(block.slice(6));
+     info.textContent=d.success?'Online · '+statusText(d):'Chưa xác nhận kết nối · '+(d.message||'Kiểm tra TV');
+     info.className='text-center small py-2 '+(d.success?'text-success':'text-warning');
+     if(!d.success)delay=15000;
+    }
+   }
+  }catch(e){if(!signal.aborted){info.textContent=e.message||'Mất kết nối';delay=15000}}
+  if(!signal.aborted)setTimeout(()=>{if(!signal.aborted)read()},delay);
+ }
+ read();
+}
 function message(text,error=false){
  const box=el('tvMessage');box.textContent=text;box.className='alert alert-'+(error?'danger':'info');
 }
+function statusText(d){
+ const s=d.status;
+ if(!s||(!s.app&&!s.state&&!s.volume&&typeof s.power!=='boolean'))return d.message||'TV chưa gửi thông tin trạng thái.';
+ if(s.power===false)return 'TV đang tắt';
+ const apps={'youtube.leanback.v4':'YouTube','com.webos.app.livetv':'Truyền hình','com.google.android.youtube.tv':'YouTube','com.google.android.tvlauncher':'Trang chủ Android TV','com.netflix.ninja':'Netflix'};
+ const states={PLAYING:'Đang phát',PAUSED:'Tạm dừng',IDLE:'Đang chờ',BUFFERING:'Đang tải',UNKNOWN:'Chưa rõ trạng thái phát'};
+ const v=s.volume;
+ const sound=v?.muted?'Đã tắt tiếng':v?.level!=null&&v.max?'Âm lượng '+v.level+'/'+v.max:'';
+ return [s.power===true?'Đang bật':'',s.app&&(apps[s.app]||s.app),s.state&&(states[s.state]||s.state),s.title,s.artist,sound].filter(Boolean).join(' · ');
+}
 async function send(payload){
- if(busy)return null;
+ const display=payload.action==='control'?el('tvRemoteResult'):null;
+ if(busy){
+  if(display)display.textContent='Đang xử lý lệnh trước, vui lòng chờ.';
+  return null;
+ }
+ if(display){
+  display.classList.remove('error');
+  display.textContent=payload.command==='status'?'Đang đọc trạng thái TV…':'Đang gửi lệnh…';
+ }
  busy=true;
  try{
-  if(typeof loading==='function')loading('show');
-  const r=await fetch('includes/php_ajax/Television_Control.php',{method:'POST',headers:{'X-CSRF-Token':<?=json_encode($tvToken)?>},body:new URLSearchParams({payload:JSON.stringify(payload)})});
-  const d=await r.json();
+  if(!display&&typeof loading==='function')loading('show');
+  const r=await fetch('includes/php_ajax/Television_Control.php',{method:'POST',headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN},body:new URLSearchParams({payload:JSON.stringify(payload)})});
+  if(r.status===503)throw Error('Dịch vụ VBot chưa sẵn sàng. Hãy kiểm tra trạng thái TV trước khi gửi lại.');
+  const d=await r.json().catch(()=>{throw Error('Không đọc được phản hồi điều khiển TV. Hãy kiểm tra kết nối.')});
   if(!d.success)throw Error(d.message||'Lệnh TV thất bại.');
-  if(d.message)message(d.message);
+  const detail=['status','now_playing'].includes(payload.command)?statusText(d):d.message;
+  const result=(detail||'Đã gửi lệnh')+(d.protocol?' · '+(protocols[d.protocol]||d.protocol):'');
+  if(display)display.textContent=result;
+  if(payload.command==='power_off'||payload.command==='all_off'){
+   for(const device of devices)if(payload.command==='all_off'||device.id===payload.id)device.sleep_until=null;
+   if(payload.id===target.value||payload.command==='all_off')el('tvDeadline').textContent='';
+  }
+  if(detail&&(!display||display.isConnected))message(result);
   el('tvMode').textContent='· '+d.transport;
   return d;
- }catch(e){message(e.message,true);return null}
- finally{busy=false;if(typeof loading==='function')loading('hide')}
+ }catch(e){
+  if(display){display.classList.add('error');display.textContent=e.message}
+  if(!display||display.isConnected)message(e.message,true);
+  return null
+ }
+ finally{busy=false;if(!display&&typeof loading==='function')loading('hide')}
 }
 function button(parent,label,fn){
  const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-primary';b.textContent=label;b.onclick=fn;parent.append(b);
 }
+function renderRemote(available){
+ const remote=el('tvKeys');
+ remote.replaceChildren();
+ const icons={status:'info-circle',power_on:'power',power_off:'power',back:'arrow-return-left',home:'house-door',
+  volume_down:'volume-down-fill',mute:'volume-mute-fill',volume_up:'volume-up-fill',
+  previous:'skip-start-fill',play:'play-fill',pause:'pause-fill',stop:'stop-fill',next:'skip-end-fill',
+  up:'chevron-up',down:'chevron-down',left:'chevron-left',right:'chevron-right'};
+ const directions={up:'Lên',down:'Xuống',left:'Trái',right:'Phải'};
+ function group(name,keys,style=''){
+  const row=document.createElement('div'),pad=style==='remote-pad';
+  row.className=pad?style:'remote-row '+style;
+  row.setAttribute('role','group');row.setAttribute('aria-label',name);
+  for(const key of keys){
+   if(!available.has(key))continue;
+   const b=document.createElement('button');
+   b.type='button';b.dataset.key=key;b.onclick=()=>control(key);
+   if(key==='volume_up'||key==='volume_down'){
+    let repeated=false;
+    b.onpointerdown=e=>{
+     if(!e.isPrimary||e.button!==0)return;
+     stopHold();repeated=false;b.setPointerCapture(e.pointerId);
+     const end=Date.now()+6000;
+     function repeat(){
+      if(Date.now()>end||!b.isConnected)return stopHold();
+      if(!busy){repeated=true;control(key)}
+      hold=setTimeout(repeat,350);
+     }
+     hold=setTimeout(repeat,480);
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=stopHold;
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=e=>{if(!repeated||!e.detail)control(key);repeated=false};
+   }
+   b.title=directions[key]||labels[key];b.setAttribute('aria-label',b.title);
+   if(pad)b.style.gridArea=key;
+   if(icons[key]){
+    const i=document.createElement('i');i.className='bi bi-'+icons[key];i.setAttribute('aria-hidden','true');b.append(i);
+   }
+   if(!directions[key])b.append(labels[key]);
+   row.append(b);
+  }
+  if(row.childElementCount)remote.append(row);
+ }
+ group('Nguồn và trạng thái',['power_on','status','power_off']);
+ if(Object.keys(labels).some(key=>available.has(key))){
+  const result=document.createElement('div');
+  result.id='tvRemoteResult';result.className='remote-result';
+  remote.append(result);
+ }
+ group('Điều hướng',['up','left','ok','right','down'],'remote-pad');
+ group('Điều hướng ứng dụng',['back','home'],'remote-media');
+ group('Âm lượng',['volume_down','mute','volume_up'],'remote-audio');
+ group('Phát nội dung',['previous','play','pause','stop','next'],'remote-media');
+ function extra(title,items,grid=false){
+  const row=document.createElement('div');row.className=grid?'tv-numbers':'remote-row remote-media';
+  for(const [key,label,value] of items)if(available.has(key))button(row,label,()=>control(key,value));
+  if(!row.childElementCount)return;
+  const panel=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=title;panel.append(summary,row);remote.append(panel);
+ }
+ extra('Kênh và phím số',[...Array.from('123456789',n=>['digit',n,+n]),['channel_down','Kênh −'],['digit','0',0],['channel_up','Kênh +']],true);
+ extra('Nguồn vào',[['input','Nguồn'],...[1,2,3,4].map(n=>['hdmi','HDMI '+n,n])]);
+ extra('Tua video',[['rewind','Tua lùi'],['forward','Tua tiến'],['seek','−30 giây',-30],['seek','+30 giây',30]]);
+}
 function edit(d={}){
  form.reset();editing=d.id||'';identity=d.identity||'';
+ el('tvRoomDefault').checked=!!d.room_default;
+ el('tvCustom').value=Object.entries(d.apps||{}).map(([k,v])=>k+' = '+v).join('\n');
  for(const k of ['name','room','aliases','ip','mac'])form.elements[k].value=k==='aliases'?(d[k]||[]).join(', '):d[k]||'';
  el('tvIR').value=JSON.stringify(d.ir||{});
  el('tvTitle').textContent=editing?'Sửa '+d.name:'Thêm TV';
@@ -117,7 +327,7 @@ function row(parent,d,saved){
 }
 async function load(){
  const data=await send({action:'list'});if(!data)return;
- devices=data.devices;caps=data.caps;
+ devices=data.devices;caps=data.caps;appsAvailable=data.apps||{};
  const box=el('tvSaved');box.replaceChildren();target.replaceChildren();
  for(const d of devices){row(box,d,true);target.add(new Option(d.name,d.id))}
  if(!devices.length)box.textContent='Chưa lưu TV nào.';
@@ -136,23 +346,165 @@ function render(){
   for(const p of (proto.value?[proto.value]:d.protocols))for(const k of (p==='ir'?Object.keys(d.ir):caps[p]||[]))available.add(k);
   if(d.mac&&!proto.value)available.add('power_on');
  }
- el('tvKeys').replaceChildren();
- for(const [key,label] of Object.entries(labels))if(available.has(key))button(el('tvKeys'),label,()=>control(key));
- el('tvPair').disabled=!['android_tv','samsung','lg_webos','sony'].includes(proto.value);
- el('tvSet').disabled=!available.has('set_volume');el('tvYoutube').disabled=!available.has('youtube');el('tvURL').disabled=!available.has('play_url');
+ renderRemote(available);
+ el('tvTyping').hidden=!available.has('text');
+ el('tvText').value='';
+ el('tvSearch').hidden=!available.has('search');
+ el('tvQuieter').hidden=el('tvLouder').hidden=!available.has('adjust_volume');
+ el('tvPlaying').hidden=!available.has('status');
+ stopHold();el('tvLive').disabled=!available.has('status')||!!d?.pin_pending;
+ el('tvLive').checked=false;watch();
+ for(const id of ['tvWake','tvWakeAt','tvWakeQuery','tvCancelWake'])el(id).disabled=!(d?.mac&&d?.ip);
+ el('tvWakeDeadline').textContent=d?.wake_until>Date.now()/1000?'Hẹn gửi Wake-on-LAN lúc '+new Date(d.wake_until*1000).toLocaleString('vi-VN'):'Hẹn bật cần lưu IP, MAC và bật Wake-on-LAN trên TV.';
+ el('tvDeadline').textContent=d?.sleep_until>Date.now()/1000?'Hẹn tắt lúc '+new Date(d.sleep_until*1000).toLocaleString('vi-VN'):'';
+ const shortcuts=el('tvApps');shortcuts.replaceChildren();
+ if(available.has('open_app')){
+  for(const [key,title] of Object.entries(appsAvailable)){
+   button(shortcuts,title,()=>control('open_app',key));
+   shortcuts.lastElementChild.className='btn rounded-pill '+(key==='youtube'?'btn-danger':'btn-outline-primary');
+  }
+  for(const name of Object.keys(d?.apps||{})){
+   const title=name.split('|')[0].trim();
+   button(shortcuts,title,()=>control('open_app',title));
+  }
+ }
+ el('tvAppPanel').hidden=!shortcuts.childElementCount;
+ const guide=el('tvVoiceGuide'), tv=d?.spoken_name||'tivi phòng khách';
+ guide.replaceChildren();
+ const examples=[
+  ['Hẹn bật bằng Wake-on-LAN',d?.mac?[['power_on','Bật',' sau 15 phút'],['power_on','Hẹn bật',' lúc 7 giờ sáng'],['power_on','Hủy hẹn bật']]:[]],
+  ['Hẹn giờ tắt',[['power_off','Tắt',' sau 30 phút'],['power_off','Tắt',' lúc 10 giờ tối'],['power_off','Bao lâu nữa',' tắt?'],['power_off','Hủy hẹn tắt']]],
+  ['Trạng thái và nguồn',[['status','Kiểm tra'],['power_on','Bật'],['power_off','Tắt']]],
+  ['Tìm kiếm và phát nội dung',[['youtube','Mở nhạc trẻ remix lên'],['youtube','Phát phim hoạt hình trên'],['search','Tìm phim hành động trên'],['status','', ' đang phát bài gì?']]],
+  ['Mở ứng dụng',[...Object.values(appsAvailable).map(title=>['open_app','Mở '+title+' trên']),
+   ...Object.keys(d?.apps||{}).flatMap(names=>names.split('|').map(name=>['open_app','Mở ứng dụng '+name.trim()+' trên']))]],
+  ['Kênh và nguồn vào',[['hdmi','Chuyển',' sang HDMI 2'],['input','Chuyển nguồn trên'],['channel','Chuyển',' sang kênh 5'],['channel_up','Kênh tiếp theo trên'],['channel_down','Kênh trước trên']]],
+  ['Âm lượng',[['volume_up','Tăng âm lượng'],['volume_down','Giảm âm lượng'],['mute','Tắt tiếng'],['set_volume','Đặt âm lượng',' 50 phần trăm'],['adjust_volume','Tăng âm lượng',' thêm 10 phần trăm'],['adjust_volume','Giảm âm lượng',' đi 5 phần trăm']]],
+  ['Tua video',[['forward','Tua tiến trên'],['rewind','Tua lùi trên'],['seek','Tua tiến 30 giây trên'],['seek','Tua lùi 30 giây trên']]],
+  ['Điều khiển phát',[['pause','Tạm dừng'],['play','Phát tiếp'],['next','Chuyển bài'],['previous','Bài trước'],['stop','Dừng']]],
+  ['Điều hướng',[['home','Về trang chủ'],['back','Quay lại'],['left','Sang trái trên'],['right','Sang phải trên'],['up','Di chuyển lên trên'],['down','Di chuyển xuống trên'],['ok','Chọn OK trên']]]
+ ];
+ for(const [heading,commands] of examples){
+  const list=document.createElement('ul');
+  for(const [key,phrase,end=''] of commands){
+   if(d&&!available.has(key))continue;
+   const item=document.createElement('li');
+   const sentence=(phrase+' '+tv+end).trim();
+   item.textContent=sentence.charAt(0).toUpperCase()+sentence.slice(1)+(end.endsWith('?')?'':'.');list.append(item);
+  }
+  if(list.childElementCount){
+   const group=document.createElement('details');
+   group.className='accordion-item';
+   const title=document.createElement('summary');
+   title.className='accordion-button collapsed fw-semibold gap-2 py-3 px-2';
+   title.textContent=heading;
+   const count=document.createElement('span');
+   count.className='badge rounded-pill bg-secondary';
+   count.textContent=list.childElementCount+' câu';
+   title.append(count);
+   group.addEventListener('toggle',()=>title.classList.toggle('collapsed',!group.open));
+   list.className='mb-0 py-2 ps-4 pe-2 text-break';
+   group.append(title,list);
+   guide.append(group);
+  }
+ }
+ if(devices.length>1){
+  const note=document.createElement('p');note.className='text-danger';
+  note.textContent='“Tắt tất cả tivi” gửi lệnh tắt tới mọi TV đã lưu, kể cả TV ở phòng khác.';
+  guide.append(note);
+ }
+ el('tvPair').disabled=!d||!['android_tv','samsung','lg_webos','sony'].includes(proto.value);
+ const android=d&&d.protocols.includes('android_tv');
+ el('tvPin').hidden=!(android&&d.pin_pending);
+ el('tvPairHint').textContent=!d?'Chọn một TV đã lưu.':
+  ['lg_webos','samsung'].includes(proto.value)?
+   ((d.paired||[]).includes(proto.value)?'Đã lưu khóa trên loa. Nếu TV đã xóa quyền, hãy ghép đôi lại.':
+    'Bật TV, nhấn Ghép đôi rồi chọn Cho phép trên màn hình TV. Chỉ ghép đôi từng TV một.'):
+  android&&(!proto.value||proto.value==='android_tv')?
+   (d.android_paired?'Đã lưu ghép đôi Android TV. Chế độ Tự chọn ưu tiên mở YouTube trực tiếp trên TV.':
+    'Để phát YouTube trực tiếp, chọn Android TV / Google TV, nhấn Ghép đôi và nhập mã trên TV trong 90 giây. Nếu Cast chỉ hiện Ready to cast, hãy thử cách này.'):
+   'Chọn từng giao thức để ghép đôi. Với LG và Samsung, xác nhận trên TV.';
+ el('tvVolume').disabled=el('tvSet').disabled=!available.has('set_volume');el('tvYoutube').disabled=!available.has('youtube');el('tvURL').disabled=!available.has('play_url');
  el('tvClose').disabled=!d;
 }
 function control(command,value){if(target.value)return send({action:'control',id:target.value,protocol:proto.value,command,value})}
 target.onchange=refresh;proto.onchange=render;
-el('tvClose').onclick=()=>send({action:'cancel',id:target.value});
+el('tvLive').onchange=watch;
+el('tvVolume').oninput=e=>el('tvSet').textContent='Đặt '+e.target.value+'%';
+el('tvExpand').onclick=()=>{const big=el('tvConsole').classList.toggle('expanded');el('tvExpand').textContent=big?'Thu nhỏ':'Toàn màn hình';el('tvExpand').blur()};
+window.addEventListener('blur',stopHold);
+window.addEventListener('pagehide',()=>{stopHold();stream?.abort()});
+document.addEventListener('visibilitychange',()=>{stopHold();watch()});
+document.addEventListener('keydown',e=>{
+ if(!el('tvConsole').classList.contains('expanded')||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='Escape')return el('tvExpand').click();
+ if(e.target.closest('button,input,textarea,select,summary'))return;
+ const key=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok','+':'volume_up','-':'volume_down'})[e.key];
+ if(key){e.preventDefault();if(!busy)el('tvKeys').querySelector('[data-key="'+key+'"]')?.click()}
+ else if(/^\d$/.test(e.key)&&!e.repeat&&el('tvKeys').querySelector('.tv-numbers'))control('digit',+e.key);
+});
+async function sleepTimer(n){
+ const d=devices.find(x=>x.id===target.value);
+ if(!d||!Number.isInteger(n))return;
+ const result=await control('sleep',n);
+ if(result?.success){d.sleep_until=result.sleep_until;if(target.value===d.id)el('tvDeadline').textContent=result.message}
+}
+el('tvSleep').onclick=()=>{if(el('tvMinutes').reportValidity())sleepTimer(el('tvMinutes').valueAsNumber)};
+el('tvCancelSleep').onclick=()=>sleepTimer(0);
+async function clockAction(command,value){
+ const d=devices.find(x=>x.id===target.value);if(!d)return;
+ const result=await control(command,value);
+ if(result?.success&&command.startsWith('wake')){
+  d.wake_until=result.wake_until;
+  if(target.value===d.id)el('tvWakeDeadline').textContent=result.message;
+  return;
+ }
+ if(result?.success){d.sleep_until=result.sleep_until;if(target.value===d.id)el('tvDeadline').textContent=result.message}
+}
+el('tvWake').onclick=()=>{if(el('tvMinutes').reportValidity())clockAction('wake',el('tvMinutes').valueAsNumber)};
+el('tvWakeAt').onclick=()=>clockAction('wake_at',el('tvClock').value);
+el('tvWakeQuery').onclick=()=>clockAction('wake_query');
+el('tvCancelWake').onclick=()=>clockAction('wake',0);
+el('tvAt').onclick=()=>clockAction('sleep_at',el('tvClock').value);
+el('tvRemaining').onclick=()=>clockAction('sleep_query');
+el('tvSearch').onclick=()=>control('search',el('tvMedia').value.trim());
+el('tvPlaying').onclick=()=>control('now_playing');
+el('tvQuieter').onclick=()=>control('adjust_volume',-5);
+el('tvLouder').onclick=()=>control('adjust_volume',5);
+el('tvType').onclick=()=>control('text',el('tvText').value);
+el('tvAllOff').onclick=()=>{if(confirm('Tắt tất cả TV đã lưu?'))control('all_off')};
+el('tvClose').onclick=async()=>{
+ el('tvLive').checked=false;watch();
+ const id=target.value;
+ if(await send({action:'cancel',id})){
+  const saved=devices.find(x=>x.id===id);
+  if(saved)saved.pin_pending=false;
+  render();
+ }
+};
+async function finishPair(id, hint){
+ const saved=devices.find(x=>x.id===id);
+ if(!saved)return;
+ saved.pin_pending=true;
+ render();
+ const pin=prompt(hint);
+ if(!pin)return;
+ if(!/^[a-f0-9]{6}$/i.test(pin.trim()))return message('Nhập đủ sáu ký tự PIN trên TV.',true);
+ const result=await send({action:'pin',id,value:pin.trim().toUpperCase()});
+ saved.pin_pending=false;
+ if(result?.success)saved.android_paired=result.android_paired===true;
+ render();
+}
+el('tvPin').onclick=()=>finishPair(target.value,'Nhập PIN sáu ký tự đang hiển thị trên TV.');
 el('tvPair').onclick=async()=>{
  const id=target.value,protocol=proto.value;
  const value=protocol==='sony'?prompt('PSK đã thiết lập trên TV Sony'):'';
  if(value===null)return;
  const d=await send({action:'pair',id,protocol,value});
- if(d&&d.pin_required){
-  const pin=prompt(d.message);
-  await send(pin?{action:'pin',id,value:pin.trim()}:{action:'cancel',id});
+ if(d&&d.pin_required)await finishPair(id,d.message);
+ else if(d?.success&&['samsung','lg_webos'].includes(protocol)){
+  const saved=devices.find(x=>x.id===id);
+  if(saved){saved.paired=d.paired||[];render()}
  }
 };
 el('tvScan').onclick=async()=>{
@@ -160,7 +512,8 @@ el('tvScan').onclick=async()=>{
  const d=await send({action:'scan'});if(!d)return;
  message('Tìm thấy '+d.devices.length+' thiết bị. '+(d.warning||''));
  for(const item of d.devices){
-  const old=devices.find(x=>x.identity&&x.identity===item.identity)||devices.find(x=>x.ip===item.ip);
+  const old=devices.find(x=>x.identity&&x.identity===item.identity)||
+    devices.find(x=>x.ip===item.ip&&(!x.identity||!item.identity));
   row(box,old?{...old,ip:item.ip,identity:item.identity,protocols:[...new Set([...old.protocols,...item.protocols])]}:item,false);
  }
 };
@@ -168,7 +521,12 @@ form.onsubmit=async e=>{
  e.preventDefault();let ir;
  try{ir=JSON.parse(el('tvIR').value||'{}')}catch(e){return message('JSON ánh xạ IR không hợp lệ.',true)}
  const selected=Array.from(el('tvChecks').querySelectorAll('input:checked'),x=>x.value);
- if(await send({...Object.fromEntries(new FormData(form)),action:'save',id:editing,identity,protocols:selected,ir})){edit();await load()}
+ const apps=Object.create(null);
+ for(const line of el('tvCustom').value.split('\n').filter(x=>x.trim())){
+  const pos=line.indexOf('=');if(pos<1)return message('Nhập ứng dụng theo mẫu Tên = https://…',true);
+  apps[line.slice(0,pos).trim()]=line.slice(pos+1).trim();
+ }
+ if(await send({...Object.fromEntries(new FormData(form)),action:'save',id:editing,identity,protocols:selected,ir,apps,room_default:el('tvRoomDefault').checked})){edit();await load()}
 };
 el('tvNew').onclick=el('tvReset').onclick=()=>edit();
 el('tvYoutube').onclick=()=>control('youtube',el('tvMedia').value);

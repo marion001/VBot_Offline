@@ -187,7 +187,20 @@ include 'html_head.php';
                   <li>Chọn TV và từng giao thức để ghép đôi. Android TV cần nhập mã khi VBot đang chạy. LG và Samsung cần chấp nhận trên TV. Sony cần bật IP Control và nhập PSK. Cast và DLNA không dùng nút ghép đôi.</li>
                   <li>Thử trạng thái và điều khiển. Để tìm theo tên, thiết lập khóa YouTube trong VBot. Ví dụ “Mở nhạc trẻ remix lên tivi phòng ngủ”. Đã gửi lệnh chưa đảm bảo TV đã phát.</li>
                 </ol>
-                <p>Nếu VBot dừng, WebUI dùng SSH nội bộ chạy CLI. Kiểm tra SSH đã cấu hình đúng người dùng. Nếu TV đổi IP, quét lại và xác nhận cập nhật địa chỉ. Khi thay IP cần ghép lại.</p>
+                <p>Nếu VBot dừng, WebUI dùng SSH nội bộ chạy CLI. Ghép đôi Android TV và hẹn giờ cần VBot đang chạy.</p>
+                <h6 class="fw-bold">Kịch bản, lịch, nút nhấn và remote IR</h6>
+                <p>Bật API VBot để tải tên từng TV. Trong danh sách thao tác VBot, tìm “TV mặc định” hoặc chọn TV theo phòng và tên. TV mặc định dùng thiết bị trong Config, hoặc TV duy nhất đã lưu. Chọn TV cụ thể để giữ đúng thiết bị khi thay đổi mặc định.</p>
+                <p>Ví dụ tạo kịch bản “Xem phim” gồm bật TV, chờ TV khởi động rồi mở Netflix. Gán kịch bản cho nút nhấn hoặc phím IR đã học. Tránh gán một phím thu IR trùng tín hiệu dự phòng mà Hub phát lại.</p>
+                <h6 class="fw-bold">HTTP API và MQTT</h6>
+                <p>Gửi POST JSON tới <code>/television</code> trên cổng API của loa. Từ máy khác cần bật xác thực API và gửi header <code>VBot-API-Key</code>. Với MQTT, gửi cùng JSON đến <code>&lt;client_name&gt;/script/television/set</code>, đọc phản hồi tại <code>&lt;client_name&gt;/script/television/state</code>. Tắt Retain. Mỗi lần chỉ gửi một dòng JSON dưới đây.</p>
+                <pre class="bg-dark text-light p-3 rounded"><code>{"action":"list","request_id":"tv-01"}
+{"action":"control","target":"tivi phòng khách","command":"status","request_id":"tv-02"}
+{"action":"control","id":"THAY_ID_TV","command":"open_app","value":"netflix"}
+{"action":"control","target":"tivi phòng khách","command":"youtube","value":"phim tài liệu"}
+{"action":"control","target":"tivi phòng khách","command":"set_volume","value":25}
+{"action":"control","target":"tivi phòng khách","command":"sleep","value":30}
+{"action":"control","target":"tivi phòng khách","command":"sleep","value":0}</code></pre>
+                <p>Dùng <code>id</code> từ lệnh list hoặc <code>target</code> theo tên. <code>request_id</code> chỉ dùng đối chiếu phản hồi. Hẹn giờ tính bằng phút, 0 là hủy. Kiểm tra trạng thái trước khi gửi lại nếu mất phản hồi.</p>
               </div></div>
               <div class="card accordion mb-3 border-success" id="install-vbot-one-hub">
                 <div class="card-body">
@@ -2986,16 +2999,27 @@ v22.22.3</code></pre>
                 <div id="collapse_button_tuya_local_install" class="accordion-collapse collapse" data-bs-parent="#accordion_button_tuya_local_install">
                   <?php
                   $tuyaIsArm64 = function_exists('vbotIsArm64') ? vbotIsArm64() : in_array(strtolower((string)php_uname('m')), ['aarch64', 'arm64'], true);
+                  $tuyaArmbian = is_file('/etc/armbian-release') || is_file('/var/lib/vbot-armbian/python-requirements.txt');
                   $tuyaIsPep668 = !empty(glob('/usr/lib/python3.*/EXTERNALLY-MANAGED') ?: []);
-                  $tuyaPipCmd = $tuyaIsPep668 ? 'sudo python3 -m pip install --break-system-packages' : 'python3 -m pip install --user';
+                  $tuyaPillowPin = '';
+                  $tuyaLock = '/var/lib/vbot-armbian/python-requirements.txt';
+                  if ($tuyaArmbian && is_readable($tuyaLock)) {
+                    foreach (file($tuyaLock, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+                      if (preg_match('/^pillow==([0-9]+(?:\.[0-9]+){1,3})$/iD', trim($line), $pin)) {
+                        $tuyaPillowPin = '=='.$pin[1];
+                      }
+                    }
+                  }
+                  $tuyaPipCmd = 'python3 -m pip install --user'.($tuyaIsPep668 ? ' --break-system-packages' : '');
                   $tuyaRootEsc = htmlspecialchars(rtrim((string)$VBot_Offline, '/\\'), ENT_QUOTES, 'UTF-8');
                   $tuyaUserEsc = htmlspecialchars((string)$GET_current_USER, ENT_QUOTES, 'UTF-8');
                   ?>
-                  <div class="alert alert-info">Thực hiện trên Raspberry Pi chạy VBot bằng SSH (đang nhận diện kiến trúc: <b><?php echo $tuyaIsArm64 ? '64-bit ARM64 (Bookworm)' : '32-bit ARMhf (Bullseye)'; ?></b>). Quy trình này cài TinyTuya, mã nguồn lấy Local Key và các thư viện cần thiết.</div>
+                  <div class="alert alert-info">Đăng nhập SSH bằng tài khoản chạy VBot trên <b><?php echo $tuyaArmbian ? 'Armbian' : 'Raspberry Pi OS'; ?> · <?php echo $tuyaIsArm64 ? 'ARM64' : 'ARMhf'; ?></b>. Kiểm tra bằng <code>dpkg --print-architecture</code> và <code>python3 --version</code>.</div>
                   <p><strong>Bước 1: Cập nhật hệ thống và cài các gói phụ thuộc</strong></p>
                   <pre class="bg-dark text-light p-3 rounded"><code>sudo apt update
 sudo apt install -y git python3-pip <?php echo $tuyaIsArm64 ? 'python3-pil ' : ''; ?>libjpeg-dev zlib1g-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev libtiff-dev libwebp-dev libharfbuzz-dev libfribidi-dev build-essential python3-dev</code></pre>
                   <p><strong>Bước 2: Cài TinyTuya</strong></p>
+                  <p>Chạy bằng tài khoản chạy VBot. Nếu gặp <code>externally-managed-environment</code> trên Debian hoặc Armbian, dùng <code>python3 -m pip install --user --break-system-packages tinytuya==1.20.0</code>. Kiểm tra bằng <code>python3 -m pip show tinytuya</code>.</p>
                   <pre class="bg-dark text-light p-3 rounded"><code><?php echo $tuyaPipCmd; ?> tinytuya==1.20.0</code></pre>
                   <p><strong>Bước 3: Tải mã nguồn Tuya Local</strong></p>
                   <div class="alert alert-warning">Lệnh xóa bên dưới sẽ xóa thư mục mã nguồn <code>tuya-local-key</code> hiện có trước khi tải bản mới. Các file JSON cấu hình thiết bị nằm ngoài thư mục này.</div>
@@ -3007,12 +3031,15 @@ git clone https://github.com/vineetchoudhary/tuya-local-key.git <?php echo $tuya
 
 # Cấp quyền sở hữu cho user hiện tại
 sudo chown -R <?php echo $tuyaUserEsc; ?>:<?php echo $tuyaUserEsc; ?> <?php echo $tuyaRootEsc; ?>/resource/tuya_local/tuya-local-key</code></pre>
-                  <?php if ($tuyaIsArm64) : ?>
-                  <p><strong>Bước 4: Cài Pillow (64-bit ARM64 / Python 3.11)</strong></p>
-                  <pre class="bg-dark text-light p-3 rounded"><code># Đã có sẵn qua apt (python3-pil) ở Bước 1, hoặc cài wheel arm64 mới nhất từ PyPI:
-<?php echo $tuyaPipCmd; ?> --prefer-binary Pillow</code></pre>
+                  <p><strong>Bước 4: Kiểm tra Pillow</strong></p>
+                  <pre class="bg-dark text-light p-3 rounded"><code>python3 -c "from PIL import Image; print(Image.__version__)"</code></pre>
+                  <p>Nếu lệnh in ra phiên bản, chuyển sang bước 5. Chỉ cài khi chưa có Pillow.</p>
+                  <?php if ($tuyaIsArm64 || $tuyaArmbian) : ?>
+                  <p>Trên Armbian hoặc ARM64, pip tự chọn wheel theo Python và kiến trúc máy. Nếu bộ cài đã lưu phiên bản Pillow, lệnh bên dưới dùng phiên bản đó.</p>
+                  <pre class="bg-dark text-light p-3 rounded"><code><?php echo $tuyaPipCmd; ?> --only-binary=:all: Pillow<?php echo $tuyaPillowPin; ?></code></pre>
+                  <p>Nếu không có wheel phù hợp và máy không yêu cầu phiên bản cụ thể, dùng <code>sudo apt install -y python3-pil</code>. Sau đó kiểm tra lại.</p>
                   <?php else : ?>
-                  <p><strong>Bước 4: Cài Pillow từ file wheel có sẵn (32-bit ARMhf / Python 3.9)</strong></p>
+                  <p>Chỉ dùng wheel này cho ARMhf 32-bit với Python 3.9. Với Python khác, dùng <code>sudo apt install -y python3-pil</code>.</p>
                   <pre class="bg-dark text-light p-3 rounded"><code>python3 -m pip install --user <?php echo $tuyaRootEsc; ?>/resource/whl_build_file/pillow-11.3.0-cp39-cp39-linux_armv7l.whl</code></pre>
                   <?php endif; ?>
                   <p><strong>Bước 5: Cài các thư viện của dự án</strong></p>

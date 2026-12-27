@@ -1,7 +1,7 @@
 <?php
 // Keep the two transaction handlers separate so each retains its own rollback rules.
 define('VBOT_UPDATE_PAGE', true);
-$section = ($_GET['section'] ?? '') === 'interface' ? 'interface' : 'program';
+$section = ($_POST['update_section'] ?? $_SERVER['HTTP_X_VBOT_UPDATE_SECTION'] ?? $_GET['section'] ?? '') === 'interface' ? 'interface' : 'program';
 $handler = $section;
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['vbot_install'])) {
     $program = ($_POST['install_program'] ?? '') === '1';
@@ -38,4 +38,23 @@ function vbotApplyUpdateSelection($config)
     $sound = isset($_POST['sound_updated_the_program_successfully']) || isset($_POST['sound_updated_the_interface_successfully']);
     if ($sound) $_POST[VBOT_UPDATE_INTERFACE ? 'sound_updated_the_interface_successfully' : 'sound_updated_the_program_successfully'] = 'on';
 }
+// Only return the form to tab requests. Full pages contain the login detection script.
+$fragment = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+    && in_array($_SERVER['HTTP_X_VBOT_UPDATE_SECTION'] ?? '', ['program', 'interface'], true);
+if ($fragment) {
+    header('Cache-Control: private, no-store');
+    ob_start();
+}
 require __DIR__ . (VBOT_UPDATE_INTERFACE ? '/_Dashboard.php' : '/_Program.php');
+if ($fragment) {
+    $page = ob_get_clean();
+    $tag = 'data-update-section="' . $handler . '"';
+    $pos = strpos($page, $tag);
+    $start = $pos === false ? false : strrpos(substr($page, 0, $pos), '<form ');
+    $end = $pos === false ? false : strpos($page, '</form>', $pos);
+    if ($start === false || $end === false) {
+        http_response_code(500);
+        exit('Không đọc được biểu mẫu cập nhật.');
+    }
+    echo substr($page, $start, $end + 7 - $start);
+}

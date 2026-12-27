@@ -12,6 +12,8 @@ def main():
     try:
         cfg = json.loads((root/"Config.json").read_text(encoding="utf-8-sig"))
         p = json.loads(sys.argv[1] if len(sys.argv)>1 else sys.stdin.readline(8193))
+        if p.get("command") in ("wake","wake_at","wake_query","sleep","sleep_at","sleep_query"):
+            raise ValueError("Hẹn giờ cần VBot và API đang chạy.")
         result = tv.request(p,cfg,True)
         if result.get("pin_required"):
             if sys.stdin.isatty():
