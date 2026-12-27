@@ -2,26 +2,30 @@
     "projectName":  "Program VBot Offline",
     "author":  "Vũ Tuyển",
     "status":  "stable",
-    "version":  "1.6.2",
-    "releaseDate":  "26/12/2026-1",
-    "description":  "VBot 1.6.2 hỗ trợ gửi câu lệnh nhà thông minh tới Assist và tự tìm lại mic sau khi mất kết nối USB.",
+    "version":  "1.6.3",
+    "releaseDate":  "27/12/2026",
+    "description":  "VBot 1.6.3 cải thiện xử lý giọng nói, kết nối Multiroom và khả năng khôi phục khi cập nhật.",
     "changes":  [
                     {
                         "type":  "feature",
-                        "description":  "Chọn VBot hoặc Assist của Home Assistant để xử lý câu lệnh nhà thông minh qua WebSocket."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Lệnh Stop qua API và MQTT có thể hủy thu âm và đưa VBot về chờ đánh thức."
+                        "description":  "Bổ sung tùy chọn tác nhân, ngôn ngữ, thiết bị và hội thoại cho Home Assistant Assist."
                     },
                     {
                         "type":  "fix",
-                        "description":  "Tiếp tục tìm mic sau 5 lần thử và tránh khởi động lại Bluetooth Source khi bản cài Armbian không thay đổi."
+                        "description":  "Giới hạn thời gian chờ gTTS và hủy các tác vụ tổng hợp còn lại khi một đoạn gặp lỗi."
+                    },
+                    {
+                        "type":  "fix",
+                        "description":  "Dùng tên máy do loa Multiroom công bố khi tìm thấy thiết bị trong mạng nội bộ."
+                    },
+                    {
+                        "type":  "fix",
+                        "description":  "Khôi phục chương trình, cấu hình và WebUI từ cùng lần cập nhật khi dịch vụ khởi động thất bại và bản sao còn hợp lệ."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Dùng chung gói tải khi cập nhật chương trình và WebUI, giữ bản sao lưu riêng."
+                        "description":  "Thêm điều khiển Smart TV qua LAN (Beta). Khi cuộc gọi được chấp nhận, VBot có thể bật tạm mic và khôi phục trạng thái sau cuộc gọi."
                     }
                 ],
-    "previousVersion":  "1.6.1"
+    "previousVersion":  "1.6.2"
 }

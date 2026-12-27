@@ -94,23 +94,10 @@
       </ul>
     </li>
     <li class="nav-item">
-      <a class="nav-link collapsed" data-bs-target="#charts-nav" data-bs-toggle="collapse" href="#">
-        <i class="bi bi-arrow-repeat"></i><span>Sao Lưu, Cập nhật</span><i class="bi bi-chevron-down ms-auto"></i>
+      <a class="nav-link collapsed" href="Update.php" onclick="loading('show')">
+        <i class="bi bi-arrow-repeat"></i><span>Cập nhật chương trình VBot</span>
       </a>
-      <ul id="charts-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-        <li onclick="loading('show')">
-          <a href="_Program.php">
-            <i class="bi bi-circle"></i><span>Chương Trình</span>
-          </a>
-        </li onclick="loading('show')">
-        <li>
-          <a href="_Dashboard.php">
-            <i class="bi bi-circle"></i><span>Giao Diện</span>
-          </a>
-        </li>
     </li>
-  </ul>
-  </li>
 
     <li class="nav-item">
       <a class="nav-link collapsed" data-bs-target="#calendar-nav" data-bs-toggle="collapse" href="#" title="Tùy chỉnh thiết lập nâng cao">
@@ -178,6 +165,7 @@
     </ul>
   </li>
 
+  <li class="nav-item"><a class="nav-link collapsed" href="Television.php"><i class="bi bi-tv"></i><span>VBot Smart TV (Beta)</span></a></li>
   <li class="nav-heading"><i class="bi bi-usb-symbol"></i> Quản lý VBot One Hub - USB</li>
     <li class="nav-item" onclick="loading('show')">
       <a class="nav-link collapsed" href="VBot_One_Hub.php">

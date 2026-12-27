@@ -114,24 +114,16 @@ VBOT_CONFIG_PATH="${VBOT_ROOT}/Config.json"
 [[ -f "$VBOT_CONFIG_PATH" ]] || die "Không tìm thấy $VBOT_CONFIG_PATH"
 grep -q '"homekit"' "$VBOT_CONFIG_PATH" || die "Config.json chưa có mục homekit"
 
-# Mỗi Raspberry Pi có OTP / serial phần cứng riêng dù nhiều loa được clone từ cùng OS image.
-# Ưu tiên vcgencmd otp_dump hàng 28 (Pi 0-4); fallback /proc/device-tree/serial-number (Pi 5 / kernel 64-bit).
-otp_serial=""
-if command -v vcgencmd >/dev/null 2>&1 && command -v awk >/dev/null 2>&1; then
-  otp_serial="$(vcgencmd otp_dump 2>/dev/null | awk -F: '$1 == "28" {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}' || true)"
-fi
-if [[ ! "$otp_serial" =~ ^[0-9A-F]+$ ]] && [[ -r /proc/device-tree/serial-number ]]; then
-  dt_serial="$(tr -d '\0\r\n ' < /proc/device-tree/serial-number 2>/dev/null | tr '[:lower:]' '[:upper:]' || true)"
-  if [[ "$dt_serial" =~ ^[0-9A-F]{8,}$ ]]; then
-    otp_serial="${dt_serial: -8}"
-  fi
-fi
-[[ "$otp_serial" =~ ^[0-9A-F]+$ ]] || die "Không đọc được Serial phần cứng hợp lệ từ vcgencmd otp_dump hoặc /proc/device-tree/serial-number"
-export VBOT_HOMEKIT_OTP_SERIAL="28:${otp_serial}"
+serial="$(/usr/local/bin/node -e 'process.stdout.write(require(process.argv[1]).homeKitSerial())' "$SCRIPT_DIR/lib/config.js")"
+if [[ -n "$serial" ]]; then
+export VBOT_HOMEKIT_OTP_SERIAL="$serial"
 export VBOT_HOMEKIT_CONFIG_PATH="$VBOT_CONFIG_PATH"
 /usr/local/bin/node -e 'const fs=require("node:fs");const p=process.env.VBOT_HOMEKIT_CONFIG_PATH;const st=fs.statSync(p);const c=JSON.parse(fs.readFileSync(p,"utf8").replace(/^\uFEFF/,""));if(!c.homekit||typeof c.homekit!=="object")throw new Error("Config.json thiếu mục homekit");c.homekit.serial_number=process.env.VBOT_HOMEKIT_OTP_SERIAL;const t=p+".homekit.tmp";fs.writeFileSync(t,JSON.stringify(c,null,4)+"\n",{mode:st.mode&0o777});try{fs.chmodSync(t,st.mode&0o777);}catch(_){}fs.renameSync(t,p);'
 unset VBOT_HOMEKIT_OTP_SERIAL VBOT_HOMEKIT_CONFIG_PATH
-echo "Serial Number HomeKit: 28:${otp_serial} (đã ghi vào Config.json)"
+echo "Đã lưu serial HomeKit từ phần cứng vào Config.json."
+else
+  echo "Không đọc được serial phần cứng. Giữ serial dự phòng trong Config.json. Hãy đặt serial riêng cho từng loa."
+fi
 install -m 644 "$SCRIPT_DIR/package.template.json" "${STATE_DIR}/package.json"
 
 log "5/6 - Cài dependency và systemd service do VBot quản lý"

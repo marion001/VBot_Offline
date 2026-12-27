@@ -146,11 +146,23 @@ def main() -> int:
             subprocess.run(['bash', str(VBOT_PATH / 'resource/VBot_Permissions.sh'), '--recover'],
                            check=True, timeout=90)
         try:
+            sync_start = time.perf_counter()
             from Sync_System_Services import prepare_startup
             prepare_startup(VBOT_PATH)
         except Exception as error:
             _write_startup_log(f'[System Sync] {error}', error=True, context='Start System Sync')
-        import VBot
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location('_vbot_runtime_health', VBOT_PATH / 'resource/tools/runtime_health.py')
+            health = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(health)
+            sys.modules[spec.name] = health
+            profile, startup = health.profile, health.startup
+            startup['system_sync'] = round((time.perf_counter()-sync_start)*1000, 2)
+        except (ImportError, OSError, SyntaxError):
+            from contextlib import nullcontext as profile
+        with profile(VBOT_PATH):
+            import VBot
         shutdown_started = False
 
         def force_exit_if_threads_keep_process_alive(delay_sec=10.0, msg=None):

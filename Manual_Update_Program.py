@@ -14,6 +14,7 @@ Mail: VBot.Assistant@gmail.com
 import argparse
 import contextlib
 import datetime as dt
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -133,6 +134,12 @@ def finish_without_update_manager(result, restart_required, service_name="VBot_O
     if restarted.returncode:
         raise RuntimeError("Không thể restart service sau thông báo kết quả: " + restarted.stdout.strip())
     if service_stopped and status == "success":
+        # A successful systemctl restart can precede an immediate Python failure.
+        time.sleep(3)
+        if service(["is-active", "--quiet", service_name]).returncode:
+            time.sleep(5)
+            if service(["is-active", "--quiet", service_name]).returncode:
+                raise RuntimeError("Dịch vụ chưa hoạt động sau khi khởi động lại")
         verify_managed_api()
 
 def read_json(path):
@@ -239,11 +246,27 @@ def migrate_shared_media_routes(config):
     return changed
 
 
+def _report_stage(stage, percent=None):
+    try:
+        import importlib.util
+        if not hasattr(_report_stage, 'helper'):
+            spec = importlib.util.spec_from_file_location('_vbot_update_progress', ROOT / 'resource/tools/update_progress.py')
+            helper = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(helper)
+            _report_stage.helper = helper
+        _report_stage.helper.publish(ROOT, stage, percent)
+    except Exception:
+        pass  # Older installations can lack the optional monitor.
+
 def download_with_progress(url, destination, timeout):
     request = urllib.request.Request(url, headers={"User-Agent": "VBot-Manual-Updater"})
     with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("wb") as out:
         total_header = response.headers.get("Content-Length")
         total = int(total_header) if total_header and total_header.isdigit() else 0
+        reserve = 64 * 1024 * 1024
+        if shutil.disk_usage(destination.parent).free < total + reserve:
+            raise OSError("Không đủ dung lượng tải bản cập nhật và giữ trống 64 MiB cho hệ thống.")
+        next_space_check = 8 * 1024 * 1024
         downloaded = 0
         started = time.monotonic()
         last_display = 0.0
@@ -256,6 +279,12 @@ def download_with_progress(url, destination, timeout):
                 break
             out.write(chunk)
             downloaded += len(chunk)
+            if getattr(download_with_progress, "report", False):
+                _report_stage("download", min(100,downloaded * 100 // total) if total else None)
+            if downloaded >= next_space_check:
+                if shutil.disk_usage(destination.parent).free < reserve:
+                    raise OSError("Dừng tải vì dung lượng trống còn dưới 64 MiB.")
+                next_space_check = downloaded + 8 * 1024 * 1024
             now = time.monotonic()
             if now > overall_deadline:
                 raise urllib.error.URLError(f"Tải xuống vượt quá 1200 giây, hủy tải {url}")
@@ -273,6 +302,8 @@ def download_with_progress(url, destination, timeout):
             sys.stdout.write("\r" + status.ljust(90))
             sys.stdout.flush()
             last_display = now
+        if not downloaded or (total and downloaded != total):
+            raise OSError("Gói cập nhật rỗng hoặc sai kích thước tải xuống.")
         out.flush()
         os.fsync(out.fileno())
     elapsed = max(time.monotonic() - started, 0.001)
@@ -293,7 +324,16 @@ def atomic_json_write(path, value):
     path = Path(path)
     lock_path = Path(str(path) + ".lock")
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a+") as lock:
+    managed = (ROOT / ".vbot-managed-permissions").is_file()
+    shared_config = not managed and path == ROOT / "Config.json"
+    def open_lock(name, flags):
+        return os.open(name, flags | getattr(os, "O_NOFOLLOW", 0), 0o660)
+    with open(lock_path, "a+", opener=open_lock) as lock:
+        entry = os.fstat(lock.fileno())
+        if not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1:
+            raise ValueError("Tệp khóa không hợp lệ")
+        if shared_config and os.name == "posix" and entry.st_uid == os.geteuid():
+            os.fchmod(lock.fileno(), 0o777)
         if fcntl is not None:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         fd, temp_name = tempfile.mkstemp(prefix=".manual-update-", dir=str(path.parent))
@@ -301,8 +341,10 @@ def atomic_json_write(path, value):
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(value, handle, ensure_ascii=False, indent=4)
                 handle.flush()
+                if shared_config and os.name == "posix":
+                    os.fchmod(handle.fileno(), 0o777)
                 os.fsync(handle.fileno())
-            if (ROOT / ".vbot-managed-permissions").is_file() and path in (ROOT / "Config.json", UPDATE_RESULT):
+            if managed and path in (ROOT / "Config.json", UPDATE_RESULT):
                 subprocess.run(["setfacl", "-m", "u:www-data:r--", temp_name], check=True, timeout=15)
             os.replace(temp_name, path)
         finally:
@@ -348,12 +390,31 @@ def apply_project_permissions(root):
     already_correct = 0
     skipped_locks = 0
     permission_errors = []
+    other_owners = []
+    uid = os.geteuid() if hasattr(os, "geteuid") else None
 
     def chmod_path(path):
         nonlocal changed, already_correct
-        if path.is_symlink():
+        try:
+            entry = path.lstat()
+            if stat.S_ISLNK(entry.st_mode):
+                return
+            if not (stat.S_ISDIR(entry.st_mode) or (stat.S_ISREG(entry.st_mode) and entry.st_nlink == 1)):
+                return
+            if path.name.lower() in ("config.json", ".env") or path.name.lower().endswith((".pem", ".key", ".bak", "_token_google_cloud.json")):
+                return
+            mode = 0o777
+            if uid not in (None, 0, entry.st_uid):
+                if mode == stat.S_IMODE(entry.st_mode):
+                    already_correct += 1
+                else:
+                    other_owners.append(str(path.relative_to(root)))
+                return
+        except FileNotFoundError:
             return
-        mode = stat.S_IMODE(path.stat().st_mode) & ~0o022
+        except OSError as error:
+            permission_errors.append(f"{path}: {error}")
+            return
         try:
             os.chmod(path, mode)
             changed += 1
@@ -372,7 +433,7 @@ def apply_project_permissions(root):
         kept_directories = []
         for name in directories:
             path = current_path / name
-            if name == "__pycache__" or path in excluded_roots or path.is_symlink():
+            if name in ("__pycache__", ".git", ".github", "signing", "Backup_Upgrade", "node_modules", ".venv", "venv") or path in excluded_roots or path.is_symlink():
                 continue
             chmod_path(path)
             kept_directories.append(name)
@@ -389,6 +450,9 @@ def apply_project_permissions(root):
         f"({already_correct} mục đã đúng quyền); "
         f"đã loại trừ TTS_Audio, Media, toàn bộ html, __pycache__, liên kết mềm và {skipped_locks} file *.lock"
     )
+    if other_owners:
+        log(f"[Quyền] Giữ nguyên quyền của {len(other_owners)} mục thuộc tài khoản khác. "
+            f"Kiểm tra chủ sở hữu và quyền ghi nhóm/người khác nếu cần. Ví dụ: {', '.join(other_owners[:3])}")
     if permission_errors:
         log(f"Có {len(permission_errors)} file/thư mục không thể chmod, bản cập nhật vẫn tiếp tục vì đây chỉ là lỗi metadata quyền", error=True)
         for detail in permission_errors:
@@ -402,6 +466,7 @@ def acquire_zip(args, work):
     else:
         url = f"{args.repo.rstrip('/')}/archive/refs/heads/{args.branch}.zip"
         log(f"Đang tải: {url}")
+        download_with_progress.report = args.apply
         download_with_progress(url, archive, args.timeout)
     if archive.stat().st_size < 1024:
         raise RuntimeError("Gói ZIP rỗng hoặc quá nhỏ")
@@ -442,7 +507,10 @@ def safe_extract_tar(archive, target):
                 raise RuntimeError(f"Tệp rollback chứa mục không an toàn: {member.name}")
         if sum(item.size for item in members if item.isfile()) > shutil.disk_usage(target).free:
             raise RuntimeError("Không đủ dung lượng giải nén bản khôi phục")
-        package.extractall(target, members=members)
+        if hasattr(tarfile, "data_filter"):
+            package.extractall(target, members=members, filter="data")
+        else:
+            package.extractall(target, members=members)
     log("Đã kiểm tra và giải nén tệp rollback an toàn")
     return target
 
@@ -512,6 +580,74 @@ def verify_managed_api():
             raise RuntimeError(f"API VBot chưa sẵn sàng (HTTP {code or '000'}, curl {result.returncode}). "
                                "Kiểm tra VBot_Offline.service và proxy Apache.")
         log(f"API VBot đã sẵn sàng sau {time.monotonic() - started:.1f} giây (HTTP {code}).")
+
+
+def _digest(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Tệp không hợp lệ: {path}")
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for part in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(part)
+    return digest.digest()
+
+
+def _remember_transaction(args, program_archive, web_args):
+    # Only the updater that actually stopped a working service may revert it.
+    paths = [program_archive]
+    watched = [ROOT / "Config.json", ROOT / "Version.json"]
+    if web_args is not None:
+        paths.append(web_args.transaction_archive)
+        watched.append(ROOT / "html/Version.json")
+    args.recovery = ([(p, _digest(p)) for p in paths],
+                     [(p, _digest(p), p.stat().st_mtime_ns) for p in watched])
+
+
+def _recover_failed_start(args):
+    recovery = getattr(args, "recovery", None)
+    if not recovery or args.service != "VBot_Offline.service":
+        return False
+    def failed():
+        state = service(["show", "--property=ActiveState", "--value", args.service])
+        return state.returncode == 0 and state.stdout.strip() == "failed"
+    # A proxy outage, slow activation or intentional stop is not a failed unit.
+    if not failed():
+        return False
+    time.sleep(3)
+    archives, watched = recovery
+    with upgrade_guard(), tempfile.TemporaryDirectory(prefix="vbot-health-") as tmp:
+        if not failed():
+            return False
+        trees = []
+        for i, (archive, digest) in enumerate(archives):
+            if _digest(archive) != digest:
+                raise RuntimeError("Backup đã thay đổi, dừng tự khôi phục")
+            tree = safe_extract_tar(archive, Path(tmp) / str(i))
+            rollback_plan(tree, ROOT if i == 0 else ROOT / "html")
+            trees.append(tree)
+        original = read_json(trees[0] / "Config.json")
+        if not isinstance(original, dict) or not original:
+            raise RuntimeError("Config.json trong bản sao lưu không hợp lệ")
+        if any(p.stat().st_mtime_ns != stamp or _digest(p) != digest for p, digest, stamp in watched):
+            raise RuntimeError("Phiên bản hoặc cấu hình đã thay đổi, dừng tự khôi phục")
+        if not failed():
+            return False
+        log("Service đã failed. Đang phục hồi đúng giao dịch vừa cập nhật.", error=True)
+        if len(trees) == 2:
+            import Manual_Update_WebUI as web
+            web.rollback_transaction(trees[1])
+        rollback_transaction(trees[0])
+        atomic_json_write(ROOT / "Config.json", original)
+        apply_project_permissions(ROOT)
+    service(["reset-failed", args.service])
+    if service(["restart", args.service]).returncode:
+        raise RuntimeError("Không khởi động được bản đã phục hồi")
+    time.sleep(3)
+    if service(["is-active", "--quiet", args.service]).returncode:
+        raise RuntimeError("Bản đã phục hồi chưa hoạt động")
+    verify_managed_api()
+    log_result("[Update] Bản mới khởi động lỗi, đã phục hồi phiên bản trước.", error=True)
+    return True
 
 
 def rollback_latest(args):
@@ -997,6 +1133,7 @@ def _update(args):
         log(f"Đã tạo vùng rollback: {rollback}")
         try:
             log(("[1/2] " if web_source else "") + "Đang sao chép các tệp chương trình mới...")
+            _report_stage("Program")
             copy_transaction(source, rollback, keep_entries, replace_json)
             atomic_copy_file(rollback / "Config.json", ROOT / "Config.json.bak")
             atomic_json_write(ROOT / "Config.json", merged_config)
@@ -1030,6 +1167,11 @@ def _update(args):
                 rollback_archive = rollback
                 log(f"Không thể nén rollback, thư mục backup được giữ nguyên: {package_error}", error=True)
             log(f"Cập nhật chương trình thành công. Backup rollback: {rollback_archive}")
+            if active and getattr(args, 'verify_restart', False):
+                try:
+                    _remember_transaction(args, rollback_archive, web_args if web_source is not None else None)
+                except (AttributeError, OSError, ValueError) as exc:
+                    log(f"Không thể chuẩn bị tự khôi phục sau khi restart: {exc}", error=True)
         except (Exception, KeyboardInterrupt) as update_error:
             reason = "Người dùng đã dừng bằng Ctrl+C" if isinstance(update_error, KeyboardInterrupt) else str(update_error)
             log(f"Cập nhật bị dừng/lỗi: {reason}. Đang rollback chương trình và Config.json", error=True)
@@ -1117,6 +1259,7 @@ def main():
         parser.error("Khôi phục riêng từng phần, không dùng --both cùng --rollback")
     check_only = not args.apply and args.rollback is None
     restart_required = not args.no_restart
+    args.verify_restart = restart_required and args.rollback is None
     # Mọi đường cập nhật đều hoãn restart: kết quả, log và âm báo phải hoàn
     # tất trước. Update Manager hoặc fallback bên dưới sẽ restart cuối cùng.
     args.no_restart = True
@@ -1139,11 +1282,13 @@ def main():
         if args.both:
             result["message"] = "Cập nhật chương trình VBot và WebUI thành công"
         atomic_json_write(UPDATE_RESULT, result)
+        _report_stage(result["status"])
         finishing = True
         finish_without_update_manager(result, restart_required, args.service)
         return 0
     except KeyboardInterrupt:
         if finishing:
+            _report_stage("error")
             return 130
         log("Đã nhận Ctrl+C; dữ liệu tạm và marker cập nhật đã được dọn dẹp", error=True)
         result = {
@@ -1159,19 +1304,29 @@ def main():
         }
         try:
             atomic_json_write(UPDATE_RESULT, result)
+            _report_stage(result["status"])
             finish_without_update_manager(result, restart_required, args.service)
         except Exception as finish_error:
             log(f"Không thể phục hồi service sau khi updater bị dừng: {finish_error}", error=True)
         return 130
     except Exception as error:
         if finishing:
+            _report_stage("error")
             log(f"Đã thay tệp nhưng chưa xác nhận được dịch vụ sau cập nhật: {error}", error=True)
+            try:
+                if _recover_failed_start(args):
+                    _report_stage("restored")
+                else:
+                    log("Không đủ điều kiện tự khôi phục. Kiểm tra trạng thái service và nhật ký.", error=True)
+            except Exception as recovery_error:
+                log(f"Không thể hoàn tất tự khôi phục: {recovery_error}", error=True)
             return 1
         log(f"Lỗi cập nhật chương trình: {error}", error=True)
         if not args.apply and args.rollback is None:
             return 1
         result = {"target": "program", "status": "error", "message": f"Cập nhật chương trình VBot thất bại: {error}", "started_at": started_at, "finished_at": int(time.time()), "restart_required": restart_required, "service": args.service, "service_stopped_for_update": bool(getattr(args, "service_stopped_for_update", False)), "sound_notification": not args.no_result_sound}
         atomic_json_write(UPDATE_RESULT, result)
+        _report_stage(result["status"])
         try:
             finish_without_update_manager(result, restart_required, args.service)
         except Exception as finish_error:

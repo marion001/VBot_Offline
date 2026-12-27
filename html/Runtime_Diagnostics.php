@@ -31,7 +31,8 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       <div class="form-check form-switch ms-2"><input id="diag-auto" class="form-check-input" type="checkbox" checked>
         <label class="form-check-label" for="diag-auto">Tự cập nhật mỗi 5 giây</label></div>
       <span id="diag-loading" class="spinner-border spinner-border-sm text-primary d-none"></span>
-      <span id="diag-updated" class="text-muted ms-auto">Chưa có dữ liệu</span>
+      <details class="w-100"><summary>Thời gian nạp module và xu hướng tài nguyên</summary><pre id="diag-profile"></pre></details>
+      <span id="diag-updated"  class="text-muted ms-auto">Chưa có dữ liệu</span>
     </div><div id="diag-error" class="alert alert-danger mt-3 d-none"></div></div></div>
 
     <div class="row">
@@ -53,8 +54,8 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       </div>
       <div class="table-responsive">
         <table class="table table-sm table-bordered align-middle mb-0">
-          <thead><tr><th class="text-nowrap">Ngày Giờ</th><th>Câu nói</th><th>STT</th><th>Xử lý / AI</th><th>TTS câu đầu</th><th>Phản hồi (sau nói xong)</th><th>Kiểu phát</th></tr></thead>
-          <tbody id="diag-latency-table"><tr><td colspan="7">Chưa có lượt hỏi đáp nào kể từ lúc khởi động</td></tr></tbody>
+          <thead><tr><th class="text-nowrap">Ngày Giờ</th><th>Câu nói</th><th>Wake → STT</th><th>STT (gồm thu âm)</th><th>Xử lý / AI</th><th>TTS câu đầu</th><th>Sau STT</th><th>Wake → phát</th><th>Kiểu phát / trạng thái</th></tr></thead>
+          <tbody id="diag-latency-table"><tr><td colspan="9">Chưa có lượt hỏi đáp nào kể từ lúc khởi động</td></tr></tbody>
         </table>
       </div>
     </div></div>
@@ -91,7 +92,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
   const el = id => document.getElementById(id);
   const show = value => value === null || value === undefined || value === '' ? '--' : String(value);
   const yesNo = value => value ? 'Có' : 'Không';
-  let busy = false, timer = null, activeRequest = null;
+  let busy = false, timer = null, activeRequest = null, retryMs = 5000, paused = false;
 
   function badge(ok, label) {
     const node = document.createElement('span');
@@ -145,12 +146,19 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     });
   }
   function render(data) {
+    const perf=data.performance;
+    el('diag-profile').textContent=perf?['Số mẫu '+perf.samples+' · Tăng kéo dài: '+(perf.rising.join(', ')||'chưa phát hiện'),
+      'Khâu lâu nhất lượt vừa rồi: '+(perf.longest_stage||'chưa đo'),
+      'Luồng cần kiểm tra: '+(perf.stale?.join(', ')||'không có'),
+      ...Object.entries(perf.startup_ms).sort((a,b)=>b[1]-a[1]).map(([name,ms])=>name+'  '+ms+' ms')].join('\n'):'Chưa có số liệu';
     const audio = data.audio || {}, output = audio.output || {}, local = audio.local || {}, airplay = audio.airplay || {}, bluetooth = audio.bluetooth || {};
     const led = data.led || {}, connections = data.connections || {}, mqtt = connections.mqtt || {}, ws = connections.websocket || {};
     const watchdog = data.watchdog || {};
     lines('diag-audio', [['Nguồn', output.source || audio.source], ['Trạng thái', output.playback_state], ['Mic owner', audio.mic_capture_owner], ['Âm lượng', output.volume === undefined ? '--' : `${output.volume}%`], ['Mute', yesNo(output.muted)], ['Có tiếng', yesNo(output.audible)], ['Local', local.paused ? 'Tạm dừng' : yesNo(local.playing)], ['AirPlay', yesNo(airplay.playing)], ['Bluetooth', yesNo(bluetooth.playing)]]);
     lines('diag-led', [['Hiệu ứng', led.effect], ['Độ sáng', led.brightness], ['Mic bật', yesNo(led.mic_enabled)], ['LED bật', yesNo(led.enabled)]]);
-    lines('diag-connections', [['MQTT', mqtt.connected ? 'Đã kết nối' : 'Mất kết nối'], ['WebSocket', ws.server_running ? 'Đang chạy' : 'Đã dừng'], ['WS clients', ws.connected_clients], ['SSE clients', connections.sse_clients]]);
+    const wsStatus = ws.porcupine_retry_s ? 'Chờ Porcupine · thử lại sau ' + ws.porcupine_retry_s + ' giây'
+      : ws.server_ready ? 'Sẵn sàng' : ws.server_running ? 'Đang khởi tạo' : 'Đã dừng';
+    lines('diag-connections', [['MQTT', mqtt.enabled === false ? 'Đã tắt' : mqtt.connected ? 'Đã kết nối' : mqtt.worker_alive ? 'Đang kết nối' : 'Mất kết nối'], ['WebSocket', wsStatus], ['WS clients', ws.connected_clients], ['SSE clients', connections.sse_clients]]);
     lines('diag-watchdog', [['Đang chạy', yesNo(watchdog.running)], ['Chu kỳ', `${show(watchdog.interval_seconds)} giây`], ['Cooldown', `${show(watchdog.restart_cooldown_seconds)} giây`]]);
     const power = data.power_health || {};
     const usage = data.process_usage || {};
@@ -163,6 +171,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     const pFlagsTxt = Array.isArray(power.throttled_flags) && power.throttled_flags.length ? power.throttled_flags.join('; ') : 'Không có cảnh báo';
     lines('diag-power', [
       ['CPU VBot (100% mỗi lõi)', usage.cpu_one_core_pct == null ? 'Chờ mẫu tiếp theo' : `${usage.cpu_one_core_pct}%`],
+      ['Tác vụ asyncio · API', show(usage.api_tasks)],
       ['Luồng Python / FD / Socket', [data.threads?.total, usage.fd_count, usage.socket_count].map(v => show(v)).join(' / ')],
       ['Nguồn điện Pi', `${pStatusMap[power.power_status] || show(power.power_status)}${power.throttled_raw ? ' (' + power.throttled_raw + ')' : ''}`],
       ['Chi tiết nguồn/nhiệt', pFlagsTxt],
@@ -192,19 +201,21 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     const avgEl = el('diag-latency-avg');
     if (avgEl) {
       avgEl.textContent = vl.avg_response_ms !== null && vl.avg_response_ms !== undefined
-        ? `Trung bình ${vl.avg_response_ms} ms · Chậm nhất ${vl.max_response_ms ?? '--'} ms (${vlHist.length}/10 lượt)`
-        : 'Chưa có lượt hỏi đáp';
+        ? `Trung bình ${vl.avg_response_ms} ms · Chậm nhất ${vl.max_response_ms ?? '--'} ms (${vl.responses ?? vlHist.length} phản hồi / ${vlHist.length} lượt)`
+        : vlHist.length ? 'Chưa có lượt phát phản hồi' : 'Chưa có lượt hỏi đáp';
     }
     const fmtMs = v => (v === null || v === undefined) ? '--' : `${v} ms`;
     table('diag-latency-table', vlHist.map(item => [
       item.ts || '--',
       item.text || '--',
+      fmtMs(item.wake_ms),
       fmtMs(item.stt_ms),
       fmtMs(item.process_ms),
       fmtMs(item.tts_first_ms),
       fmtMs(item.response_ms),
-      item.tts_mode || '--',
-    ]), 7);
+      fmtMs(item.wake_to_play_ms),
+      item.tts_mode || ({no_speech:'Không nhận được lời nói',cancelled:'Đã hủy',timeout:'Hết thời gian',connection_error:'Lỗi kết nối',backend_error:'Lỗi STT'})[item.outcome] || item.outcome || '--',
+    ]), 9);
     table('diag-watchdog-table', Object.entries(watchdog.targets || {}).map(([name, item]) => [name, badge(Boolean(item.healthy), item.status || 'unknown'), item.checks, item.restart_count, item.last_error]), 5);
     table('diag-thread-table', ((data.threads || {}).important || []).map(item => [item.name, badge(Boolean(item.alive), yesNo(item.alive)), yesNo(item.daemon)]), 3);
     table('diag-queue-table', Object.entries(data.queues || {}).map(([name, item]) => [name, item && item.size, item && item.capacity]), 3);
@@ -214,7 +225,9 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     el('diag-updated').textContent = `Cập nhật: ${date.toLocaleString('vi-VN')}`;
   }
   async function refresh() {
-    if (busy || document.hidden) return; busy = true;
+    if (busy || paused || document.hidden) return;
+    clearTimeout(timer);
+    busy = true;
     el('diag-loading').classList.remove('d-none'); el('diag-error').classList.add('d-none');
     try {
       const headers = {'Accept': 'application/json'};
@@ -246,9 +259,12 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       if (data.success === false) {
         throw new Error(data.message || 'VBot API báo lỗi khi lấy dữ liệu chẩn đoán');
       }
+      if (activeRequest !== controller || paused) return;
       render(data);
+      retryMs = 5000;
     } catch (error) {
       if (document.hidden || activeRequest === null) return;
+      retryMs = Math.min(30000, retryMs * 2);
       let message = error.message || 'Không xác định';
       if (error.name === 'AbortError') message = 'VBot API không phản hồi sau 5 giây';
       else if (message === 'Failed to fetch' || message.includes('NetworkError')) {
@@ -256,22 +272,48 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       }
       el('diag-error').textContent = `Không lấy được dữ liệu chẩn đoán: ${message}`;
       el('diag-error').classList.remove('d-none');
-      el('diag-updated').textContent = 'VBot không hoạt động hoặc API mất kết nối';
-    } finally { activeRequest = null; busy = false; el('diag-loading').classList.add('d-none'); }
+      el('diag-updated').textContent = 'API chưa sẵn sàng. Dữ liệu đang hiển thị có thể đã cũ.' +
+        (el('diag-auto').checked ? ' Thử lại sau ' + retryMs / 1000 + ' giây.' : '');
+    } finally {
+      activeRequest = null;
+      busy = false;
+      el('diag-loading').classList.add('d-none');
+      schedule();
+    }
   }
-  function schedule() { if (timer !== null) clearInterval(timer); timer = !document.hidden && el('diag-auto').checked ? setInterval(refresh, 5000) : null; }
+  let feed;
+  function schedule() {
+    if(window.EventSource){
+      clearTimeout(timer);
+      if(paused||document.hidden||!el('diag-auto').checked){feed?.close();feed=null;return;}
+      if(feed)return;
+      feed=new EventSource('includes/php_ajax/RuntimeStream.php?mode=runtime');
+      feed.onmessage=e=>{
+        const data=JSON.parse(e.data);
+        if(!data){el('diag-updated').textContent='Đang chờ VBot kết nối lại…';return;}
+        el('diag-error').classList.add('d-none');
+        render(data);
+      };
+      feed.onerror=()=>{if(feed?.readyState===2){feed.close();feed=null;timer=setTimeout(schedule,5000);}};
+      return;
+    }
+    clearTimeout(timer);
+    timer = !paused && !busy && !document.hidden && el('diag-auto').checked ? setTimeout(refresh, retryMs) : null;
+  }
   el('diag-refresh').addEventListener('click', refresh); el('diag-auto').addEventListener('change', schedule);
   function pause() {
-    clearInterval(timer);
+    feed?.close();feed=null;
+    paused = true;
+    clearTimeout(timer);
     timer = null;
     if (activeRequest) activeRequest.abort();
     activeRequest = null;
   }
-  function resume() { schedule(); if (el('diag-auto').checked) refresh(); }
+  function resume() { paused = false; if (el('diag-auto').checked) refresh(); }
   document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume());
   window.addEventListener('pagehide', pause);
   window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
-  schedule(); refresh();
+  schedule(); if(!window.EventSource) refresh();
 })();
 </script>
 </body></html>

@@ -82,6 +82,23 @@ with (cache/".lock").open("a") as lock:
 VBOTZIP
 }
 # END VBOT RELEASE BOOTSTRAP
+# Maintenance uses the installed tree when running a standalone installer.
+case ${1:-} in
+  --diagnostics|--repair|--prepare-image)
+    operation=$1
+    shift
+    base=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+    if [[ ! -f "$base/../tools/system_diagnostics.py" ]]; then
+      base=/home/pi/VBot_Offline/resource/install_vbot_armbian
+    fi
+    case $operation in
+      --diagnostics)
+        [[ $# -eq 0 ]] || { echo "--diagnostics takes no arguments" >&2; exit 2; }
+        exec /usr/bin/python3 -I -B "$base/../tools/system_diagnostics.py" ;;
+      --repair) exec bash "$base/install_vbot_armbian_generic.sh" --repair-deps "$@" ;;
+      --prepare-image) exec bash "$base/prepare_vbot_image.sh" "$@" ;;
+    esac ;;
+esac
 trap 'echo "Installation stopped at line $LINENO" >&2' ERR
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 src=$script_dir
@@ -142,8 +159,8 @@ ensure_root_space(){
     fail "Need >5GB free on /; expected ext4 root and /boot on partition 1 of the same device"
   echo "Checking whether $root_part can expand into the free space on $disk"
   if ! command -v growpart >/dev/null; then
-    apt-get update
-    apt-get install -y --no-install-recommends cloud-guest-utils
+    apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 update
+    apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 install -y --no-install-recommends cloud-guest-utils
   fi
   status=0
   plan=$(LC_ALL=C growpart -N "$disk" 2 2>&1) || status=$?
@@ -225,10 +242,10 @@ stage=$work/tree
 mkdir "$stage"
 for f in runtime settings extra python; do tar --no-same-owner -xzf "$work/$f.gz" -C "$stage"; done
 export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends --no-remove python3-numpy alsa-utils
+apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 update
+apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 install -y --no-install-recommends --no-remove python3-numpy alsa-utils
 mapfile -t deps < <(grep -E '^[a-z0-9][a-z0-9.+-]+$' "$work/packages" | grep -Ev '^(pulseaudio|libspa-0.2-bluetooth|bluez-alsa-utils|libasound2-plugin-bluez)$')
-apt-get install -y --no-install-recommends --no-remove "${deps[@]}" python3-venv python3-pip python3-serial udisks2 openssl usbutils acl sudo rsync curl git composer nmap python3-nmap python3-requests openssh-server dbus-user-session libapache2-mod-php php-ssh2 zram-tools avahi-daemon mosquitto vlc bluez kmod v4l-utils swig autoconf automake libtool pkg-config xxd zlib1g-dev usbutils
+apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 install -y --no-install-recommends --no-remove "${deps[@]}" python3-venv python3-pip python3-serial udisks2 openssl usbutils acl sudo rsync curl git composer nmap python3-nmap python3-requests openssh-server dbus-user-session libapache2-mod-php php-ssh2 zram-tools avahi-daemon mosquitto vlc bluez kmod v4l-utils swig autoconf automake libtool pkg-config libpopt-dev xxd zlib1g-dev usbutils
 modprobe snd-aloop
 printf '%s\n' snd-aloop > /etc/modules-load.d/vbot-loopback.conf
 getent group bluetooth >/dev/null || groupadd --system bluetooth
@@ -279,7 +296,7 @@ runuser -u pi -- mkdir -p "$vbot_user_site"
 if [[ -n ${archive_home:-} && -d $archive_home/VBot_venv/lib/python3.11/site-packages ]]; then
  rsync -a --chown=pi:pi --exclude=__pycache__ "$archive_home/VBot_venv/lib/python3.11/site-packages/" "$vbot_user_site/"
 fi
-runuser -u pi -- /usr/bin/python3 -m pip install --user --break-system-packages picovoice==3.0.4 pvrhino==3.0.3 pvporcupine==3.0.3
+runuser -u pi -- /usr/bin/python3 -m pip install --timeout 30 --retries 5 --user --break-system-packages picovoice==3.0.4 pvrhino==3.0.3 pvporcupine==3.0.3
 runuser -u pi -- /usr/bin/python3 -c 'import picovoice, pvrhino, pvporcupine'
 runuser -u pi -- /usr/bin/python3 -m pip check
 sed -i -e 's|/home/pi/VBot_venv/bin/python|/usr/bin/python3|g' -e 's|/home/pi/VBot_venv/bin:||g' \

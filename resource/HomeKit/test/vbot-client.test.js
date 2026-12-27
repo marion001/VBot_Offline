@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { VBotClient, normalizeState, parseSseFrame } = require("../lib/vbot-client");
-const { autoUsername, buildConfig, loadRemoteButtons, raspberryPiOtpSerial, sanitizeHomeKitName } = require("../lib/config");
+const { autoUsername, buildConfig, loadRemoteButtons, homeKitSerial, raspberryPiOtpSerial, sanitizeHomeKitName } = require("../lib/config");
 
 test("normalizeState maps VBot media state", () => {
   assert.deepEqual(normalizeState({
@@ -225,4 +225,17 @@ test("HomeKit and API settings come from the main VBot Config.json", () => {
   assert.equal(config.persistPath, "/home/pi/VBot_Node/HomeKit/persist");
   assert.equal(config.vbot.sseIntervalSeconds, 3);
   assert.equal(config.vbot.ssePath, "/?type=1&data=all_info&stream=sse&interval=3");
+});
+
+test("HomeKit serial prefers OTP, supports Device Tree and Armbian, and ignores empty identifiers", () => {
+  const missing = () => { throw new Error("missing"); };
+  const amlogic = file => file.endsWith("secure-monitor/serial") ? "0123456789ABCDEF01234567\n" : missing();
+  assert.equal(homeKitSerial("abcdef12", amlogic), "28:ABCDEF12");
+  assert.equal(homeKitSerial("", () => "00000000c72f9b26\0"), "28:C72F9B26");
+  assert.equal(homeKitSerial("00000000", () => "FFFFFFFF"), "");
+  assert.equal(homeKitSerial("", missing), "");
+  const serial = homeKitSerial("", amlogic);
+  assert.match(serial, /^VBot-[A-F0-9]{16}$/);
+  assert.equal(serial, homeKitSerial("", amlogic));
+  assert.notEqual(serial, homeKitSerial("", file => file.endsWith("secure-monitor/serial") ? "1234567890ABCDEF01234567" : missing()));
 });

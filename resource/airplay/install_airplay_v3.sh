@@ -48,22 +48,6 @@ load_vbot_full_name() {
         echo "[VBot] Không tìm thấy file config: $CONFIG_FILE"
         return 1
     fi
-    if ! command -v jq >/dev/null 2>&1; then
-        echo "[VBot] jq chưa được cài → đang cài đặt..."
-        #if ! sudo apt-get update -y >/dev/null 2>&1; then
-            #echo "[VBot] Lỗi apt-get update"
-            #return 1
-        #fi
-        if ! sudo apt-get install -y jq >/dev/null 2>&1; then
-            echo "[VBot] Cài jq thất bại"
-            return 1
-        fi
-        if ! command -v jq >/dev/null 2>&1; then
-            echo "[VBot] jq vẫn không khả dụng sau khi cài"
-            return 1
-        fi
-        echo "[VBot] Đã cài jq thành công"
-    fi
     if ! jq empty "$CONFIG_FILE" >/dev/null 2>&1; then
         echo "[VBot] File JSON bị lỗi cú pháp"
         return 1
@@ -146,7 +130,12 @@ cleanup() {
     rm -rf /tmp/nqptp /tmp/shairport-sync 2>/dev/null || true
 }
 
-trap cleanup EXIT ERR INT TERM
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/airplay_dependencies.sh" || exit 1
+case "${1:-}" in
+    --check|--deps-only) airplay_dependencies full "$1"; exit 0 ;;
+    "") ;;
+    *) echo "Dùng: $0 [--check | --deps-only]" >&2; exit 2 ;;
+esac
 
 #Chức năng ghi nhật ký
 log() {
@@ -217,17 +206,6 @@ check_service() {
     echo
     cecho "yellow" "Kiểm tra tệp nhật ký để biết thêm chi tiết.: $LOG_FILE"
     return 1
-}
-
-#Xác thực quá trình cài đặt gói
-validate_package() {
-    local package=$1
-    if dpkg -l "$package" 2>/dev/null | grep -q "^ii"; then
-        return 0
-    else
-        cecho "red" "✗ Package $package Không cài đặt thành công"
-        return 1
-    fi
 }
 
 #Thay đổi thư mục an toàn
@@ -578,7 +556,7 @@ main() {
     #Khởi tạo tệp nhật ký
     touch "$LOG_FILE" 2>/dev/null || LOG_FILE="/tmp/airplay_install_fallback.log"
 
-    clear
+    if [[ -t 1 ]]; then clear || :; fi
     cecho "green" "╔═════════════════════════════════════════════════════╗"
     cecho "green" "║                                                     ║"
     cecho "green" "║     AirPlay 2 Installer for Raspberry Pi + DAC     ║"
@@ -609,9 +587,11 @@ main() {
     #echo
 
     #Thực hiện tất cả các bước thiết lập
-	load_vbot_full_name
-	apply_asound_conf_vbot
+    if (( EUID == 0 )); then echo "Chạy bằng tài khoản thường có sudo." >&2; exit 1; fi
+    airplay_dependencies full --deps-only 2>&1 | tee -a "$LOG_FILE"
     pre_flight_checks
+    load_vbot_full_name
+    apply_asound_conf_vbot
     select_audio_device
     get_airplay_name
     configure_wifi
@@ -642,81 +622,14 @@ main() {
     #fi
     #echo
 
+    trap cleanup EXIT
     INSTALLATION_FAILED=1  #Đánh dấu rằng quá trình cài đặt đã bắt đầu.
 
     #Tạo thư mục sao lưu
     mkdir -p "$BACKUP_DIR"
     [ -f /etc/shairport-sync.conf ] && cp /etc/shairport-sync.conf "$BACKUP_DIR/" 2>/dev/null || true
 
-    #Cập nhật hệ thống
-    cecho "blue" "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    cecho "blue" "   Cập nhật các gói hệ thống..."
-    cecho "blue" "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    log "Đang cập nhật danh sách gói: $:> sudo apt-get update"
-
-    if ! sudo apt-get update -qq 2>&1 | tee -a "$LOG_FILE"; then
-        cecho "red" "❌ Không thể cập nhật danh sách gói."
-        exit 1
-    fi
-
-    #cecho "yellow" "Upgrading existing packages (this may take a few minutes)..."
-    #if ! sudo apt-get upgrade -y 2>&1 | tee -a "$LOG_FILE"; then
-        #cecho "yellow" "⚠ Package upgrade had issues, but continuing..."
-    #fi
-
-    cecho "green" "✓ Hệ thống đã được cập nhật"
-    echo
-
-    #Cài đặt các phần phụ thuộc
-    cecho "blue" "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    cecho "blue" "  Cài đặt các phần phụ thuộc..."
-    cecho "blue" "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    log "Cài đặt các thư viện cần thiết để biên dịch..."
-
-    local dependencies=(
-        build-essential git autoconf automake libtool pkg-config
-        libpopt-dev libconfig-dev libasound2-dev
-        avahi-daemon libavahi-client-dev libssl-dev
-        libsoxr-dev libplist-dev libsodium-dev libgcrypt-dev
-        libavutil-dev libavcodec-dev libavformat-dev libplist-utils
-        uuid-dev libgcrypt20-dev libglib2.0-dev xxd alsa-utils libmosquitto-dev mosquitto mosquitto-clients zram-tools
-    )
-
-    if ! sudo apt-get install -y "${dependencies[@]}" 2>&1 | tee -a "$LOG_FILE"; then
-        cecho "red" "❌ Không thể cài đặt các phần phụ thuộc"
-        exit 1
-    fi
-
-    #Xác thực các gói quan trọng
-    local critical_packages=("build-essential" "git" "libasound2-dev" "avahi-daemon")
-    for package in "${critical_packages[@]}"; do
-        if ! validate_package "$package"; then
-            cecho "red" "❌ Gói quan trọng $package chưa được cài đặt."
-            exit 1
-        fi
-    done
-
-    cecho "green" "✓ Các phần phụ thuộc đã được cài đặt"
-    echo
-
-	#Cài pydbus (ưu tiên apt python3-pydbus trên Bookworm/PEP 668, fallback pip)
-    cecho "blue" "Đang kiểm tra / cài đặt pydbus cho Python 3..."
-    if python3 -c "import pydbus" > /dev/null 2>&1; then
-        cecho "yellow" "pydbus đã được cài đặt, bỏ qua..."
-    else
-        local pip_extra_args=()
-        if python3 -c "import sysconfig, pathlib; p = pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-MANAGED'; raise SystemExit(0 if p.exists() else 1)" 2>/dev/null; then
-            pip_extra_args=(--break-system-packages)
-        fi
-        if sudo apt-get install -y python3-pydbus > /dev/null 2>&1 || python3 -m pip install "${pip_extra_args[@]}" pydbus; then
-            cecho "green" "✓ pydbus đã cài đặt thành công"
-        else
-            cecho "red" "❌ Không thể cài pydbus. Kiểm tra log hoặc mạng."
-            exit 1
-        fi
-    fi
-
-    #Hãy đảm bảo rằng avahi-daemon đang chạy.
+#Hãy đảm bảo rằng avahi-daemon đang chạy.
     if ! systemctl is-active --quiet avahi-daemon; then
         cecho "yellow" "Khởi động avahi-daemon..."
         sudo systemctl enable avahi-daemon

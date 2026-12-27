@@ -1,5 +1,11 @@
 #!/bin/bash
 
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/airplay_dependencies.sh" || exit 1
+case "${1:-}" in
+    --check|--deps-only) airplay_dependencies full "$1"; exit $? ;;
+    "") ;;
+    *) echo "Dùng: $0 [--check | --deps-only]" >&2; exit 2 ;;
+esac
 # Quick pre-installation check script
 # Run this before the main installer to verify your system is ready
 
@@ -42,6 +48,13 @@ if sudo -n true 2>/dev/null || sudo true 2>/dev/null; then
     check_pass "Có thể truy cập Sudo"
 else
     check_fail "Không thể sử dụng sudo"
+fi
+
+if (( CHECKS_FAILED == 0 )); then
+    airplay_dependencies full --deps-only || exit 1
+    check_pass "Đã kiểm tra các thư viện và công cụ AirPlay"
+else
+    exit 1
 fi
 
 # Check 3: Internet

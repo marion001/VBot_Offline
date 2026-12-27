@@ -239,6 +239,7 @@ include 'html_head.php';
     <!-- End Page Title -->
     <?php include __DIR__.'/includes/RootPartitionAlert.php'; ?>
     <section class="section dashboard">
+
       <div class="row">
         <div class="col-lg-12" id="div_message_error" style="display: none;">
           <div class="alert alert-danger alert-dismissible fade show" id="message_error" role="alert">
@@ -3037,6 +3038,7 @@ function update_index_data(data){
 	//Sử dụng cơ chế SSE nhận dữ liệu từ backend VBot
 	let sseAllInfo = null;
 	let sseAllInfoReconnectTimer = null;
+	let sseRetryMs = 1000;
 	function stopSSE_all_info() {
 		if (sseAllInfoReconnectTimer) {
 			clearTimeout(sseAllInfoReconnectTimer);
@@ -3052,7 +3054,7 @@ function update_index_data(data){
 
 	function startSSE_all_info() {
 		const syncCheckbox = document.getElementById("sync_checkbox");
-		if (!syncCheckbox.checked) {
+		if (!syncCheckbox.checked || document.hidden) {
 			stopSSE_all_info();
 			return;
 		}
@@ -3072,10 +3074,13 @@ function update_index_data(data){
 			document.getElementById("div_message_error").style.display = "none";
 		};
 		sseAllInfo.addEventListener("update", function (event) {
+			if (event.currentTarget !== sseAllInfo) return;
+			sseRetryMs = 1000;
 			update_index_data(JSON.parse(event.data));
 		});
 
-		sseAllInfo.onerror = function () {
+		sseAllInfo.onerror = function (event) {
+			if (event.currentTarget !== sseAllInfo) return;
 			//console.log("SSE mất kết nối");
 			stopSSE_all_info();
 			document.getElementById("div_message_error").style.display = "block";
@@ -3090,7 +3095,8 @@ function update_index_data(data){
 				if (syncCheckbox.checked && !document.hidden) {
 					startSSE_all_info();
 				}
-			}, 1000);
+			}, sseRetryMs);
+			sseRetryMs = Math.min(30000,sseRetryMs*2);
 		};
 	}
 
@@ -3271,9 +3277,9 @@ function update_index_data(data){
 				if (type === "bluetooth") {
 					document.getElementById("version_bluetooth").textContent = (data.version || "").split("-")[0];
 				} else if (type === "airplay") {
-					// Keep only the semantic release (5.6.1); omit package/git suffixes
+					// Keep VBot date and version (5.9 or 5.8.2), omit build flags
 					// such as -1-g... returned by shairport-sync -V.
-					const match = String(data.version || "").match(/\d+\.\d+\.\d+/);
+					const match = String(data.version || "").match(/(?:VBot_\d{2}_\d{2}_\d{4}-)?\d+\.\d+(?:\.\d+)?/i);
 					document.getElementById("version_airplay").textContent = match ? match[0] : (data.version || "N/A");
 				}
 			} else {

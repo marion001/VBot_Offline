@@ -82,6 +82,23 @@ with (cache/".lock").open("a") as lock:
 VBOTZIP
 }
 # END VBOT RELEASE BOOTSTRAP
+# Maintenance uses the installed tree when running a standalone installer.
+case ${1:-} in
+  --diagnostics|--repair|--prepare-image)
+    operation=$1
+    shift
+    base=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+    if [[ ! -f "$base/../tools/system_diagnostics.py" ]]; then
+      base=/home/pi/VBot_Offline/resource/install_vbot_armbian
+    fi
+    case $operation in
+      --diagnostics)
+        [[ $# -eq 0 ]] || { echo "--diagnostics takes no arguments" >&2; exit 2; }
+        exec /usr/bin/python3 -I -B "$base/../tools/system_diagnostics.py" ;;
+      --repair) exec bash "$base/install_vbot_armbian_generic.sh" --repair-deps "$@" ;;
+      --prepare-image) exec bash "$base/prepare_vbot_image.sh" "$@" ;;
+    esac ;;
+esac
 trap 'printf "Installation stopped at line %s\n" "$LINENO" >&2' ERR
 
 account=pi
@@ -111,7 +128,7 @@ apt_requirements=(
     apache2 libapache2-mod-php php-cli php-curl php-mbstring php-xml php-zip php-ssh2 php-gd php-sqlite3 composer
     python3-pip python3-serial udisks2 openssl usbutils python3-dev python3-dbus python3-gi python3-pyaudio python3-nmap python3-requests
     python3-numpy python3-psutil python3-pil python3-scipy python3-cairo python3-bs4 python3-pydbus
-    build-essential pkg-config swig libasound2-dev portaudio19-dev libspeexdsp-dev libffi-dev
+    build-essential pkg-config libpopt-dev swig libasound2-dev portaudio19-dev libspeexdsp-dev libffi-dev
     libjpeg-dev zlib1g-dev libfreetype6-dev libopenjp2-7-dev libtiff-dev libwebp-dev libxml2-dev libxslt1-dev
     alsa-utils libasound2 libportaudio2 libopus0 libsndfile1 libvlc5 vlc vlc-plugin-base ffmpeg
     usbutils nmap iputils-ping iw rfkill dnsmasq-base mosquitto avahi-daemon bluez
@@ -175,8 +192,8 @@ install_apt_dependencies() {
     local -a missing
     mapfile -t missing < <(missing_apt_packages)
     if (( ${#missing[@]} > 0 )); then
-        apt-get update
-        apt-get install -y --no-install-recommends --no-remove "${missing[@]}"
+        apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 update
+        apt-get -o Acquire::Retries=4 -o Acquire::https::Timeout=30 install -y --no-install-recommends --no-remove "${missing[@]}"
     fi
 }
 
@@ -379,10 +396,10 @@ install_python_dependencies() {
         as_vbot mkdir -p "$box_site"
         rsync -a --chown="$account:$(id -gn "$account")" --exclude=__pycache__ "$archive_site/" "$box_site/"
     fi
-    as_vbot "$python" -m pip install --user --break-system-packages -r "$requirements_for_box"
+    as_vbot "$python" -m pip install --timeout 30 --retries 5 --user --break-system-packages -r "$requirements_for_box"
     if ! as_vbot "$python" -c 'from importlib.metadata import version; from speexdsp_ns import NoiseSuppression; raise SystemExit(version("speexdsp-ns") != "0.1.2")' >/dev/null 2>&1; then
         # Rebuild the exact reference version if there is no usable installed copy.
-        as_vbot "$python" -m pip install --user --break-system-packages --force-reinstall --no-deps \
+        as_vbot "$python" -m pip install --timeout 30 --retries 5 --user --break-system-packages --force-reinstall --no-deps \
             'git+https://github.com/TeaPoly/speexdsp-ns-python.git@8af784a230e23f4eeaa4a58111774ad0864b1f0b'
     fi
     check_python_versions "$resolved_lock"
@@ -569,7 +586,17 @@ if [[ $mode == --check ]]; then
 fi
 [[ $mode == --install ]] || exit 0
 (( EUID == 0 )) || fail 'Run --install with sudo.'
-[[ ! -e $vbot_root ]] || fail "Existing $vbot_root found. Back up the existing installation before running a fresh install."
+resume_deps=false
+checkpoint="$state_dir/pending-dependencies"
+if [[ -f $checkpoint && ! -L $checkpoint && ! -L $vbot_root && -d $vbot_root/.git &&
+      $(stat -c %u "$checkpoint") == 0 && $(stat -c %U "$vbot_root") == "$account" &&
+      $(cat "$checkpoint") == "$(stat -c %d:%i "$vbot_root") $branch $repo" ]]; then
+    [[ $(as_vbot git -C "$vbot_root" remote get-url origin) == "$repo" ]] || fail 'Repository changed'
+    as_vbot git -C "$vbot_root" diff --quiet HEAD -- || fail 'Existing files changed. Inspect before resuming.'
+    resume_deps=true
+    echo 'Resuming dependency installation.'
+fi
+[[ ! -e $vbot_root || $resume_deps == true ]] || fail "Existing $vbot_root found. Back up the existing installation before running a fresh install."
 [[ ! -e /etc/apache2/sites-available/vbot-armbian.conf ]] || fail 'An existing VBot Apache site was found.'
 [[ ! -e $vbot_home/.config/systemd/user/VBot_Offline.service ]] || fail 'An existing VBot user service was found.'
 
@@ -588,7 +615,11 @@ fi
 usermod -aG sudo,audio,video,dialout,plugdev "$account"
 configure_user_path
 printf '%s:%s\n' "$account" "$vbot_password" | chpasswd
-runuser -u "$account" -- git clone --single-branch --branch "$branch" -- "$repo" "$vbot_root"
+if [[ $resume_deps == false ]]; then
+    runuser -u "$account" -- git clone --single-branch --branch "$branch" -- "$repo" "$vbot_root"
+    install -d -m755 "$state_dir"
+    printf '%s %s %s\n' "$(stat -c %d:%i "$vbot_root")" "$branch" "$repo" > "$checkpoint"
+fi
 cd "$vbot_root"
 for file in Config.json html/Configuration.php html/includes/OwnerJsonWrite.php Start.py \
     resource/pip_list_lib_armbian_bookworm_aarch64.txt resource/VBot_Permissions.sh; do
@@ -600,6 +631,7 @@ done
 check_vbot_modules
 
 install_python_dependencies
+rm -f -- "$checkpoint"
 
 runuser -u "$account" -- "$python" - 3<<<"$vbot_password" 4<<<"$webui_password" <<'PY'
 import json

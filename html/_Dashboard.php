@@ -6,7 +6,12 @@
 #Facebook: https://www.facebook.com/TWFyaW9uMDAx
 #Email: VBot.Assistant@gmail.com
 
+if (!defined('VBOT_UPDATE_PAGE') && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !$_GET && is_file(__DIR__.'/Update.php')) {
+    header('Location: Update.php?section=interface');
+    exit;
+}
 include 'Configuration.php';
+if (defined('VBOT_UPDATE_PAGE')) vbotApplyUpdateSelection($Config);
 require_once __DIR__ . '/includes/Combined_Upgrade.php';
 if (session_status() === PHP_SESSION_NONE) {
     @session_start();
@@ -510,37 +515,41 @@ include 'html_head.php';
 
     #Nếu có thư viện tồn tại là true, kiểm tra tiếp
     if ($libPath_exist === true) {
-        $authConfigPath = 'includes/other_data/Google_Driver_PHP/client_secret.json';
-        $tokenPath = 'includes/other_data/Google_Driver_PHP/verify_token.json';
-        $accessToken = json_decode(file_get_contents($tokenPath), true);
-        if (!isset($accessToken['access_token'])) {
+        $authConfigPath = __DIR__ . '/includes/other_data/Google_Driver_PHP/client_secret.json';
+        $tokenPath = __DIR__ . '/includes/other_data/Google_Driver_PHP/verify_token.json';
+        $accessToken = vbotDriveBackupCredentials($authConfigPath, $tokenPath);
+        if ($accessToken === null) {
             $libPath_exist = false;
-            $messages[] = "<font color=red>Google Cloud Drive chưa được cấu hình Để Lấy Mã Truy Cập Xác Thực Token, hãy nhấn vào nút bên dưới để chuyển sang tab Cấu Hình</font>";
-            $messages[] = '<br/><a href="GCloud_Drive.php"><button type="button" class="btn btn-primary rounded-pill">Cấu Hình Google Cloud Drive</button></a>';
+            $messages[] = '<span class="text-warning-emphasis">Google Drive chưa sẵn sàng. Bạn vẫn có thể sao lưu trên thiết bị.</span> <a class="btn btn-outline-primary btn-sm" href="GCloud_Drive.php">Cấu hình Google Drive</a>';
         } else {
-            $libPath_exist = true;
-            $client = new Client();
-            $client->setAuthConfig($authConfigPath);
-            $client->addScope(Drive::DRIVE_FILE);
-            $client->setAccessToken($accessToken);
-            if ($client->isAccessTokenExpired()) {
-                if ($client->getRefreshToken()) {
-                    $token = vbotGoogleDriveRefreshToken($client, $tokenPath, $accessToken);
-                    if (isset($token['access_token'])) {
-                        $accessToken = array_merge($accessToken, $token);
-                        $client->setAccessToken($accessToken);
-                        $libPath_exist = true;
-                        $messages[] = '<font color=green>- Tự động làm mới và cập nhật Token Google Cloud Drive Thành Công</font>';
+            try {
+                $libPath_exist = true;
+                $client = new Client();
+                $client->setAuthConfig($authConfigPath);
+                $client->addScope(Drive::DRIVE_FILE);
+                $client->setAccessToken($accessToken);
+                if ($client->isAccessTokenExpired()) {
+                    if ($client->getRefreshToken()) {
+                        $token = vbotGoogleDriveRefreshToken($client, $tokenPath, $accessToken);
+                        if (isset($token['access_token'])) {
+                            $accessToken = array_merge($accessToken, $token);
+                            $client->setAccessToken($accessToken);
+                            $libPath_exist = true;
+                            $messages[] = '<font color=green>- Tự động làm mới và cập nhật Token Google Cloud Drive Thành Công</font>';
+                        } else {
+                            $libPath_exist = false;
+                            $messages[] = '<font color=green>- Xảy ra lỗi, Token Làm Mới Không Tồn Tại Để Xác Thực</font>';
+                            $messages[] = '<br/><a href="GCloud_Drive.php"><button type="button" class="btn btn-primary rounded-pill">Cấu Hình Google Cloud Drive</button></a>';
+                        }
                     } else {
                         $libPath_exist = false;
-                        $messages[] = '<font color=green>- Xảy ra lỗi, Token Làm Mới Không Tồn Tại Để Xác Thực</font>';
+                        $messages[] = "<font color=red>- Không có Token Làm Mới, Hãy kiểm tra lại cấu hình Google Cloud Drive</font>";
                         $messages[] = '<br/><a href="GCloud_Drive.php"><button type="button" class="btn btn-primary rounded-pill">Cấu Hình Google Cloud Drive</button></a>';
                     }
-                } else {
-                    $libPath_exist = false;
-                    $messages[] = "<font color=red>- Không có Token Làm Mới, Hãy kiểm tra lại cấu hình Google Cloud Drive</font>";
-                    $messages[] = '<br/><a href="GCloud_Drive.php"><button type="button" class="btn btn-primary rounded-pill">Cấu Hình Google Cloud Drive</button></a>';
                 }
+            } catch (Throwable $error) {
+                $libPath_exist = false;
+                $messages[] = 'Không thể xác thực Google Drive. <a href="GCloud_Drive.php">Kiểm tra cấu hình</a>';
             }
         }
     }
@@ -1318,18 +1327,10 @@ if (isset($_POST['Check_For_Upgrade'])) {
 
     ?>
     <main id="main" class="main">
-        <div class="pagetitle">
-            <h1>Quản Lý Giao Diện (Phiên bản: <?php echo '<b class="text-danger">' . $Version_VBot_Interface['version'] . '</b> Ngày phát hành: <b class="text-danger">' . $Version_VBot_Interface['releaseDate'] . '</b>)'; ?></h1>
-            <nav>
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item" onclick="loading('show')"><a href="index.php">Trang chủ</a></li>
-                    <li class="breadcrumb-item active">Giao diện</li>
-                </ol>
-            </nav>
-        </div>
+        <div class="pagetitle"><h1>Cập nhật chương trình VBot</h1></div>
         <section class="section">
             <div class="row">
-                <form method="POST" action="" enctype="multipart/form-data">
+                <form method="POST" action="Update.php?section=interface" enctype="multipart/form-data">
                     <?php
                     // Kiểm tra và hiển thị thông báo
                     if (!empty($messages)) {
@@ -1344,7 +1345,8 @@ if (isset($_POST['Check_For_Upgrade'])) {
                     ?>
                     <div class="card">
                         <div class="card-body">
-                            <h5 class="card-title">Cấu Hình Cập Nhật Giao Diện:</h5>
+                            <?php require __DIR__.'/includes/UpdatePanel.php'; ?>
+                            <h5 class="card-title">Tùy chọn cập nhật WebUI</h5>
                             <div class="row mb-3">
                                 <label class="col-sm-3 col-form-label">Tạo Bản Sao Lưu Trước Khi Cập Nhật:</label>
                                 <div class="col-sm-9">
@@ -1365,7 +1367,7 @@ if (isset($_POST['Check_For_Upgrade'])) {
                                 <label for="google_gemini_time_out" class="col-sm-3 col-form-label">Tải Bản Sao Lưu Lên Cloud:</label>
                                 <div class="col-sm-9">
                                     <div class="input-group mb-3">
-                                        <input <?php echo $google_cloud_drive_active ? '' : 'disabled'; ?> class="form-check-input border-success" type="checkbox" name="web_interface_cloud_backup_khi_cap_nhat" id="web_interface_cloud_backup_khi_cap_nhat" value="<?php echo $Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive'] ? 'gdrive' : ''; ?>" <?php if ($Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive']) echo 'checked'; ?>>&nbsp;<label for="web_interface_cloud_backup_khi_cap_nhat">Google Drive</label>&emsp;&emsp;
+                                        <input <?php echo $libPath_exist ? '' : 'disabled'; ?> class="form-check-input border-success" type="checkbox" name="web_interface_cloud_backup_khi_cap_nhat" id="web_interface_cloud_backup_khi_cap_nhat" value="<?php echo $Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive'] ? 'gdrive' : ''; ?>" <?php if ($Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive']) echo 'checked'; ?>>&nbsp;<label for="web_interface_cloud_backup_khi_cap_nhat">Google Drive</label>&emsp;&emsp;
                                     </div>
                                 </div>
                             </div>
@@ -1396,22 +1398,7 @@ if (isset($_POST['Check_For_Upgrade'])) {
     </div>
 </div>
                             </div>
-                            <div class="row mb-3">
-                                <label class="col-sm-3 col-form-label text-primary fw-bold" for="update_both_program_and_webui">
-                                    Đồng thời cập nhật cả WebUI / Giao Diện
-                                    <i class="bi bi-question-circle-fill" onclick="event.preventDefault(); show_message('Bạn có thể cập nhật ngay mà không cần kiểm tra phiên bản trước. Khi bật, VBot tải một gói ZIP và cập nhật chương trình trước, WebUI sau. Tắt để chỉ cập nhật giao diện.')"></i>:
-                                </label>
-                                <div class="col-sm-9">
-                                    <div class="form-switch">
-                                        <input class="form-check-input border-primary" type="checkbox" name="update_both_program_and_webui" id="update_both_program_and_webui" value="1" checked>
-                                        <label class="form-check-label text-success fw-semibold" for="update_both_program_and_webui">&nbsp;Bật mặc định (chỉ tải 1 lần: Chương Trình trước → WebUI sau)</label>
-                                    </div>
-                                </div>
-                            </div>
-                            <center>
-                                <button type="submit" name="Check_For_Upgrade" class="btn btn-primary rounded-pill" onclick="loading('show')">Kiểm Tra Bản Cập Nhật</button>
-                                <button type="submit" name="Backup_Upgrade_Interface" value="yes_interface_upgrade" class="btn btn-success rounded-pill" onclick="return confirmRestore(document.getElementById('update_both_program_and_webui').checked ? 'Bạn muốn cập nhật chương trình VBot trước rồi cập nhật WebUI từ cùng một gói ZIP?' : 'Bạn muốn chỉ cập nhật giao diện?')">Cập Nhật Giao Diện</button>
-                                <a href="FAQ.php#accordion_manual_update_ssh" class="btn btn-outline-warning rounded-pill" title="Hướng dẫn cập nhật thủ công qua SSH khi WebUI bị lỗi"><i class="bi bi-terminal"></i> Hướng Dẫn Cập Nhật Thủ Công</a>
+                            <center><a href="FAQ.php#accordion_manual_update_ssh" class="btn btn-outline-warning rounded-pill" title="Hướng dẫn cập nhật thủ công qua SSH khi WebUI bị lỗi"><i class="bi bi-terminal"></i> Hướng Dẫn Cập Nhật Thủ Công</a>
                             </center>
                         </div>
                     </div>
@@ -1497,7 +1484,7 @@ if (isset($_POST['Check_For_Upgrade'])) {
                                 <label for="google_gemini_time_out" class="col-sm-3 col-form-label">Nguồn:</label>
                                 <div class="col-sm-9">
                                     <div class="input-group mb-3">
-                                        <input <?php echo $google_cloud_drive_active ? '' : 'disabled'; ?> class="form-check-input border-success" type="checkbox" name="web_interface_cloud_backup" id="web_interface_gdrive_backup" placeholder="<?php echo $Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive']; ?>" value="<?php echo $Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive'] ? 'gdrive' : ''; ?>" <?php if ($Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive']) echo 'checked'; ?>>&nbsp;<label for="web_interface_gdrive_backup">Google Drive</label>&emsp;&emsp;
+                                        <input <?php echo $libPath_exist ? '' : 'disabled'; ?> class="form-check-input border-success" type="checkbox" name="web_interface_cloud_backup" id="web_interface_gdrive_backup" placeholder="<?php echo $Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive']; ?>" value="<?php echo $Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive'] ? 'gdrive' : ''; ?>" <?php if ($Config['backup_upgrade']['web_interface']['backup']['backup_to_cloud']['google_drive']) echo 'checked'; ?>>&nbsp;<label for="web_interface_gdrive_backup">Google Drive</label>&emsp;&emsp;
                                     </div>
                                 </div>
                             </div>

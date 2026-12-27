@@ -47,10 +47,11 @@ def rust_libraries(root, bits):
                 if (header[:6] != b"\x7fELF" + bytes([expected[0], 1])
                         or header[16:20] != bytes([3, 0, expected[1], 0])):
                     result[name] = "invalid"
-                elif folder == "tools" and b"vbot_dbus_call_scalar_alloc\0" not in stream.read(4194304):
-                    result[name] = "legacy"
                 else:
-                    result[name] = "ok"
+                    symbols = (("vbot_dbus_call_scalar_alloc",) if folder == "tools" else
+                               ("vbot_hw_abi_version", "vbot_hub_create", "vbot_hub_destroy", "vbot_hub_exchange"))
+                    data = stream.read(4194304)
+                    result[name] = "ok" if all(s.encode("ascii") + b"\0" in data for s in symbols) else "legacy"
         except OSError:
             result[name] = "unavailable"
     return result
