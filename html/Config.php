@@ -792,6 +792,13 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['home_assistant']['active'] = isset($_POST['hass_active']) ? true : false;
   $source = $_POST['hass_processing_source'] ?? ($Config['home_assistant']['processing_source'] ?? 'vbot');
   $Config['home_assistant']['processing_source'] = $source === 'assist' ? 'assist' : 'vbot';
+  foreach (['assist_agent_id'=>'/^[a-zA-Z0-9_.-]{0,128}$/D', 'assist_language'=>'/^(?:[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*)?$/D',
+            'assist_device_id'=>'/^[a-zA-Z0-9_-]{0,128}$/D'] as $field=>$pattern) {
+    if (isset($_POST[$field]) && is_string($_POST[$field]) && preg_match($pattern, trim($_POST[$field]))) {
+      $Config['home_assistant'][$field] = trim($_POST[$field]);
+    }
+  }
+  if (isset($_POST['hass_processing_source'])) $Config['home_assistant']['assist_conversation'] = isset($_POST['assist_conversation']);
   $Config['home_assistant']['auto_refresh_on_startup'] = isset($_POST['hass_auto_refresh_on_startup']);
   $Config['home_assistant']['realtime_state_ws'] = $source === 'assist' || isset($_POST['hass_realtime_state_ws']);
   $hassWsUrlMode = trim((string)($_POST['hass_realtime_state_ws_url_mode'] ?? 'auto'));
@@ -1131,6 +1138,15 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $Config['smart_config']['led']['music_mode'] = in_array($ledMusicMode, ['default', 'music_reactive'], true) ? $ledMusicMode : 'default';
   $Config['smart_config']['led']['led_gpio'] = intval($_POST['led_gpio']);
   $Config['smart_config']['led']['led_type'] = $_POST['led_type_select'];
+  if (isset($_POST['television_options'])) {
+    $tv = $Config['television'] ?? [];
+    foreach (['active','ir_fallback','auto_power_on','auto_reconnect','show_log'] as $key)
+      $tv[$key] = isset($_POST['tv_'.$key]);
+    foreach (['connection_timeout'=>[2,15],'command_timeout'=>[2,20],'discovery_timeout'=>[2,15],'keep_alive'=>[-1,3600],'conversation_timeout'=>[0,300]] as $key=>$range)
+      $tv[$key] = min($range[1],max($range[0],(int)($_POST['tv_'.$key] ?? $range[0])));
+    $tv['default_device'] = trim((string)($_POST['tv_default_device'] ?? ''));
+    $Config['television'] = $tv;
+  }
   if (isset($_POST['hub_options'])) {
     $hub = $Config['rp2040'] ?? [];
     $hub['buttons'] = $buttonType === 'rp2040' && !empty($Config['smart_config']['button_active']['active']);
@@ -3262,6 +3278,25 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
             </div>
             </div>
 
+            <?php $tvSettings=$Config['television']??[]; ?>
+            <div class="card accordion" id="accordion_television">
+              <div class="card-body">
+                <h5 class="card-title accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#tvSettings" aria-expanded="false" aria-controls="tvSettings">VBot Smart TV &nbsp; <?=empty($tvSettings['active'])?'(Đang tắt)':'(Đang bật)'?></h5>
+                <div class="collapse" id="tvSettings">
+                  <input type="hidden" name="television_options" value="1">
+                  <?php foreach (['active'=>'Điều khiển TV qua mạng nội bộ','auto_power_on'=>'Gửi Wake-on-LAN trước khi phát nếu đã lưu MAC','auto_reconnect'=>'Kết nối lại nếu mất kết nối trước khi gửi','ir_fallback'=>'Dùng IR đã gán khi thiếu lệnh mạng','show_log'=>'Ghi nhật ký thao tác TV'] as $key=>$label): ?>
+                  <div class="row mb-3"><label class="col-sm-3 col-form-label fw-semibold" for="tv_<?=$key?>"><?=$label?></label>
+                    <div class="col-sm-9 form-check form-switch"><input class="form-check-input" type="checkbox" id="tv_<?=$key?>" name="tv_<?=$key?>" <?=($tvSettings[$key]??in_array($key,['auto_reconnect','show_log']))?'checked':''?>></div></div>
+                  <?php endforeach; ?>
+                  <?php foreach (['default_device'=>['ID TV mặc định',''],'keep_alive'=>['Giữ kết nối (giây)',60],'discovery_timeout'=>['Thời gian quét (giây)',8],'connection_timeout'=>['Chờ kết nối (giây)',5],'command_timeout'=>['Chờ lệnh (giây)',5],'conversation_timeout'=>['Nhớ TV trong hội thoại (giây)',90]] as $key=>$info): ?>
+                  <div class="row mb-3"><label class="col-sm-3 col-form-label fw-semibold" for="tv_<?=$key?>"><?=$info[0]?></label>
+                    <div class="col-sm-9"><input class="form-control" type="<?=$key==='default_device'?'text':'number'?>" id="tv_<?=$key?>" name="tv_<?=$key?>" value="<?=htmlspecialchars((string)($tvSettings[$key]??$info[1]),ENT_QUOTES,'UTF-8')?>"></div></div>
+                  <?php endforeach; ?>
+                  <p class="form-text">Giữ kết nối 0 giây để đóng ngay, -1 để giữ đến khi dừng VBot. Lưu và khởi động lại VBot để áp dụng.</p>
+                  <a class="btn btn-outline-primary btn-sm" href="Television.php">Quản lý TV và lấy ID</a>
+                </div>
+              </div>
+            </div>
             <?php vbotMigrateHubAudio($Config); $hub = $Config['rp2040'] ?? []; ?>
             <div class="card accordion" id="accordion_vbot_one_hub">
               <div class="card-body">
@@ -3467,7 +3502,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                   <div class="card">
                     <div class="card-body">
                       <h5 class="card-title">Đo và hiệu chỉnh âm thanh</h5>
-                      <p class="form-text">Chọn mic ALSA bên dưới và dừng các ứng dụng đang thu. Giữ yên lặng trong giây đầu. Nếu chọn đo độ trễ, hãy giảm âm lượng loa trước khi thử.</p>
+                      <p class="form-text">Chọn mic ALSA và dừng các ứng dụng đang thu. Giữ yên lặng trong giây đầu rồi nói hai giây ở khoảng cách sử dụng. Nếu đo độ trễ, giảm âm lượng loa trước khi thử và giữ yên lặng suốt phép đo.</p>
                       <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="calibrate_probe"><label for="calibrate_probe" class="form-check-label">Phát tín hiệu thử ngắn qua loa đã chọn để ước tính độ trễ</label></div>
                       <button type="button" id="calibrate_audio" class="btn btn-outline-primary"><i class="bi bi-mic"></i> Đo và đề xuất thông số</button>
                       <div id="calibrate_result" class="mt-2 text-break" style="white-space:pre-line" role="status"></div>
@@ -4856,8 +4891,33 @@ Nếu lỗi trong quá trình ghép đôi bằng mã QR, bạn cần kết nối
                         <option value="vbot" <?= !$useAssist ? 'selected' : '' ?>>Hệ thống VBot Xử Lý</option>
                         <option value="assist" <?= $useAssist ? 'selected' : '' ?>>Assist Home Assistant xử lý</option>
                       </select>
-                      <div class="form-text" id="hass_source_help">VBot tìm và điều khiển thiết bị theo cấu hình bên dưới. Khi chọn Assist, VBot gửi câu lệnh nhà thông minh qua WebSocket và đọc câu trả lời từ Home Assistant. Hãy quản lý thiết bị được phép điều khiển trong mục Assist của Home Assistant vì bộ lọc thiết bị và lệnh tùy chỉnh của VBot sẽ được bỏ qua. Lưu và khởi động lại VBot để áp dụng.</div>
+                      <div class="form-text" id="hass_source_help">VBot xử lý theo bộ lọc bên dưới. Với Assist, hãy quản lý thiết bị được phép điều khiển trong Home Assistant vì bộ lọc của VBot sẽ được bỏ qua. Lưu và khởi động lại VBot để áp dụng.</div>
                     </div>
+                  </div>
+                  <div id="assist_settings" <?= $useAssist ? '' : 'hidden' ?>>
+                    <?php foreach (['assist_agent_id'=>['Assist Agent','conversation.home_assistant','Để trống để dùng Agent mặc định.'],
+                        'assist_language'=>['Ngôn ngữ Assist','vi','Để trống để dùng ngôn ngữ lệnh của VBot.'],
+                        'assist_device_id'=>['ID thiết bị trong Home Assistant','device_id','Tùy chọn. Dùng ID thiết bị đã gán vào phòng của loa trong Home Assistant.']] as $field=>$info): ?>
+                    <div class="row mb-3">
+                      <label class="col-sm-3 col-form-label" for="<?= $field ?>"><?= $info[0] ?></label>
+                      <div class="col-sm-9"><input class="form-control" maxlength="128" name="<?= $field ?>" id="<?= $field ?>" placeholder="<?= $info[1] ?>" value="<?= htmlspecialchars($Config['home_assistant'][$field] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                      <?php if ($field === 'assist_agent_id'): ?>
+                      <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="assist_agents">Lấy danh sách tác nhân Assist</button>
+                      <select class="form-select mt-2" aria-label="Chọn tác nhân Assist" id="assist_choices" hidden></select>
+                      <div class="form-text" id="assist_agents_status" role="status"></div>
+                      <?php endif; ?>
+                      <div class="form-text"><?= $info[2] ?></div></div>
+                    </div>
+                    <?php endforeach; ?>
+                    <div class="row mb-3"><div class="col-sm-9 offset-sm-3">
+                      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="assist_conversation" id="assist_conversation" <?= ($Config['home_assistant']['assist_conversation'] ?? true) ? 'checked' : '' ?>>
+                      <label for="assist_conversation" class="form-check-label">Giữ ngữ cảnh các lệnh Assist trong 60 giây</label></div>
+                      <div id="assist_status" class="form-text" role="status"></div>
+                      <div class="input-group mt-2"><input class="form-control" id="assist_text" maxlength="500" aria-label="Câu lệnh Assist" placeholder="Đèn phòng khách đang bật chưa?">
+                      <button type="button" class="btn btn-outline-primary" id="assist_test">Thử Assist</button></div>
+                      <div class="form-text">Dùng cấu hình đang chạy trên VBot. Lệnh thử có thể điều khiển thiết bị thật.</div>
+                      <div id="assist_reply" class="mt-2" role="status"></div>
+                    </div></div>
                   </div>
                   <div class="row mb-3">
                     <label class="col-sm-3 col-form-label">T&#7921; &#272;&#7897;ng L&#224;m M&#7899;i V&#224; &#272;&#7891;ng B&#7897; D&#7919; Li&#7879;u Khi Kh&#7903;i Ch&#7841;y Ch&#432;&#417;ng Tr&#236;nh</label>
@@ -8081,9 +8141,21 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                       $co_tep_BackUp_ConfigJson = true;
                       echo '<div class="input-group"><select class="form-select border-primary" name="backup_config_json_files" id="backup_config_json_files">';
                       echo '<option selected value="">Chọn Tệp Khôi Phục Dữ Liệu Config</option>';
+                      usort($jsonFiles, static function($a,$b){ return @filemtime($b) <=> @filemtime($a); });
+                      $historyLimit = 10;
                       foreach ($jsonFiles as $file) {
                         $fileName = basename($file);
-                        echo '<option value="' . htmlspecialchars($Config['backup_upgrade']['config_json']['backup_path'] . '/' . $fileName) . '">' . htmlspecialchars($fileName) . '</option>';
+                        $diffLabel = '';
+                        if (--$historyLimit >= 0 && is_file($file) && !is_link($file) && is_readable($file) && filesize($file)<2097152) {
+                          $old = json_decode((string)@file_get_contents($file), true);
+                          if (is_array($old)) {
+                            $changed = array_keys(array_diff_key($old, $Config));
+                            foreach ($Config as $group=>$value)
+                              if (!array_key_exists($group,$old) || $old[$group] !== $value) $changed[] = $group;
+                            $diffLabel = ' · Khác hiện tại ở '.count($changed).' mục '.implode(', ',array_slice($changed,0,4));
+                          } else $diffLabel = ' · JSON lỗi';
+                        }
+                        echo '<option value="' . htmlspecialchars($Config['backup_upgrade']['config_json']['backup_path'] . '/' . $fileName) . '">' . htmlspecialchars($fileName.$diffLabel) . '</option>';
                       }
                       echo '</select>';
                     }
@@ -8134,6 +8206,34 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
       </section>
     </form>
   </main>
+  <script>
+  (() => {
+    // Includes selects generated by PHP helpers and sections loaded later.
+    const root = document.getElementById('main');
+    let sequence = 0;
+    function detach() {
+      for (const label of root.querySelectorAll('label[for]')) {
+        const select = label.control;
+        if (!select || select.tagName !== 'SELECT') continue;
+        if (!select.hasAttribute('aria-label') && !select.hasAttribute('aria-labelledby')) {
+          if (!label.id) {
+            let id;
+            do { id = 'vbot-select-label-' + (++sequence); } while (document.getElementById(id));
+            label.id = id;
+          }
+          select.setAttribute('aria-labelledby', label.id);
+        }
+        label.removeAttribute('for');
+      }
+    }
+    detach();
+    new MutationObserver(records => {
+      if (records.some(record => Array.from(record.addedNodes).some(node =>
+        node.nodeType === 1 && (node.matches('select,label[for]') || node.querySelector('select,label[for]'))
+      ))) detach();
+    }).observe(root, {childList: true, subtree: true});
+  })();
+  </script>
   <!-- End #main -->
   <!-- ======= Footer ======= -->
   <?php
@@ -8168,7 +8268,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
       return true;
     }
   </script>
-  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-assist1"></script>
+  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-assist4"></script>
 <script>
 document.getElementById('hass-refresh-registry').addEventListener('click', async function() {
  this.disabled=true; const status=document.getElementById('hass-refresh-status'); status.textContent='Đang đọc lại dữ liệu từ Home Assistant…';

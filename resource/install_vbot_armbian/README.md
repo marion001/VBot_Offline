@@ -1,5 +1,18 @@
 # Hướng dẫn cài VBot trên TV Box chạy Armbian
 
+## Kiểm tra sau cài đặt
+
+Cả ba bộ cài hỗ trợ các lệnh sau. Thay tên tệp bằng bộ cài đã dùng trên Box.
+
+```bash
+cd ~/VBot_Offline/resource/install_vbot_armbian
+bash install_vbot_armbian_generic.sh --diagnostics
+```
+
+Chạy bằng tài khoản dùng VBot để kiểm tra môi trường. Nếu thiếu thư viện, dùng `sudo bash install_vbot_armbian_generic.sh --repair` để chạy quy trình sửa phụ thuộc của bộ cài chung. Sau đó kiểm tra lại bằng `--diagnostics`.
+
+Chỉ dùng `--prepare-image --root /mnt/vbot-root` trên bản sao ngoại tuyến đã gắn đúng đường dẫn. Xem [hướng dẫn chuẩn bị IMG](README_IMAGE.md) trước khi áp dụng thay đổi.
+
 Sau khi kiểm thử Box, xem [Chuẩn bị và kiểm tra bản sao IMG ngoại tuyến](README_IMAGE.md) trước khi chia sẻ.
 
 
@@ -472,3 +485,15 @@ bash resource/vbot_one_hub/install_hub.sh "$USER" --check
 ```
 
 Bộ cài chọn Rust theo kiến trúc Debian armhf hoặc arm64. Trên kernel thiếu thư mục ALSA `pcm0p`, bộ cài kiểm tra thiết bị phát `/dev/snd/pcmC<N>D0p` của đúng card. Nếu chưa có PCM, bộ cài thêm riêng `vbot_hub_microphone` và `vbot_hub_speaker` còn thiếu trong `/etc/alsa/conf.d/`, giữ nguyên `/etc/asound.conf`. Chọn mic và loa riêng trong Config.php, lưu rồi khởi động lại VBot. Chế độ tự nhận chạy lúc cài, không tự đổi thiết bị mặc định khi cắm nóng.
+
+## Cài đặt và kiểm tra có báo cáo
+
+Chọn generic, tx3mini hoặc n5. Chạy từng lệnh riêng trong thư mục bộ cài.
+
+    sudo bash maintain_vbot_armbian.sh tx3mini --install
+    # Sau khi khởi động lại
+    sudo bash maintain_vbot_armbian.sh tx3mini --verify
+    # Chỉ khi thiếu phụ thuộc của bản generic hoặc TX3
+    sudo bash maintain_vbot_armbian.sh tx3mini --repair
+
+Xem báo cáo bằng sudo trong /var/log/vbot-install/. Kiểm tra ngay sau cài có thể báo chưa sẵn sàng cho tới khi reboot. Nếu ngắt khi cài phụ thuộc generic hoặc TX3, chạy lại cùng lệnh và nhập cùng mật khẩu. Bộ cài kiểm tra mốc pending-dependencies, thư mục và Git trước khi tiếp tục. Nếu đã thay đổi cấu hình hoặc dùng N5, kiểm tra bằng --verify trước, không xóa thư mục VBot. --repair dùng manifest generic, giữ DTB.

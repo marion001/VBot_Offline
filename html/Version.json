@@ -1,29 +1,37 @@
 {
-    "version": "1.6.2",
+    "version": "1.6.3",
     "projectName": "WebUI VBot Offline",
-    "description": "WebUI 1.6.2 bổ sung lựa chọn Assist, đo âm thanh và cập nhật đồng thời chương trình cùng giao diện.",
-    "releaseDate": "26/12/2026-1",
+    "description": "WebUI 1.6.3 gộp cập nhật chương trình và giao diện trên một trang, bổ sung cấu hình Assist và cải thiện thông báo khi VBot tạm dừng.",
+    "releaseDate": "27/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "Chọn nguồn xử lý Home Assistant trong Config.php. Cấu hình cũ tiếp tục dùng VBot."
+            "description": "Một thông báo và một trang cập nhật cho cả VBot và WebUI. Chọn riêng từng phần hoặc tải một gói để cài cả hai."
+        },
+        {
+            "type": "fix",
+            "description": "Cho phép sao lưu cục bộ khi Google Drive chưa có token, không còn cảnh báo thiếu verify_token.json."
         },
         {
             "type": "feature",
-            "description": "Nhận diện mic và loa độc lập, đo mức âm thanh hai kênh và ước tính độ trễ loa đến mic."
+            "description": "Cho phép chọn tác nhân Assist trong cấu hình Home Assistant."
+        },
+        {
+            "type": "fix",
+            "description": "Cải thiện thông báo khi chưa đọc được cấu hình và khi API tạm thời trả về HTTP 503."
         },
         {
             "type": "feature",
-            "description": "Hiển thị kết nối Ethernet, cảnh báo dung lượng phân vùng và hỗ trợ cập nhật cả hai phần từ một lần tải."
+            "description": "Bổ sung thông tin chẩn đoán hệ thống cho Raspberry Pi và Armbian."
         },
         {
             "type": "feature",
-            "description": "Bổ sung khóa công khai và chữ ký để xác minh firmware VBot One Hub."
+            "description": "Bổ sung VBot Smart TV (Beta), chuyển tab cập nhật không tải lại trang và hiển thị mô tả từng thành phần."
         }
     ],
     "author": "Vũ Tuyển",
     "code_by": "Vũ Tuyển",
     "designed_by": "BootstrapMade",
     "status": "stable",
-    "previousVersion": "1.6.1"
+    "previousVersion": "1.6.2"
 }

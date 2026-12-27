@@ -18,7 +18,7 @@ $git_repository = $pathParts[1];
 $webui_page_name = basename($_SERVER['PHP_SELF'] ?? '');
 $webui_datatable_pages = ['index.php', 'Log_TTS.php', 'Log_pycache.php'];
 $webui_media_pages = ['index.php'];
-$webui_backup_pages = ['Config.php', '_Program.php', '_Dashboard.php'];
+$webui_backup_pages = ['Config.php', '_Program.php', '_Dashboard.php', 'Update.php'];
 $webui_password_pages = ['Login.php', 'Users_Profile.php'];
 if (in_array($webui_page_name, $webui_datatable_pages, true)) {
     echo '<script src="assets/vendor/simple-datatables/simple-datatables.js?v='
@@ -37,7 +37,7 @@ if (in_array($webui_page_name, $webui_media_pages, true)) {
 <script src="assets/js/main.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
 <script src="assets/js/VBot.js?v=<?php echo $Cache_UI_Ver; ?>&m=<?php echo (int)@filemtime(__DIR__ . '/assets/js/VBot.js'); ?>"></script>
 <?php
-if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php'], true)) {
+if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php', 'Update.php'], true)) {
     echo '<script src="assets/js/webui-gcloud.js?v='
         .htmlspecialchars((string)$Cache_UI_Ver, ENT_QUOTES, 'UTF-8')
         .'"></script>';
@@ -2443,13 +2443,14 @@ function command_php(command_line, reload_page = null) {
 </script>
 <script>
     //Kiểm tra điều kiện và thông báo cập nhật
-    <?php if ($Config['backup_upgrade']['advanced_settings']['automatically_check_for_updates'] === true) { ?>
+    <?php if ($webui_page_name === 'Update.php' || !empty($Config['backup_upgrade']['advanced_settings']['automatically_check_for_updates'])) { ?>
         window.webuiUpdateConfig = {
+            auto: <?php echo !empty($Config['backup_upgrade']['advanced_settings']['automatically_check_for_updates']) ? 'true' : 'false'; ?>,
             items: [
                 {
                     label: 'WebUI',
-                    title: 'Cập Nhật Web UI',
-                    target: '_Dashboard.php',
+                    title: 'Cập nhật chương trình VBot',
+                    target: 'Update.php',
                     localUrl: <?php echo json_encode(
                         'includes/php_ajax/Show_file_path.php?read_file_path&file='
                         .$HTML_VBot_Offline.'/Version.json',
@@ -2463,8 +2464,8 @@ function command_php(command_line, reload_page = null) {
                 },
                 {
                     label: 'VBot',
-                    title: 'Cập Nhật VBot',
-                    target: '_Program.php',
+                    title: 'Cập nhật chương trình VBot',
+                    target: 'Update.php',
                     localUrl: <?php echo json_encode(
                         'includes/php_ajax/Show_file_path.php?read_file_path&file='
                         .$VBot_Offline.'Version.json',
@@ -2481,7 +2482,7 @@ function command_php(command_line, reload_page = null) {
         window.addEventListener('load', function() {
             if (!window.location.href.includes("Login.php")) {
                 var script = document.createElement('script');
-                script.src = 'assets/js/webui-updates.js?v=<?php echo rawurlencode((string)$Cache_UI_Ver); ?>';
+                script.src = 'assets/js/webui-updates.js?v=<?php echo (int)filemtime(__DIR__.'/assets/js/webui-updates.js'); ?>';
                 script.onerror = function() {
                     showMessagePHP('Không thể tải module kiểm tra cập nhật', 3);
                 };

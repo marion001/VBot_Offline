@@ -43,10 +43,7 @@
     }
 
     function stopLogViewer() {
-        if (window.webuiLogInterval) {
-            window.clearInterval(window.webuiLogInterval);
-            window.webuiLogInterval = null;
-        }
+        if (window.webuiStopLogViewer) window.webuiStopLogViewer();
     }
 
     function initLogViewer(checkboxId, outputId) {
@@ -57,25 +54,68 @@
         }
         stopLogViewer();
 
-        var isFetchingLogs = false;
+        var timer, active, lastPayload, stopped = false, failures = 0;
+        function pause() {
+            window.clearTimeout(timer);
+            var pending = active;
+            active = null;
+            if (pending) pending.abort();
+        }
+        function visibility() {
+            if (document.hidden) pause();
+            else if (!active) fetchLogs();
+        }
+        window.webuiStopLogViewer = function () {
+            stopped = true;
+            document.removeEventListener('visibilitychange', visibility);
+            pause();
+            window.webuiStopLogViewer = null;
+        };
+        document.addEventListener('visibilitychange', visibility);
         function fetchLogs() {
-            if (document.hidden || isFetchingLogs) {
+            if (stopped || document.hidden || active) {
                 return;
             }
-            isFetchingLogs = true;
-            var xhr = vbotCreateXhr();
+            window.clearTimeout(timer);
+            // Background polling must not hide an unrelated update spinner on timeout.
+            var xhr = new window.XMLHttpRequest();
+            active = xhr;
+            var delay = 1000;
+            function unavailable(reason) {
+                if (active !== xhr) return;
+                lastPayload = null;
+                failures++;
+                delay = Math.min(30000, 1000 * Math.pow(2, Math.min(5, failures - 1)));
+                output.textContent = reason + ' Thử lại sau ' + delay / 1000 + ' giây.' +
+                    (failures >= 6 ? ' Nếu vẫn chưa kết nối được, hãy kiểm tra dịch vụ VBot và proxy Apache.' : '');
+            }
             xhr.timeout = 10000;
             xhr.onloadend = function () {
-                isFetchingLogs = false;
+                if (active !== xhr) return;
+                active = null;
+                if (!stopped && !document.hidden && delay) timer = window.setTimeout(fetchLogs, delay);
             };
             xhr.onerror = function () {
-                output.innerHTML = '<span style="color:red">Không thể kết nối đến API, vui lòng kiểm tra lại</span>';
+                unavailable('Không kết nối được với API VBot.');
             };
             xhr.ontimeout = function () {
-                output.innerHTML = '<span style="color:red">API phản hồi quá lâu</span>';
+                unavailable('API VBot phản hồi quá lâu.');
             };
             xhr.onload = function () {
+                if (active !== xhr) return;
+                if (xhr.status === 401 || xhr.status === 403) {
+                    stopLogViewer();
+                    output.textContent = 'Không có quyền đọc log. Kiểm tra đăng nhập và khóa API rồi bật lại mục xem log.';
+                    return;
+                }
+                if (xhr.status < 200 || xhr.status >= 300) {
+                    unavailable('Không đọc được log VBot (HTTP ' + xhr.status + ').' +
+                        ([502,503,504].indexOf(xhr.status) >= 0 ? ' API có thể đang khởi động lại sau cập nhật.' : ''));
+                    return;
+                }
                 try {
+                    // Keep the user's scroll position while the log is unchanged.
+                    if (lastPayload === xhr.responseText) return;
                     var response = JSON.parse(xhr.responseText);
                     if (!response.success) {
                         output.innerHTML = '<span style="color:red">Lỗi: '
@@ -87,9 +127,10 @@
                     } else {
                         output.innerHTML = '<span style="color:orange">Dữ liệu logs chương trình VBot rỗng</span>';
                     }
+                    failures = 0;
+                    lastPayload = xhr.responseText;
                 } catch (error) {
-                    output.innerHTML = '<span style="color:red">Phản hồi không hợp lệ: '
-                        + escapeHtml(xhr.responseText) + '</span>';
+                    unavailable('API log trả về dữ liệu sai định dạng.');
                 }
                 output.scrollTop = output.scrollHeight;
             };
@@ -98,7 +139,6 @@
         }
 
         fetchLogs();
-        window.webuiLogInterval = window.setInterval(fetchLogs, 1000);
     }
 
     function handleCheckbox(checkbox) {

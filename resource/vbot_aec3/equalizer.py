@@ -126,14 +126,16 @@ class LiveEqualizer:
         self.worker=threading.Thread(target=self._watch,name='speaker-eq-config',daemon=True)
         self.worker.start()
 
-    def _reload(self):
+    def _reload(self, force=True):
         stat=self.path.stat()
         try:
             data_stat=self.data_path.stat()
         except FileNotFoundError:
             data_stat=None
-        stamp=(stat.st_mtime_ns,stat.st_size,data_stat.st_mtime_ns if data_stat else None,data_stat.st_size if data_stat else None)
-        if stamp==self.stamp:return
+        # Atomic replacement may preserve both mtime and size.
+        stamp=tuple((item.st_ino,item.st_mtime_ns,item.st_ctime_ns,item.st_size)
+                    if item is not None else None for item in (stat,data_stat))
+        if not force and stamp==self.stamp:return
         value=read_settings(self.path,self.data_path)
         if value==self.seen:
             self.stamp=stamp
@@ -149,8 +151,11 @@ class LiveEqualizer:
 
     def _watch(self):
         last_error=None
+        ticks=0
         while not self.stopped.wait(.25):
-            try:self._reload();last_error=None
+            # Recheck contents every 5 s even on coarse timestamp filesystems.
+            ticks=(ticks+1)%20
+            try:self._reload(force=ticks==0);last_error=None
             except Exception as error:
                 if str(error)!=last_error:self.log('[EQ] Không cập nhật được thông số; giữ âm thanh hiện tại: '+str(error))
                 last_error=str(error)

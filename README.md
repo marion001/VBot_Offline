@@ -4,6 +4,19 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+## VBot 1.6.3 · 27/12/2026
+
+- [VBot Smart TV (Beta)](resource/television/README.md) cho phép quét TV trong mạng LAN, đặt tên theo phòng và điều khiển từ WebUI. Tính năng mặc định tắt.
+- Khi cuộc gọi LAN hoặc WebUI được chấp nhận, VBot bật tạm mic nếu đang tắt và khôi phục trạng thái khi cuộc gọi kết thúc. Nếu bật tự động nhận cuộc gọi, hãy kiểm tra lại danh sách thiết bị được phép.
+- Trang cập nhật giữ lựa chọn khi chuyển tab và hiển thị mô tả riêng cho chương trình và giao diện.
+
+- Mở **Cập nhật chương trình VBot** (`Update.php`) để kiểm tra hai phiên bản. Mặc định cả hai công tắc đều bật. Bạn có thể cập nhật riêng và quản lý các bản sao lưu trong từng thẻ.
+
+- Trong **Cấu hình → Home Assistant**, chọn Assist để thiết lập tác nhân, ngôn ngữ, thiết bị và hội thoại. Có thể tiếp tục dùng VBot để xử lý các lệnh nhà thông minh.
+- Khi cập nhật cả chương trình và WebUI, VBot kiểm tra bản sao lưu trước khi tự khôi phục nếu dịch vụ khởi động thất bại. Một phản hồi HTTP 503 riêng lẻ không kích hoạt khôi phục.
+- Nếu dùng Google Translate TTS trên Raspberry Pi 32-bit, mở **Lib_pip.php** để kiểm tra và cập nhật `gTTS` lên `2.5.4` và `requests` lên `2.32.5`, sau đó khởi động lại VBot.
+- Xem [cách kiểm tra sau khi cài Armbian](resource/install_vbot_armbian/README.md#kiểm-tra-sau-cài-đặt).
+
 ## VBot 1.6.2 · 26/12/2026
 
 - Trong **Cấu hình → Home Assistant**, chọn VBot (mặc định) hoặc Assist. Khi dùng Assist, hãy giới hạn thiết bị được phép điều khiển trong Home Assistant vì bộ lọc thiết bị của VBot không áp dụng cho các câu lệnh chuyển tới Assist.

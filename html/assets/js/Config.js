@@ -2942,8 +2942,91 @@ document.addEventListener('DOMContentLoaded', () => {
     const ws = document.getElementById('hass_realtime_state_ws');
     if (!source || !ws) return;
     let manual = ws.checked;
+    const panel = document.getElementById('assist_settings');
+    const status = document.getElementById('assist_status');
+    const test = document.getElementById('assist_test');
+    let chat = '';
+    const keep = document.createElement('input'), reset = document.createElement('button');
+    keep.type='checkbox';
+    reset.type='button';
+    reset.className='btn btn-outline-secondary btn-sm ms-2';
+    reset.textContent='Hội thoại mới';
+    const label=document.createElement('label');
+    label.className='ms-2';
+    label.append(keep,' Giữ hội thoại trong 60 giây');
+    test?.after(label,reset);
+    reset.onclick=keep.onchange=()=>{chat='';reset.disabled=true;};
+    reset.disabled=true;
+    const text = document.getElementById('assist_text');
+    const reply = document.getElementById('assist_reply');
+    let timer, busy=false;
+    async function requestAssist(fields) {
+        const csrf_token=window.VBOT_CSRF_TOKEN || '';
+        const controller=new AbortController();
+        const deadline=setTimeout(()=>controller.abort(),22000);
+        try {
+        const res=await fetch('includes/php_ajax/Assist.php',{method:'POST',signal:controller.signal,
+            headers:{'X-CSRF-Token':csrf_token},body:new URLSearchParams({csrf_token,...fields})});
+        const data=await res.json();
+        if(!data.success) throw new Error(data.message);
+        return data.data;
+        } finally {clearTimeout(deadline);}
+    }
+    const agents=document.getElementById('assist_agents');
+    const choices=document.getElementById('assist_choices');
+    const agentId=document.getElementById('assist_agent_id');
+    const agentStatus=document.getElementById('assist_agents_status');
+    choices?.addEventListener('change',()=>{
+        agentId.value=choices.value;
+        agentId.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    agentId?.addEventListener('input',()=>{if(choices) choices.value=agentId.value;});
+    agents?.addEventListener('click',async ()=>{
+        agents.disabled=true;
+        choices.hidden=true;
+        loading('show');
+        try {
+            const data=await requestAssist({agents:'1'});
+            choices.replaceChildren(new Option('Tác nhân mặc định',''));
+            for(const a of data.agents) choices.add(new Option(a.name+' ('+a.id+')',a.id));
+            choices.value=agentId.value;
+            choices.hidden=false;
+            agentStatus.textContent='Đã tìm thấy '+data.agents.length+' tác nhân.';
+        } catch(e){agentStatus.textContent=e.message;}
+        finally {agents.disabled=false;loading('hide');}
+    });
+    async function monitor(){
+        clearTimeout(timer);
+        if (busy || document.hidden || panel.hidden || !panel.getClientRects().length) return;
+        busy=true;
+        try {
+            const data=await requestAssist({});
+            status.textContent='WebSocket · '+(data.connected?'Đã kết nối':data.enabled?'Chưa kết nối':'Đang tắt')+
+                (data.assist?.latency_ms!=null?' · Lần gần nhất '+data.assist.latency_ms+' ms':'');
+        } catch(e){status.textContent=e.message;}
+        finally {busy=false;timer=setTimeout(monitor,15000);}
+    }
+    document.addEventListener('visibilitychange',monitor);
+    document.addEventListener('shown.bs.collapse',monitor);
+    test.addEventListener('click',async ()=>{
+        const command=text.value.trim();
+        if(!command || test.disabled || !confirm('Gửi lệnh này tới Assist? Thiết bị thật có thể thay đổi trạng thái.\n'+command)) return;
+        test.disabled=true;
+        loading('show');
+        try {
+            if (keep.checked && !chat) chat=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+            reset.disabled=!chat;
+            const result=await requestAssist(chat ? {text:command,chat} : {text:command});
+            const state={done:'Đã thực hiện',answer:'Đã trả lời',error:'Lỗi',unknown:'Chưa xác nhận'};
+            reply.textContent=state[result.status]+' · '+result.latency_ms+' ms · '+result.message;
+        } catch(e){reply.textContent=e.message;}
+        finally {test.disabled=false;loading('hide');}
+    });
+    text.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
     ws.addEventListener('change', () => { if (source.value !== 'assist') manual = ws.checked; });
     function syncSource() {
+        panel.hidden = source.value !== 'assist';
+        monitor();
         ws.disabled = source.value === 'assist';
         ws.checked = ws.disabled || manual;
     }
@@ -3016,12 +3099,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const current=revision;
         this.disabled=true;
         apply.hidden=true;
-        output.textContent='Đang thu 3 giây. Giữ yên lặng…';
+        output.textContent=probe.checked?'Đang đo độ trễ. Giữ yên lặng…':'Giữ yên lặng giây đầu, sau đó nói trong hai giây.';
         try {
             const result=await vbotAudioTool('measure',capture,playback);
             if (current!==revision) return;
             const lines=result.channels.map((c,i)=>(i?'Phải':'Trái')+' · RMS '+c.rms+' dBFS · Đỉnh '+c.peak+' dBFS · '+c.clip+' mẫu clipping');
             lines.push('Chênh lệch hai kênh: '+result.difference+' dB.');
+            if(result.speech_delta_db!=null) lines.push('Mức tăng so với nền: '+result.speech_delta_db+' dB.');
             if (probe.checked) lines.push(result.delay_ms===null?'Không đủ tín hiệu để đo trễ.':
                 'Trễ vòng loa → mic ước tính: '+result.delay_ms+' ms (gồm bộ đệm ALSA, không tự ghi vào AEC3).');
             if (result.pcm_db?.length) {
@@ -3034,8 +3118,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 lines.push('Kiểm tra lại hai kênh mic trước khi hiệu chỉnh.');
             } else {
                 const noisy=result.channels.some(c=>c.rms>-40);
-                suggestion={aec3_capture_gain:result.gain,audio_noise_suppression:noisy?'moderate':'low'};
-                lines.push('Đề xuất gain thu '+result.gain+'×, khử ồn '+suggestion.audio_noise_suppression+'. Nhấn Lưu Cài Đặt sau khi điền để áp dụng.');
+                suggestion={audio_noise_suppression:noisy?'moderate':'low'};
+                if (!probe.checked && result.speech_delta_db>=12) {
+                    suggestion.aec3_capture_gain=result.gain;
+                    lines.push('Gain thu đề xuất '+result.gain+'×.');
+                } else lines.push('Giữ nguyên gain. Để đo gain, tắt tín hiệu thử và nói rõ sau giây đầu.');
+                lines.push('Khử ồn đề xuất '+suggestion.audio_noise_suppression+'. Nhấn Lưu Cài Đặt sau khi điền để áp dụng.');
                 apply.hidden=false;
             }
             output.textContent=lines.join('\n');
@@ -3377,3 +3465,10 @@ function random_mac_address(inputId) {
         }
     });
 })();
+
+document.addEventListener('submit', event=>{
+    const form=event.target;
+    if(form.id!=='hotwordForm'||event.submitter?.formNoValidate) return;
+    const bad=Array.from(form.elements).find(e=>e.willValidate && e.getClientRects().length && !e.validity.valid);
+    if(bad){event.preventDefault();event.stopImmediatePropagation();bad.reportValidity();}
+},true);

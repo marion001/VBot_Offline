@@ -130,6 +130,24 @@ function vbotSystemChecks($root, $inventory = null) {
         $add('Quyền ghi · '.$dir, $ok ? 'Có' : 'Thiếu thư mục hoặc quyền ghi', $ok);
     }
     $cards = $read('/proc/asound/cards');
+    foreach (['/sys/class/bluetooth/hci*'=>'Bluetooth', '/sys/class/net/*/wireless'=>'Wi-Fi'] as $pattern=>$name) {
+        $adapters = glob($pattern) ?: [];
+        $add($name, $adapters ? count($adapters).' giao diện' : 'Chưa phát hiện giao diện', $adapters ? true : null);
+    }
+    $providers = [];
+    foreach (['chrony','ntpsec','ntp','systemd-timesyncd'] as $provider) {
+        if (is_file('/run/'.$provider.'.pid') || is_dir('/sys/fs/cgroup/system.slice/'.$provider.'.service'))
+            $providers[] = $provider;
+    }
+    $add('Dịch vụ đồng bộ giờ', $providers ? implode(', ', $providers) : 'Kiểm tra bằng timedatectl status');
+    $synced = file_exists('/run/systemd/timesync/synchronized');
+    $add('Đồng bộ giờ hệ thống', $synced ? 'timesyncd đã đồng bộ' : 'Chưa xác nhận qua timesyncd', $synced ?: null);
+    if (is_array($config) && !empty($config['home_assistant']['active'])) {
+        $ha = $config['home_assistant'];
+        $assist = ($ha['processing_source'] ?? 'vbot') === 'assist';
+        $valid = !$assist || (($ha['realtime_state_ws'] ?? true) && !empty($ha['long_token']));
+        $add('Nguồn xử lý Home Assistant', !$valid ? 'Assist cần WebSocket và token' : ($assist ? 'Assist' : 'VBot'), $valid);
+    }
     $pcm = $read('/proc/asound/pcm');
     foreach (['capture'=>'Thiết bị thu','playback'=>'Thiết bị phát'] as $type=>$label) {
         $count = 0;

@@ -8,31 +8,42 @@ set -euo pipefail
 
 REPO="https://github.com/marion001/shairport-sync"
 NQPTP_REPO="https://github.com/mikebrady/nqptp.git"
+mode=${1:---upgrade}
+case "$mode" in
+    --upgrade|--check|--deps-only|--reboot) ;;
+    *) echo "Dùng: $0 [--check | --deps-only | --upgrade | --reboot]" >&2; exit 2 ;;
+esac
+
+echo "[1/13] Kiểm tra thư viện build Shairport Sync và NQPTP..."
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/airplay_dependencies.sh" || exit 1
+airplay_dependencies build "$mode"
+if [[ $mode == --check || $mode == --deps-only ]]; then exit 0; fi
+
 WORKDIR="$(mktemp -d /tmp/shairport-sync.XXXXXX)"
-
+installing=0
+restore_shairport=0
+restore_nqptp=0
 cleanup() {
-    echo ""
-    echo "Dọn dẹp thư mục tạm..."
-    sudo rm -rf "$WORKDIR"
+    local rc=$?
+    trap - EXIT
+    if (( rc && installing )); then
+        echo "Cài đặt chưa hoàn tất. Thử bật lại dịch vụ đang chạy trước đó." >&2
+        sudo systemctl daemon-reload || :
+        if (( restore_nqptp )); then sudo systemctl start nqptp || :; fi
+        if (( restore_shairport )); then sudo systemctl start shairport-sync || :; fi
+    fi
+    cd / || :
+    if [[ $WORKDIR == /tmp/shairport-sync.?????? ]]; then
+        rm -rf -- "$WORKDIR" || echo "Không dọn được $WORKDIR" >&2
+    fi
+    exit "$rc"
 }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+jobs=$(nproc)
+if (( jobs > 2 )); then jobs=2; fi
 
-#trap cleanup EXIT
-
-echo "============================================================"
-echo "          VBot AirPlay - Upgrade Shairport Sync"
-echo "============================================================"
-echo
-
-# Kiểm tra sudo
-#if ! sudo -v; then
-    #echo "Không thể xác thực quyền sudo."
-    #exit 1
-#fi
-
-echo "[1/13] Dừng dịch vụ Shairport Sync..."
-sudo systemctl stop shairport-sync || true
-
-echo
 echo "[2/13] Clone source mới: $REPO"
 git clone "$REPO" "$WORKDIR"
 
@@ -70,7 +81,7 @@ echo "[6/13] Configure..."
 
 echo
 echo "[7/13] Build..."
-make -j"$(nproc)"
+make -j"$jobs"
 
 echo
 echo "[8/13] Clone và build NQPTP mới nhất..."
@@ -78,12 +89,22 @@ git clone --depth 1 "$NQPTP_REPO" "$WORKDIR/nqptp"
 cd "$WORKDIR/nqptp"
 autoreconf -fi
 ./configure --with-systemd-startup
-make -j"$(nproc)"
+make -j"$jobs"
 
 echo
 echo "[9/13] Cài đặt và khởi động lại NQPTP..."
-sudo systemctl stop nqptp || true
+# Không ngắt âm thanh trước khi cả hai bản build đã hoàn tất.
+sudo -v
+if systemctl is-active --quiet shairport-sync; then restore_shairport=1; fi
+if systemctl is-active --quiet nqptp; then restore_nqptp=1; fi
+installing=1
+sudo systemctl stop shairport-sync
+if (( restore_nqptp )); then sudo systemctl stop nqptp; fi
 sudo make install
+# Giữ nguyên user, tham số khởi động và file cấu hình riêng của VBot.
+if systemctl show nqptp -p ExecStart --value | grep -F 'path=/opt/vbot-tx3-media/bin/nqptp ' >/dev/null; then
+    sudo install -m755 /usr/local/bin/nqptp /opt/vbot-tx3-media/bin/nqptp
+fi
 sudo systemctl daemon-reload
 sudo systemctl enable nqptp
 sudo systemctl restart nqptp
@@ -99,6 +120,14 @@ sudo make install
 
 echo
 echo "[11/13] Reload systemd..."
+start=$(systemctl show shairport-sync -p ExecStart --value)
+if [[ "$start" == *"path=/opt/vbot-tx3-media/bin/shairport-sync "* ]]; then
+    sudo install -m755 /usr/local/bin/shairport-sync /opt/vbot-tx3-media/bin/shairport-sync
+elif [[ "$start" == *"path=/usr/bin/shairport-sync "* && "$start" == *" -c /etc/vbot-armbian/shairport-sync.conf "* ]]; then
+    sudo install -d /etc/systemd/system/shairport-sync.service.d
+    printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=/usr/local/bin/shairport-sync -c /etc/vbot-armbian/shairport-sync.conf' |
+        sudo tee /etc/systemd/system/shairport-sync.service.d/95-vbot-upgrade.conf >/dev/null
+fi
 sudo systemctl daemon-reload
 
 echo
@@ -117,21 +146,23 @@ echo "============================================================"
 echo "Phiên bản hiện tại:"
 echo "============================================================"
 
-shairport-sync -V
+for unit in nqptp shairport-sync; do
+    pid=$(systemctl show "$unit" -p MainPID --value)
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || exit 1
+    if ! sudo cmp -s "/proc/$pid/exe" "/usr/local/bin/$unit"; then
+        echo "$unit đang chạy bản khác. Kiểm tra systemctl cat $unit." >&2
+        exit 1
+    fi
+done
+/usr/local/bin/shairport-sync -V
+installing=0
 
 echo
 echo "============================================================"
 echo "NÂNG CẤP NQPTP VÀ SHAIRPORT SYNC THÀNH CÔNG"
 echo "============================================================"
 
-cleanup
-
-echo ""
-echo "============================================================"
-echo "Tự động khởi động lại toàn bộ hệ thống sau 3 giây..."
-echo "Lệnh: sudo reboot"
-echo "============================================================"
-
-sleep 3
-
-sudo reboot
+if [[ $mode == --reboot ]]; then
+    echo "Khởi động lại hệ thống theo yêu cầu..."
+    sudo reboot
+fi

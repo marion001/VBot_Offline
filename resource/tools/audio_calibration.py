@@ -80,9 +80,11 @@ def measure(capture, playback):
     speaker = resolve(playback,'playback')[0] if playback else None
     def cmd(tool, device):
         return [tool,'-q','-N','-D',device,'-t','raw','-f','S16_LE','-c','2','-r',str(RATE)]
-    probe = np.random.default_rng(71).normal(size=4800)
-    probe = np.convolve(probe,np.ones(8)/8,mode='same') * np.hanning(len(probe))
-    probe = (probe * (1300/max(abs(probe)))).astype('<i2')
+    probe = None
+    if speaker:
+        probe = np.random.default_rng(71).normal(size=4800)
+        probe = np.convolve(probe,np.ones(8)/8,mode='same') * np.hanning(len(probe))
+        probe = (probe * (1300/max(abs(probe)))).astype('<i2')
     with subprocess.Popen(cmd('arecord',mic)+['-d','3'],stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL) as proc:
         try:
@@ -139,8 +141,19 @@ def analyze(raw, probe=None):
         if len(peaks)==2 and abs(peaks[0]-peaks[1]) < RATE*.005:
             delay = round(sum(peaks)*500/RATE,1)
     diff = round(abs(channels[0]['rms']-channels[1]['rms']),1)
-    gain = .8 if any(c['clip'] for c in channels) else 1.
-    return dict(channels=channels, difference=diff, delay_ms=delay, gain=gain)
+    # Only recommend amplification when the speech segment clearly exceeds
+    # the ambient noise on both channels. Keep at least 6 dB headroom.
+    gain = 1.
+    snr = None
+    if probe is None:
+        speech = signal[RATE:3*RATE]
+        snr = round(min(db(np.sqrt(np.mean(x*x)))-c['rms']
+                        for x,c in zip(speech.T,channels)),1)
+        if snr >= 12 and diff <= 10 and min(c['rms'] for c in channels)>-90:
+            gain = max(.5,min(2., int(10*16384/max(1.,np.max(abs(signal))))/10))
+    if any(c['clip'] for c in channels):
+        gain = .8
+    return dict(channels=channels, difference=diff, delay_ms=delay, gain=gain, speech_delta_db=snr)
 
 
 if __name__ == '__main__':

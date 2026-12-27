@@ -105,6 +105,8 @@ trùng ID giữa nhiều loa dùng chung OS image và `machine-id`. MAC phần c
 dùng làm fallback nếu thiết bị không hỗ trợ `vcgencmd`. Nếu đổi Serial hoặc
 `username`, có thể phải xóa phụ kiện cũ trong Apple Home và pair lại.
 
+Trên Armbian, bộ cài và bridge đọc serial Device Tree, sau đó thử secure-monitor của Amlogic và serial SoC. Serial từ secure-monitor hoặc SoC được băm trước khi lưu. Nếu không tìm thấy serial hợp lệ, hãy đặt Serial Number Dự Phòng riêng trong Config.php. Không cần sửa DTB. Danh tính ghép đôi vẫn theo cơ chế hiện có.
+
 ## Kiểm tra
 
 ```bash

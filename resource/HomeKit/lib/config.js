@@ -65,6 +65,20 @@ function raspberryPiOtpSerial(executor = execFileSync) {
   }
 }
 
+function homeKitSerial(otp = raspberryPiOtpSerial(), read = fs.readFileSync) {
+  if (/^[A-F0-9]{8,}$/i.test(otp) && !/^(0+|F+)$/i.test(otp)) return '28:' + otp.toUpperCase();
+  for (const file of ['/proc/device-tree/serial-number', '/sys/firmware/devicetree/base/serial-number',
+                      '/sys/devices/platform/firmware:secure-monitor/serial', '/sys/devices/soc0/serial_number']) {
+    let serial;
+    try { serial = read(file, 'utf8').replace(/\0/g, '').trim().toUpperCase(); }
+    catch (_) { continue; }
+    if (!/^[0-9A-F]{8,128}$/.test(serial) || /^(0+|F+)$/.test(serial)) continue;
+    if (file.endsWith('/serial-number') && !/^(0+|F+)$/.test(serial.slice(-8))) return '28:' + serial.slice(-8);
+    return 'VBot-' + crypto.createHash('sha256').update(serial).digest('hex').slice(0, 16).toUpperCase();
+  }
+  return '';
+}
+
 function fallbackHardwareIdentity() {
   for (const interfaces of Object.values(os.networkInterfaces() || {})) {
     for (const item of interfaces || []) {
@@ -248,7 +262,7 @@ function loadConfig(configPath) {
   // /etc/machine-id. Serial cấu hình chỉ làm fallback khi thiếu vcgencmd.
   const otpSerial = raspberryPiOtpSerial();
   const hardwareIdentity = otpSerial || fallbackHardwareIdentity();
-  if (otpSerial) config.serialNumber = `28:${otpSerial}`;
+  config.serialNumber = homeKitSerial(otpSerial) || config.serialNumber;
   config.setupID = crypto.createHash("sha256").update(`VBot:${hardwareIdentity}`).digest("hex").slice(0, 4).toUpperCase();
   if (!config.username || config.username === "auto") config.username = autoUsername("VBot Assistant", hardwareIdentity);
   if (!/^\d{3}-\d{2}-\d{3}$/.test(config.pincode)) throw new Error("HomeKit pincode phải có dạng 031-45-154");
@@ -257,4 +271,4 @@ function loadConfig(configPath) {
   return config;
 }
 
-module.exports = { HOMEKIT_PERSIST_PATH, DEFAULT_SSE_INTERVAL_SECONDS, REMOTE_BUTTON_DEFAULTS, REMOTE_BUTTON_STATES, raspberryPiOtpSerial, fallbackHardwareIdentity, autoUsername, buildConfig, loadActionControls, loadHomeKitRegistry, loadRemoteButtons, loadConfig, sanitizeHomeKitName };
+module.exports = { homeKitSerial, HOMEKIT_PERSIST_PATH, DEFAULT_SSE_INTERVAL_SECONDS, REMOTE_BUTTON_DEFAULTS, REMOTE_BUTTON_STATES, raspberryPiOtpSerial, fallbackHardwareIdentity, autoUsername, buildConfig, loadActionControls, loadHomeKitRegistry, loadRemoteButtons, loadConfig, sanitizeHomeKitName };

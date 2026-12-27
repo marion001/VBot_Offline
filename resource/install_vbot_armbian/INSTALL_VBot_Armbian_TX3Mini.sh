@@ -81,6 +81,23 @@ with (cache/".lock").open("a") as lock:
 VBOTZIP
 }
 # END VBOT RELEASE BOOTSTRAP
+# Maintenance uses the installed tree when running a standalone installer.
+case ${1:-} in
+  --diagnostics|--repair|--prepare-image)
+    operation=$1
+    shift
+    base=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+    if [[ ! -f "$base/../tools/system_diagnostics.py" ]]; then
+      base=/home/pi/VBot_Offline/resource/install_vbot_armbian
+    fi
+    case $operation in
+      --diagnostics)
+        [[ $# -eq 0 ]] || { echo "--diagnostics takes no arguments" >&2; exit 2; }
+        exec /usr/bin/python3 -I -B "$base/../tools/system_diagnostics.py" ;;
+      --repair) exec bash "$base/install_vbot_armbian_generic.sh" --repair-deps "$@" ;;
+      --prepare-image) exec bash "$base/prepare_vbot_image.sh" "$@" ;;
+    esac ;;
+esac
 
 root=/home/pi/VBot_Offline
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
@@ -344,7 +361,7 @@ case $mode in
         if [[ $mode == --install && ! -e $root ]]; then ensure_root_space; fi
         check_media_archive
         load_media_helper
-        if [[ $mode == --install && ! -e $root ]]; then
+        if [[ $mode == --install && ( ! -e $root || -f /var/lib/vbot-armbian/pending-dependencies ) ]]; then
             configure_respeaker
             run_generic --install --board-managed --airplay --bluetooth-audio --sudo-nopasswd "${generic_args[@]}"
         else

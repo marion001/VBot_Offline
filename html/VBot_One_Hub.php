@@ -21,7 +21,11 @@ header('Cache-Control: no-store');
 <div class="col-xl-6">
 <div class="card"><div class="card-body pt-3">
 <h2 class="card-title pt-0" id="hubName">Thiết bị</h2><p id="hubId"></p>
-<div class="mb-2"><span id="hubOnline" class="badge bg-secondary">Đang kết nối</span> <span id="hubUptime"></span></div>
+<div class="mb-2">
+<button type="button" data-op="speaker_left" class="btn btn-outline-primary btn-sm">Thử loa trái</button>
+<button type="button" data-op="speaker_right" class="btn btn-outline-primary btn-sm">Thử loa phải</button>
+<small>Phát 0,6 giây. Ampli trộn mono có thể phát cả hai kênh.</small></div>
+<div class="mb-2"><span id="hubOnline"  class="badge bg-secondary">Đang kết nối</span> <span id="hubUptime"></span></div>
 <p id="hubAudio"></p>
 <div class="form-check form-switch mb-3">
   <input class="form-check-input border-success" type="checkbox" id="hubMeasure" autocomplete="off" aria-controls="hubMeters">

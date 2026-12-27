@@ -30,6 +30,7 @@ die() {
     exit 1
 }
 
+[[ "$NODE_MAX_HTTP_HEADER_SIZE" =~ ^[1-9][0-9]{0,8}$ ]] || die "NODE_MAX_HTTP_HEADER_SIZE không hợp lệ"
 command -v "$PYTHON_BIN" >/dev/null 2>&1 || die "Không tìm thấy $PYTHON_BIN"
 command -v sudo >/dev/null 2>&1 || die "Không tìm thấy sudo"
 command -v tar >/dev/null 2>&1 || die "Không tìm thấy tar"
@@ -260,6 +261,17 @@ PY_VERSION="$(
 SYSTEM_SITE="/usr/local/lib/python${PY_VERSION}/dist-packages"
 SHIM_DIR="${SYSTEM_SITE}/nodejs_wheel"
 
+# The user wheel may shadow the shim before the next login.
+NODE_OPTIONS="$("$PYTHON_BIN" - "$NODE_MAX_HTTP_HEADER_SIZE" <<'PYOPTIONS'
+import os, re, sys
+opts = os.environ.get("NODE_OPTIONS", "")
+pattern = r"(?<!\S)--max-http-header-size(?:=|\s+)(\d+)(?=\s|$)"
+size = max([int(sys.argv[1])] + [int(n) for n in re.findall(pattern, opts)])
+print((re.sub(pattern, "", opts).strip() + " --max-http-header-size=" + str(size)).strip())
+PYOPTIONS
+)"
+export NODE_OPTIONS
+if [[ ! -e "$SHIM_DIR/__init__.py" && ! -e "$SHIM_DIR/executable.py" ]] || grep -qs '^# Compatibility shim for pytubefix' "$SHIM_DIR/executable.py"; then
 sudo mkdir -p "$SHIM_DIR"
 
 sudo tee "${SHIM_DIR}/__init__.py" >/dev/null <<'PYEOF'
@@ -278,6 +290,9 @@ _node_opts = _os.environ.get("NODE_OPTIONS", "")
 if "--max-http-header-size" not in _node_opts:
     _os.environ["NODE_OPTIONS"] = (_node_opts + " --max-http-header-size=${NODE_MAX_HTTP_HEADER_SIZE}").strip()
 PYEOF
+else
+    echo "Giữ nguyên gói nodejs_wheel hiện có tại $SHIM_DIR"
+fi
 
 # Fix cứng mức hệ thống cho cả shell, PAM, systemd system và systemd --user (VBot service)
 sudo tee /etc/profile.d/vbot-node-options.sh >/dev/null <<SHEOF

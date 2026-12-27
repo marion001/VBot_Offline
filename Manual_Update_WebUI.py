@@ -183,12 +183,31 @@ def apply_project_permissions(root):
     already_correct = 0
     skipped_locks = 0
     permission_errors = []
+    other_owners = []
+    uid = os.geteuid() if hasattr(os, "geteuid") else None
 
     def chmod_path(path):
         nonlocal changed, already_correct
-        if path.is_symlink():
+        try:
+            entry = path.lstat()
+            if stat.S_ISLNK(entry.st_mode):
+                return
+            if not (stat.S_ISDIR(entry.st_mode) or (stat.S_ISREG(entry.st_mode) and entry.st_nlink == 1)):
+                return
+            if path.name.lower() in ("config.json", ".env") or path.name.lower().endswith((".pem", ".key", ".bak", "_token_google_cloud.json")):
+                return
+            mode = 0o777
+            if uid not in (None, 0, entry.st_uid):
+                if mode == stat.S_IMODE(entry.st_mode):
+                    already_correct += 1
+                else:
+                    other_owners.append(str(path.relative_to(root)))
+                return
+        except FileNotFoundError:
             return
-        mode = stat.S_IMODE(path.stat().st_mode) & ~0o022
+        except OSError as error:
+            permission_errors.append(f"{path}: {error}")
+            return
         try:
             os.chmod(path, mode)
             changed += 1
@@ -207,7 +226,7 @@ def apply_project_permissions(root):
         kept_directories = []
         for name in directories:
             path = current_path / name
-            if name == "__pycache__" or path in excluded_roots or path.is_symlink():
+            if name in ("__pycache__", ".git", ".github", "signing", "Backup_Upgrade", "node_modules", ".venv", "venv") or path in excluded_roots or path.is_symlink():
                 continue
             chmod_path(path)
             kept_directories.append(name)
@@ -224,6 +243,9 @@ def apply_project_permissions(root):
         f"({already_correct} mục đã đúng quyền); "
         f"đã loại trừ Backup_Upgrade, __pycache__, liên kết mềm và {skipped_locks} file *.lock"
     )
+    if other_owners:
+        log(f"[Quyền] Giữ nguyên quyền của {len(other_owners)} mục thuộc tài khoản khác. "
+            f"Kiểm tra chủ sở hữu và quyền ghi nhóm/người khác nếu cần. Ví dụ: {', '.join(other_owners[:3])}")
     if permission_errors:
         log(
             f"Có {len(permission_errors)} file/thư mục không thể chmod; "
@@ -233,11 +255,27 @@ def apply_project_permissions(root):
         for detail in permission_errors:
             log(f"Không thể chmod: {detail}", error=True)
 
+def _report_stage(stage, percent=None):
+    try:
+        import importlib.util
+        if not hasattr(_report_stage, 'helper'):
+            spec = importlib.util.spec_from_file_location('_vbot_update_progress', ROOT / 'resource/tools/update_progress.py')
+            helper = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(helper)
+            _report_stage.helper = helper
+        _report_stage.helper.publish(ROOT, stage, percent)
+    except Exception:
+        pass  # Older installations can lack the optional monitor.
+
 def download_with_progress(url, destination, timeout):
     request = urllib.request.Request(url, headers={"User-Agent": "VBot-Manual-Updater"})
     with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("wb") as out:
         total_header = response.headers.get("Content-Length")
         total = int(total_header) if total_header and total_header.isdigit() else 0
+        reserve = 64 * 1024 * 1024
+        if shutil.disk_usage(destination.parent).free < total + reserve:
+            raise OSError("Không đủ dung lượng tải bản cập nhật và giữ trống 64 MiB cho hệ thống.")
+        next_space_check = 8 * 1024 * 1024
         downloaded = 0
         started = time.monotonic()
         overall_deadline = started + 1200
@@ -250,6 +288,12 @@ def download_with_progress(url, destination, timeout):
                 break
             out.write(chunk)
             downloaded += len(chunk)
+            if getattr(download_with_progress, "report", False):
+                _report_stage("download", min(100,downloaded * 100 // total) if total else None)
+            if downloaded >= next_space_check:
+                if shutil.disk_usage(destination.parent).free < reserve:
+                    raise OSError("Dừng tải vì dung lượng trống còn dưới 64 MiB.")
+                next_space_check = downloaded + 8 * 1024 * 1024
             now = time.monotonic()
             if now - last_display < 0.2:
                 continue
@@ -265,6 +309,8 @@ def download_with_progress(url, destination, timeout):
             sys.stdout.write("\r" + status.ljust(90))
             sys.stdout.flush()
             last_display = now
+        if not downloaded or (total and downloaded != total):
+            raise OSError("Gói cập nhật rỗng hoặc sai kích thước tải xuống.")
         out.flush()
         os.fsync(out.fileno())
     elapsed = max(time.monotonic() - started, 0.001)
@@ -289,6 +335,7 @@ def acquire_zip(args, work):
     else:
         url = f"{args.repo.rstrip('/')}/archive/refs/heads/{args.branch}.zip"
         log(f"Đang tải: {url}")
+        download_with_progress.report = args.apply
         download_with_progress(url, archive, args.timeout)
     if archive.stat().st_size < 1024:
         raise RuntimeError("Gói ZIP rỗng hoặc quá nhỏ")
@@ -329,7 +376,10 @@ def safe_extract_tar(archive, target):
                 raise RuntimeError(f"Tệp rollback chứa mục không an toàn: {member.name}")
         if sum(item.size for item in members if item.isfile()) > shutil.disk_usage(target).free:
             raise RuntimeError("Không đủ dung lượng giải nén bản khôi phục")
-        package.extractall(target, members=members)
+        if hasattr(tarfile, "data_filter"):
+            package.extractall(target, members=members, filter="data")
+        else:
+            package.extractall(target, members=members)
     log("Đã kiểm tra và giải nén tệp rollback an toàn")
     return target
 
@@ -579,6 +629,7 @@ def _update(args, prepared_source=None):
         log(f"Đã tạo vùng rollback: {rollback}")
         try:
             log("Đang sao chép các tệp WebUI mới...")
+            _report_stage("WebUI")
             copy_transaction(source, rollback, keep_paths, replace_json)
             log("Đang áp dụng quyền an toàn cho WebUI, bỏ qua html/Backup_Upgrade và *.lock...")
             apply_project_permissions(HTML_ROOT)
@@ -590,6 +641,7 @@ def _update(args, prepared_source=None):
                 rollback_archive = rollback
                 log(f"Không thể nén rollback, thư mục backup được giữ nguyên: {package_error}", error=True)
             log(f"Cập nhật WebUI thành công. Backup rollback: {rollback_archive}")
+            args.transaction_archive = rollback_archive
         except (Exception, KeyboardInterrupt) as update_error:
             reason = "Người dùng đã dừng bằng Ctrl+C" if isinstance(update_error, KeyboardInterrupt) else str(update_error)
             log(f"Cập nhật WebUI bị dừng/lỗi: {reason}. Đang rollback", error=True)
@@ -701,6 +753,7 @@ def main():
             return 0
         result = {"target": "interface", "status": "success", "message": "Cập nhật giao diện VBot thành công", "started_at": started_at, "finished_at": int(time.time())}
         atomic_json_write(UPDATE_RESULT, result)
+        _report_stage(result["status"])
         return 0
     except KeyboardInterrupt:
         log("Đã nhận Ctrl+C, dữ liệu tạm của quá trình cập nhật đã được dọn dẹp", error=True)
@@ -711,6 +764,7 @@ def main():
             return 1
         result = {"target": "interface", "status": "error", "message": f"Cập nhật giao diện VBot thất bại: {error}", "started_at": started_at, "finished_at": int(time.time())}
         atomic_json_write(UPDATE_RESULT, result)
+        _report_stage(result["status"])
         return 1
 
 if __name__ == "__main__":

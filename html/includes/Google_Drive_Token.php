@@ -1,4 +1,17 @@
 <?php
+function vbotDriveBackupCredentials($clientPath, $tokenPath)
+{
+    foreach ([$clientPath, $tokenPath] as $path) {
+        if (!is_file($path) || !is_readable($path)) return null;
+    }
+    $client = json_decode((string)file_get_contents($clientPath), true);
+    $token = json_decode((string)file_get_contents($tokenPath), true);
+    if (!is_array($client) || !is_array($token) || !is_string($token['access_token'] ?? null)
+        || trim($token['access_token']) === '') return null;
+    $oauth = $client['web'] ?? $client['installed'] ?? $client;
+    return !empty($oauth['client_id']) && !empty($oauth['client_secret']) ? $token : null;
+}
+
 // Serialize the whole read/refresh/save cycle, not only the final rename.
 function vbotGoogleDriveTokenLock($path)
 {

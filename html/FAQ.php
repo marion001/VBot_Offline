@@ -178,6 +178,17 @@ include 'html_head.php';
 <hr/>Hướng Dẫn Cấu Hình Ban Đầu: <a href="https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M/edit" target="_blank">https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M</a>
               </div>
 
+              <div class="card mb-3" id="television"><div class="card-body">
+                <h5 class="card-title">VBot Smart TV · Cài đặt và điều khiển</h5>
+                <ol>
+                  <li>Đặt TV và loa trong cùng mạng LAN. Bật điều khiển từ xa trên TV. Trong <a href="Config.php#accordion_television">Cấu hình</a>, bật Television, lưu và khởi động lại VBot.</li>
+                  <li>Qua SSH bằng tài khoản chạy VBot, kiểm tra thư viện bằng <code>bash ~/VBot_Offline/resource/television/install_television.sh --check</code>. Thay <code>--check</code> bằng <code>android_tv</code>, <code>lg_webos</code>, <code>samsung</code>, <code>google_cast</code> hoặc <code>discovery</code> để cài riêng khi thiếu.</li>
+                  <li>Vào <a href="Television.php">VBot Smart TV</a>, chọn Quét TV hoặc thêm IP. Xác nhận đúng thiết bị, đặt tên “Tivi phòng ngủ”, thêm tên khác nếu cần và lưu. Một TV có thể chọn nhiều giao thức.</li>
+                  <li>Chọn TV và từng giao thức để ghép đôi. Android TV cần nhập mã khi VBot đang chạy. LG và Samsung cần chấp nhận trên TV. Sony cần bật IP Control và nhập PSK. Cast và DLNA không dùng nút ghép đôi.</li>
+                  <li>Thử trạng thái và điều khiển. Để tìm theo tên, thiết lập khóa YouTube trong VBot. Ví dụ “Mở nhạc trẻ remix lên tivi phòng ngủ”. Đã gửi lệnh chưa đảm bảo TV đã phát.</li>
+                </ol>
+                <p>Nếu VBot dừng, WebUI dùng SSH nội bộ chạy CLI. Kiểm tra SSH đã cấu hình đúng người dùng. Nếu TV đổi IP, quét lại và xác nhận cập nhật địa chỉ. Khi thay IP cần ghép lại.</p>
+              </div></div>
               <div class="card accordion mb-3 border-success" id="install-vbot-one-hub">
                 <div class="card-body">
                   <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_install_hub" aria-expanded="false" aria-controls="collapse_install_hub">
@@ -285,6 +296,9 @@ done</code></pre>
                   <div id="collapse_manual_update_ssh" class="accordion-collapse collapse"
                        data-bs-parent="#accordion_manual_update_ssh">
                     <div class="card-body">
+                      <p><a href="Update.php">Cập nhật chương trình VBot</a> chọn sẵn chương trình và WebUI.
+                        VBot tải một lần và cập nhật chương trình trước. Tắt một công tắc nếu chỉ muốn cập nhật phần còn lại.
+                        Chọn thẻ tương ứng để sao lưu hoặc khôi phục riêng. Chỉ cần SSH khi cập nhật thủ công.</p>
                       <div class="alert alert-danger">
                         <b>Yêu cầu bắt buộc:</b> cần đăng nhập SSH vào Raspberry Pi bằng tài khoản đang chạy VBot
                         (thông thường là <code>pi</code>) để thực thi các lệnh. Hai file
@@ -1774,7 +1788,9 @@ curl  -L https://raw.githubusercontent.com/marion001/Rpi-SetWiFi-viaBluetooth/ma
                       <li>Mở <a href="Config.php">Cấu hình</a> → Cấu Hình Kết Nối Tới Home Assistant (HASS). Bật kết nối và kiểm tra URL, token.</li>
                       <li>Ở <b>Nguồn xử lý dữ liệu Home Assistant</b>, chọn <b>Hệ thống VBot Xử Lý</b> để dùng bộ lọc, tên thiết bị và lệnh tùy chỉnh của VBot như trước.</li>
                       <li>Chọn <b>Assist Home Assistant xử lý</b> để gửi câu lệnh qua WebSocket đang kết nối. Trong Home Assistant, chỉ cho Assist truy cập các thiết bị bạn muốn điều khiển. Bộ lọc của VBot không giới hạn thiết bị mà Assist có thể điều khiển.</li>
+                      <li>Trong chế độ Assist, có thể để trống mã tác nhân và ngôn ngữ để dùng mặc định. Nếu cần ngữ cảnh phòng, nhập <code>device_id</code> của thiết bị đã gán phòng trong Home Assistant. Bật ghi nhớ hội thoại để hỏi tiếp trong 60 giây từ cùng nguồn.</li>
                       <li>Lưu, khởi động lại VBot và thử hỏi “Đèn phòng khách đang bật chưa?”. Dùng đúng tên hoặc tên gọi khác đã đặt trong Home Assistant.</li>
+                      <li>Nút thử Assist gửi lệnh thật qua kết nối đang chạy. Hãy bắt đầu bằng câu hỏi trạng thái và kiểm tra phản hồi trước khi thử điều khiển.</li>
                     </ol>
                     <p>Nếu mất kết nối khi gửi lệnh, hãy kiểm tra trạng thái thiết bị trước khi nói lại. VBot không tự gửi lại lệnh qua HTTP hoặc chuyển sang điều khiển cục bộ.</p>
                     Truy Cập Tài Liệu: <a href="https://github.com/marion001/VBot_Offline_Custom_Component" target="_blank">https://github.com/marion001/VBot_Offline_Custom_Component</a>
@@ -1926,7 +1942,7 @@ curl  -L https://raw.githubusercontent.com/marion001/Rpi-SetWiFi-viaBluetooth/ma
           </h5>
           <div class="terminal">
             <span class="prompt">$:&gt;</span> <b>./pre_check_airplay_on_pi.sh</b>
-            <br><span class="code-comment"># Script sẽ báo bạn đủ điều kiện hay thiếu gói nào</span>
+            <br><span class="code-comment"># Mặc định tự cài các gói còn thiếu trước khi kiểm tra hệ thống.</span><br><span class="code-comment"># Cả hai script hỗ trợ --check (chỉ kiểm tra thư viện) và --deps-only (chỉ bổ sung thư viện). Giữ airplay_dependencies.sh cùng thư mục.</span>
           </div>
 
           <div class="alert alert-info mt-3">
@@ -1980,12 +1996,11 @@ curl  -L https://raw.githubusercontent.com/marion001/Rpi-SetWiFi-viaBluetooth/ma
     </h5>
 
     <p>
-      Chỉ cần truy cập SSH vào Raspberry Pi và chạy:
+      Trên Raspberry Pi hoặc Armbian, mở SSH và chạy các lệnh sau. Dùng <code>--check</code> để kiểm tra thư viện hoặc <code>--deps-only</code> để chỉ bổ sung gói thiếu, kể cả <code>libpopt-dev</code>.
     </p>
-
     <div class="terminal">
       <span class="prompt">$:&gt;</span>
-      <b>cd /home/pi/VBot_Offline/resource/airplay</b>
+      <b>cd ~/VBot_Offline/resource/airplay</b>
       <br>
       <span class="prompt">$:&gt;</span>
       <b>./start_auto_airplay_upgrade.sh</b>
@@ -1995,9 +2010,9 @@ curl  -L https://raw.githubusercontent.com/marion001/Rpi-SetWiFi-viaBluetooth/ma
       <i class="bi bi-check-circle-fill me-2"></i>
       Script sẽ tự động:
       <ul class="mb-0 mt-2">
-        <li>Xóa source cũ</li>
-        <li>Tải source mới nhất từ GitHub</li>
-        <li>Build lại Shairport Sync</li>
+        <li>Kiểm tra và cài các gói biên dịch còn thiếu.</li>
+        <li>Tải source mới nhất từ GitHub vào thư mục tạm.</li>
+        <li>Build Shairport Sync và NQPTP trước khi dừng dịch vụ. Chỉ reboot khi chạy thêm <code>--reboot</code>.</li>
         <li>Cài đặt phiên bản mới</li>
         <li>Khởi động lại dịch vụ</li>
         <li>Hiển thị phiên bản sau khi nâng cấp</li>

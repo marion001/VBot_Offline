@@ -140,6 +140,9 @@ $statsPayloadJson = json_encode([
                 <div class="ps-3">
                   <h6 id="kpi_cache_ratio">0%</h6>
                   <span id="kpi_cache_hits" class="text-success small fw-bold">0</span> <span class="text-muted small">lệnh khớp cục bộ</span>
+                  <div class="small mt-2" id="kpi_cache_quality"></div>
+                  <div class="small text-muted" id="kpi_cache_skips"></div>
+                  <div class="small text-muted" id="kpi_cache_tokens" title="Số lượt cache thành công nhân với số token trung bình mỗi lượt gọi AI trong kỳ. Đây là ước tính."></div>
                 </div>
               </div>
             </div>
@@ -355,6 +358,17 @@ $statsPayloadJson = json_encode([
       document.getElementById('kpi_errors').textContent = fmtNumStats(errors);
       document.getElementById('kpi_cache_ratio').textContent = cacheRatio + '%';
       document.getElementById('kpi_cache_hits').textContent = fmtNumStats(cacheHits);
+      var matched = providers.intent_cache || {};
+      var okHits = Number(matched.ok || 0);
+      var skips = bucket.cache_skips || {};
+      var labels = {policy:'loại câu', repeat:'lặp lại', conflict:'sai lệnh', expired:'hết hạn hoặc lỗi', config:'đổi cấu hình', disabled:'công cụ tắt'};
+      var reasons = Object.keys(labels).filter(function(k) { return Number(skips[k]) > 0; });
+      var skipped = reasons.reduce(function(n,k) { return n + Number(skips[k]); }, 0);
+      document.getElementById('kpi_cache_quality').textContent = 'Thực thi thành công ' + fmtNumStats(okHits) + ' · Lỗi ' + fmtNumStats(matched.err || 0);
+      document.getElementById('kpi_cache_skips').textContent = 'Bỏ qua ' + fmtNumStats(skipped) + (skipped ? ' (' + reasons.map(function(k) { return labels[k] + ' ' + fmtNumStats(skips[k]); }).join(', ') + ')' : '');
+      document.getElementById('kpi_cache_tokens').textContent = totalTokens && aiCalls
+        ? 'Ước tính tiết kiệm ' + fmtNumStats(Math.round(okHits * totalTokens / aiCalls)) + ' token'
+        : 'Chưa đủ dữ liệu ước tính token';
       document.getElementById('kpi_total_tokens').textContent = fmtNumStats(totalTokens);
       document.getElementById('kpi_avg_ms').textContent = avgMs.toFixed(1) + ' ms';
 

@@ -173,6 +173,26 @@
     target[loud]=Math.max(-12,target[loud]-Math.min(6,trim));
     finishCalibration(floor+'L trừ R '+delta.toFixed(1)+' dB. '+(trim<1?'Hai kênh đã cân bằng.':
       'Gain gợi ý L/R '+target.join(' / ')+' dB. Đo lại sau khi chỉnh.'));
+    if(trim>=1){
+      const apply=document.createElement('button');
+      apply.type='button';
+      apply.className='btn btn-outline-primary btn-sm ms-2';
+      apply.textContent='Điền gain gợi ý';
+      apply.onclick=()=>{
+        if(source!==serial || serial!==c.serial || !schema || !serial)
+          return hubNotice('Đọc cấu hình của đúng bo trước khi điền gain.');
+        try{
+          const cfg=validate(JSON.parse(el('hubConfig').value));
+          if(cfg.mic_i2s.gain_db!==gains[0] || cfg.mic_i2s.gain_right_db!==gains[1])
+            throw Error('Gain đã thay đổi. Đọc cấu hình và đo lại.');
+          [cfg.mic_i2s.gain_db,cfg.mic_i2s.gain_right_db]=target;
+          loadConfig(cfg);
+          apply.disabled=true;
+          hubNotice('Đã điền gain. Kiểm tra và lưu cấu hình để áp dụng.');
+        }catch(e){hubNotice(e.message);}
+      };
+      calibrationResult.append(apply);
+    }
   }
   const measure=el('hubMeasure');
   measure.checked=false;
@@ -272,7 +292,16 @@
   for(const id of ['volume','hubMixer']){
     el(id).oninput=()=>{el(id).dataset.edited='1';};
   }
+  const lostSince={};
+  let healthTick=0, lastHub='', bearing;
   function monitor(data) {
+    const now=performance.now();
+    if(now-healthTick>4000 || lastHub!==serial || !measure.checked){
+      lostSince.left=lostSince.right=0;
+      bearing=undefined;
+    }
+    healthTick=now;
+    lastHub=serial;
     const link=data.transport;
     const late=link?.worker_age_s>10;
     el('hubLatency').className='badge '+(late?'bg-warning text-dark':'bg-secondary');
@@ -303,7 +332,8 @@
     ].filter(Boolean).join(' · '):'';
     const valid=dir.reason==='ok' && Number.isFinite(dir.angle);
     el('hubPointer').hidden=!valid;
-    if(valid) el('hubPointer').style.left=((dir.angle+90)/1.8)+'%';
+    bearing=!valid?undefined:!Number.isFinite(bearing)?dir.angle:bearing+0.45*(dir.angle-bearing);
+    if(valid) el('hubPointer').style.left=((bearing+90)/1.8)+'%';
     el('hubDirection').textContent=valid?dir.angle+'° · Tương quan '+dir.coherence:(reasons[dir.reason]||'Chưa có dữ liệu');
     firmware=data.info;
     const s=data.status;
@@ -322,7 +352,11 @@
         detail.textContent=!s.recording||!Number.isFinite(rms)?'':
           'RMS '+(rms>0?(20*Math.log10(rms/32768)).toFixed(1):'−∞')+' dBFS'+
           (clipped?' · Clipping':'')+(limited?' · Đang giới hạn gain':'');
-        detail.className='small '+(s.recording&&clipped?'text-danger':s.recording&&limited?'text-warning':'text-muted');
+        const silent=s.recording&&!mic.mute&&Number.isFinite(rms)&&rms<=2&&mic[(ch==='left'?'right':'left')+'_rms_raw']>100;
+        lostSince[ch]=silent?(lostSince[ch]||now):0;
+        const missing=silent&&now-lostSince[ch]>=2500;
+        if(missing)detail.textContent+=' · Nghi mất tín hiệu, kiểm tra dây và gain';
+        detail.className='small '+(missing||s.recording&&clipped?'text-danger':s.recording&&limited?'text-warning':'text-muted');
       }
       el('level-'+ch).textContent=!s.recording?'Nghỉ':!Number.isFinite(peak)?'—':peak?db.toFixed(1)+' dBFS':'−∞ dBFS';
     }
@@ -508,6 +542,7 @@
     return result.data;
   }
   async function run(action, button, sample) {
+    if(['speaker_left','speaker_right'].includes(action)&&!confirm('Phát âm thử qua loa Hub?'))return;
     if (busy) {
       if (button && polling && !afterPoll) afterPoll={action,button};
       else if (button && !button.preview) hubNotice('Đang xử lý thao tác trước. Vui lòng đợi.');
@@ -616,7 +651,7 @@
       msg.className='alert alert-success';
       const notices={
         reset_counters:'Đã đặt lại bộ đếm lỗi trên bo.',status:'Đã kết nối VBot One Hub với cổng USB',gain:'Đã đặt gain mic.',volume:'Đã đặt âm lượng loa trên bo.',
-        mixer:'Đã đặt âm lượng ALSA.',mic_mute:extra.value?'Đã tắt mic.':'Đã bật mic.',
+        speaker_left:'Đã gửi âm thử kênh trái.',speaker_right:'Đã gửi âm thử kênh phải.',mixer:'Đã đặt âm lượng ALSA.',mic_mute:extra.value?'Đã tắt mic.':'Đã bật mic.',
         speaker_mute:extra.value?'Đã tắt loa.':'Đã bật loa.',led:el('hubLedResult').textContent,
         config:'Đã đọc cấu hình từ bo.',backup:'Đã yêu cầu trình duyệt tải bản sao cấu hình.',
         save:'Đã gửi cấu hình và đọc lại từ bo.',reset:'Đã gửi lệnh khôi phục mặc định.',

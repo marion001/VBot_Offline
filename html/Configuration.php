@@ -199,13 +199,61 @@ $Config = vbotConfigLoadRecover($Config_filePath, $Backup_dir, $Configuration_Lo
 if (!is_array($Config)) {
     error_log('[PHP Config ERROR] '.$Config_filePath.' | '.($Configuration_Load_Status['error'] ?? 'Không đọc được cấu hình.'));
     http_response_code(503);
+    header('Cache-Control: no-store');
+    header('Retry-After: 15');
     $message = 'Tạm thời không đọc được cấu hình VBot. Hãy tải lại trang sau khi quá trình cập nhật hoàn tất.';
-    if (defined('VBOT_JSON_API') && VBOT_JSON_API === true) {
+    if ((defined('VBOT_JSON_API') && VBOT_JSON_API === true)
+        || stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false
+        || strcasecmp($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '', 'XMLHttpRequest') === 0) {
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['success' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);
-    } else {
+    } elseif (PHP_SAPI === 'cli') {
         header('Content-Type: text/plain; charset=utf-8');
         echo $message;
+    } else {
+        header('Content-Type: text/html; charset=utf-8');
+        $isPageRead = in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true);
+        ?>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VBot Assistant · Chưa đọc được cấu hình</title>
+  <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.css">
+  <style>
+    body { margin:0; background:#f5f7fb; color:#172d51; font-family:system-ui,sans-serif }
+    .vbot-notice { max-width:34rem; margin:auto; background:white; border-top:4px solid #0d6efd }
+    .vbot-notice summary { cursor:pointer }
+    .vbot-notice a { text-decoration:none }
+  </style>
+</head>
+<body>
+  <main class="container min-vh-100 d-flex p-3">
+    <section class="vbot-notice w-100 rounded-4 shadow-sm p-4 p-sm-5" aria-labelledby="notice-title">
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <span class="fw-semibold text-primary"><i class="bi bi-soundwave me-2" aria-hidden="true"></i>VBot Assistant</span>
+        <span class="badge rounded-pill text-bg-light border text-secondary">HTTP 503</span>
+      </div>
+      <h1 class="h4 fw-bold mb-3" id="notice-title">Tạm thời không đọc được cấu hình VBot</h1>
+      <p class="text-secondary">Nếu bạn đang cập nhật VBot, hãy chờ quá trình cập nhật hoàn tất rồi tải lại trang.</p>
+      <div class="alert alert-warning d-flex gap-2 align-items-start mb-4">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <span>Trong lúc cập nhật, hãy giữ nguồn điện và tránh chạy lại lệnh cập nhật.</span>
+      </div>
+      <a class="btn btn-primary w-100 py-2" href="<?= $isPageRead ? '' : '?' ?>">
+        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Tải lại trang
+      </a>
+      <details class="mt-4 small text-secondary">
+        <summary class="fw-semibold">Nếu vẫn không mở được trang</summary>
+        <p class="mt-2 mb-0">Kiểm tra tệp <code>Config.json</code> có tồn tại, đúng định dạng JSON và tài khoản chạy WebUI có quyền đọc tệp. Xem nhật ký PHP để biết nguyên nhân cụ thể.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
+        <?php
     }
     exit;
 }
