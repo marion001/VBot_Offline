@@ -41,7 +41,8 @@ do {
         $out=['stage'=>$done?($r['status']??'idle'):($p['stage']??'idle'),
               'percent'=>$done?null:($p['percent']??null),'at'=>$done?($r['finished_at']??0):$p['at']];
         $delay=1;
-        if($done || in_array($out['stage'],['success','error','restored'],true)){
+        if($out['stage']==='idle'){ $delay=3; }
+        elseif($done || in_array($out['stage'],['success','error','restored'],true)){
             $out['api']=false;
             $port=(int)($Config['api']['port']??5002);
             if ($port>0 && $port<=65535) {

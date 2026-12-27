@@ -129,7 +129,7 @@
             const changed = normalize(local.version) !== normalize(remote.version) ||
                 !!(local.releaseDate && remote.releaseDate && local.releaseDate !== remote.releaseDate);
             const version = [remote.version, remote.releaseDate].filter(Boolean).join(' · ');
-            display(key, version, changed ? 'Có bản cập nhật mới' : 'Đã đồng bộ', remote, changed);
+            display(key, version, changed ? 'Có bản cập nhật mới' : 'Đã cập nhật', remote, changed);
             return {label: item.label, version, changed};
         } catch (error) {
             display(key, '—', 'Không kiểm tra được');
@@ -158,6 +158,7 @@
             }
             if (failures.length && typeof showMessagePHP === 'function')
                 showMessagePHP('Không kiểm tra được ' + failures.map(r => r.error).join(', '), 4);
+            return rows;
         }).finally(() => { pending = null; });
         return pending;
     }

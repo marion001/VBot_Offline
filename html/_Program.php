@@ -1840,6 +1840,7 @@ if (isset($_POST['Check_For_Upgrade'])) {
         <div class="pagetitle"><h1>Cập nhật chương trình VBot</h1></div>
         <section class="section">
             <div class="row">
+                <form method="POST" action="Update.php" enctype="multipart/form-data" data-update-section="program"><input type="hidden" name="update_section" value="program">
                 <?php
                 //Kiểm tra và hiển thị thông báo
                 if (!empty($messages)) {
@@ -1850,7 +1851,6 @@ if (isset($_POST['Check_For_Upgrade'])) {
                     echo "</div></div></div>";
                 }
                 ?>
-                <form method="POST" action="Update.php?section=program" enctype="multipart/form-data">
                     <div class="card">
                         <div class="card">
                             <div class="card-body">

@@ -5,7 +5,6 @@
     "designed_by":  "BootstrapMade",
     "status":  "stable",
     "version":  "1.6.3",
-    "releaseDate":  "27/12/2026",
     "description":  "WebUI 1.6.3 gộp cập nhật chương trình và giao diện trên một trang, bổ sung cấu hình Assist và cải thiện thông báo khi VBot tạm dừng.",
     "changes":  [
                     {
@@ -33,5 +32,6 @@
                         "description":  "Bổ sung VBot Smart TV (Beta), chuyển tab cập nhật không tải lại trang và hiển thị mô tả từng thành phần."
                     }
                 ],
-    "previousVersion":  "1.6.2"
+    "previousVersion":  "1.6.2",
+    "releaseDate":  "27/12/2026-1"
 }

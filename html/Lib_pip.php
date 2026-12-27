@@ -192,6 +192,27 @@ include 'html_head.php';
           };
           $mainPackages = $normalize($mainPackages);
           $userPackages = $normalize($userPackages);
+          // Keep the tested Google stack together while GitHub and local versions differ.
+          $googleKeys = ['protobuf','google-cloud-core','google-cloud-translate','google-api-core',
+                         'grpcio-status','googleapis-common-protos','proto-plus','google-cloud-speech',
+                         'google-cloud-texttospeech','grpc-google-iam-v1','grpcio'];
+          $googleSource = $mainPackages;
+          if (!$hasBoxLock && !$isVBotBox && is_readable($localPipListPath)
+              && (!$isArm64 || basename($localPipListPath) === 'pip_list_lib_arm64.txt')) {
+            $googleSource = $normalize(parsePipFile($localPipListPath));
+          }
+          $googleGroup = [];
+          foreach ($googleKeys as $key) {
+            $pin = $googleSource[$key] ?? '';
+            if (preg_match('/^[0-9][A-Za-z0-9.!+_-]*$/D', $pin)) {
+              $mainPackages[$key] = $pin;
+              $googleGroup[$key] = $key.'=='.$pin;
+            }
+          }
+          $pipCommand = static function ($name, $version) use ($pipInstallPrefix, $googleGroup) {
+            return $pipInstallPrefix . (isset($googleGroup[$name])
+              ? implode(' ', $googleGroup) : $name.'=='.$version);
+          };
           if ($isArm64) unset($mainPackages['snowboy']);
           // Kiểm tra thư viện thiếu
           $missingPackages = array_diff_key($mainPackages, $userPackages);
@@ -236,8 +257,8 @@ include 'html_head.php';
 					$actionBtn = "<a href='{$guideUrl}' target='_blank' class='btn btn-warning rounded-pill'>Xem hướng dẫn</a>";
 				} else {
 					//Thư viện cài bằng pip
-					$Command_pip = base64_encode($pipInstallPrefix . "{$name}=={$version}");
-					$installCmd = "<font color='blue'>" . htmlspecialchars($pipInstallPrefix . "{$name}=={$version}", ENT_QUOTES, 'UTF-8') . "</font>";
+					$Command_pip = base64_encode($pipCommand($name, $version));
+					$installCmd = "<font color='blue'>" . htmlspecialchars($pipCommand($name, $version), ENT_QUOTES, 'UTF-8') . "</font>";
 					$actionBtn = "
 						<button type='button'
 								class='btn btn-success rounded-pill'
@@ -281,8 +302,8 @@ include 'html_head.php';
                 $installCmd = "<span class='text-danger'>Vui lòng xem hướng dẫn cài đặt tại <a href='FAQ.php#accordion_fix_youtube_link' target='_blank' class='fw-bold text-decoration-underline'>FAQ.php</a> mục <b>Hướng dẫn Fix tìm kiếm và lấy Link YouTube</b></span>";
                 $actionBtn = "<a href='FAQ.php#accordion_fix_youtube_link' target='_blank' class='btn btn-warning rounded-pill'>Xem hướng dẫn</a>";
               } else {
-                $Command_pip = base64_encode($pipInstallPrefix . $name . '==' . $versions['mainVersion']);
-                $installCmd = "<font color=blue>" . htmlspecialchars($pipInstallPrefix . "$name=={$versions['mainVersion']}", ENT_QUOTES, 'UTF-8') . "</font>";
+                $Command_pip = base64_encode($pipCommand($name, $versions['mainVersion']));
+                $installCmd = "<font color=blue>" . htmlspecialchars($pipCommand($name, $versions['mainVersion']), ENT_QUOTES, 'UTF-8') . "</font>";
                 $actionBtn = "<button type='button' class='btn btn-success rounded-pill' onclick='VBot_Command(" . json_encode($Command_pip) . ")'>Cài Đặt</button>";
               }
               echo "<tr>

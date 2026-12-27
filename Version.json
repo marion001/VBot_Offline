@@ -3,7 +3,6 @@
     "author":  "Vũ Tuyển",
     "status":  "stable",
     "version":  "1.6.3",
-    "releaseDate":  "27/12/2026",
     "description":  "VBot 1.6.3 cải thiện xử lý giọng nói, kết nối Multiroom và khả năng khôi phục khi cập nhật.",
     "changes":  [
                     {
@@ -27,5 +26,6 @@
                         "description":  "Thêm điều khiển Smart TV qua LAN (Beta). Khi cuộc gọi được chấp nhận, VBot có thể bật tạm mic và khôi phục trạng thái sau cuộc gọi."
                     }
                 ],
-    "previousVersion":  "1.6.2"
+    "previousVersion":  "1.6.2",
+    "releaseDate":  "27/12/2026-1"
 }

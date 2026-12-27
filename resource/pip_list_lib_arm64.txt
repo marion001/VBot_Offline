@@ -42,13 +42,13 @@ google-auth                  2.63.7
 google-auth-httplib2         0.4.4
 google-auth-oauthlib         1.6.0
 google-cloud-core            2.9.2
-google-cloud-speech          2.41.0
-google-cloud-texttospeech    2.38.0
-google-cloud-translate       3.29.0
+google-cloud-speech          2.40.0
+google-cloud-texttospeech    2.37.0
+google-cloud-translate       3.27.0
 google-generativeai          0.8.6
 googleapis-common-protos     1.75.0
 gpiozero                     2.0.1
-grpc-google-iam-v1           0.14.6
+grpc-google-iam-v1           0.14.4
 grpcio                       1.86.1
 grpcio-status                1.71.2
 gTTS                         2.5.4
@@ -89,7 +89,7 @@ Pillow                       9.4.0
 pip                          23.0.1
 propcache                    0.5.4
 proto-plus                   1.28.2
-protobuf                     7.37.0
+protobuf                     5.29.6
 psutil                       5.9.4
 pvporcupine                  3.0.5
 pvrecorder                   1.2.7

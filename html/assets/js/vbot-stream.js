@@ -18,7 +18,9 @@ document.querySelectorAll('[data-vbot-stream]').forEach(box=>{
           box.append(tag);
         }
       }else{
-        const stages={restored:'Đã khôi phục bản trước',idle:'Chưa có dữ liệu',download:'Đang tải',Program:'Đang cập nhật chương trình',WebUI:'Đang cập nhật giao diện',success:'Đã cập nhật tệp',error:'Cập nhật lỗi, hãy kiểm tra nhật ký'};
+        box.hidden = !data.stage || data.stage === 'idle';
+        if (box.hidden) { box.textContent = ''; return; }
+        const stages={restored:'Đã khôi phục bản trước',download:'Đang tải',Program:'Đang cập nhật chương trình',WebUI:'Đang cập nhật giao diện',success:'Đã cập nhật tệp',error:'Cập nhật lỗi, hãy kiểm tra nhật ký'};
         box.textContent=(stages[data.stage]||data.stage)+(Number.isFinite(data.percent)?' '+data.percent+'%':'')+
           (data.at?' · '+new Date(data.at*1000).toLocaleString():'')+
           (typeof data.api==='boolean'?(data.api?' · Cổng API đã mở':' · Đang chờ cổng API'):'');

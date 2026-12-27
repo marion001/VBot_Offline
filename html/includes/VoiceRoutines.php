@@ -1,4 +1,8 @@
 <?php
+function vbotRoutineTvAction(string $action): bool {
+    require_once __DIR__.'/ActionRegistry.php';
+    return vbotTvActionValid($action);
+}
 // Schema validation is mirrored by Voice_Routines.validate at execution time.
 function vbotRoutineAllowedStaticActions(): array {
     return ['wakeup','lan_call_toggle','lan_call_end','bt_connect','bt_disconnect','volume_up','volume_down','volume_max','volume_min',
@@ -12,7 +16,7 @@ function vbotRoutineActions(array $config): array {
     require_once __DIR__.'/ActionRegistry.php';
     $allowed = array_flip(vbotRoutineAllowedStaticActions());
     $actions = array_filter(vbotActionRegistryOptions($config, true), static function ($key) use ($allowed) {
-        return isset($allowed[$key])
+        return isset($allowed[$key]) || vbotTvActionValid($key)
             || preg_match('/^(?:playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12}|wol:[A-Za-z0-9_-]{1,64}|ir:[0-9a-f]{40}|tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|hass:[A-Za-z0-9_-]{1,220}|toggle:tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|toggle:hass:[A-Za-z0-9_-]{1,220}|led_effect:[a-z][a-z0-9_]{0,63}|bt_(?:connect|disconnect):[0-9A-Fa-f]{12})$/D', $key);
     }, ARRAY_FILTER_USE_KEY);
     return $actions + ['play_local_file'=>'Phát một bài nhạc Local cụ thể',
@@ -262,6 +266,7 @@ function vbotRoutinesValidate($data): array {
                     if (isset($step['toggle_fallback']) && !in_array($step['toggle_fallback'],['error','on','off'],true)) throw new InvalidArgumentException('Invalid toggle fallback');
                     $action=vbotRoutineText($step['action']??null,'Thao tác',100);
                     if ($action!==$step['action'] || (!in_array($action,$actions,true)
+                        && !(strpos($action,'tv:')===0 && vbotRoutineTvAction($action))
                         && !preg_match('/^(?:playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12})$/D',$action)
                         && !preg_match('/^(?:wol:[A-Za-z0-9_-]{1,64}|ir:[0-9a-f]{40}|tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|hass:[A-Za-z0-9_-]{1,220}|toggle:tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|toggle:hass:[A-Za-z0-9_-]{1,220}|led_effect:[a-z][a-z0-9_]{0,63}|bt_(?:connect|disconnect):[0-9A-Fa-f]{12})$/D',$action)))
                         throw new InvalidArgumentException('Thao tác loa không được hỗ trợ');

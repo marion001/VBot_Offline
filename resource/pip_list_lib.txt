@@ -68,10 +68,10 @@ google-auth                  2.37.0
 google-auth-httplib2         0.2.0
 google-auth-oauthlib         0.1.0
 google-cloud                 0.34.0
-google-cloud-core            1.7.3
+google-cloud-core            2.4.1
 google-cloud-speech          2.30.0
 google-cloud-texttospeech    2.11.0
-google-cloud-translate       2.0.1
+google-cloud-translate       3.15.0
 google-generativeai          0.8.5
 googleapis-common-protos     1.59.1
 GoogleBard                   2.1.0
@@ -144,7 +144,7 @@ pixel-ring                   0.1.0
 prompt-toolkit               3.0.39
 propcache                    0.4.1
 proto-plus                   1.25.0
-protobuf                     3.20.3
+protobuf                     4.25.8
 psutil                       5.8.0
 pvporcupine                  3.0.5
 pvrecorder                   1.2.3

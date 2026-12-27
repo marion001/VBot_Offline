@@ -136,6 +136,7 @@ apt_requirements=(
 python_imports=(
     aiofiles aiohttp alsaaudio bs4 dbus edge_tts flask flask_cors gi
     google.auth google.generativeai google.cloud.speech_v1p1beta1 google.cloud.texttospeech
+    google.protobuf google.cloud.translate google.cloud.speech_v2
     Levenshtein micro_features_cpp numpy nmap opuslib paho.mqtt.client PIL psutil pyaudio pydbus
     picovoice pvporcupine pvrhino pvrecorder pytubefix requests schedule scipy
     sounddevice speexdsp_ns speech_recognition tinytuya usb.core vlc webrtcvad yt_dlp zeroconf

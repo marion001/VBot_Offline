@@ -16,20 +16,40 @@ try {
     $data=json_decode($raw,true);
     if (!is_array($data) || !is_string($data['action']??null)) throw new RuntimeException('Yêu cầu không hợp lệ.');
     $fallback=empty($Config['api']['active']);
+    $stream=$data['action']==='watch';
+    if ($stream) {
+        if ($fallback || empty($data['id'])) throw new RuntimeException('Bật API VBot và chọn TV để theo dõi.');
+        $raw=json_encode(['action'=>'control','command'=>'status','id'=>$data['id'],'protocol'=>$data['protocol']??'']);
+        header('Content-Type: text/event-stream; charset=utf-8');
+        header('X-Accel-Buffering: no');
+        while(ob_get_level()>0 && @ob_end_clean()) {}
+        $deadline=microtime(true)+22;
+    }
     if (!$fallback) {
         $port=(int)$Port_API;
         if ($port<1 || $port>65535) throw new RuntimeException('Kiểm tra cổng API.');
         $headers=['Content-Type: application/json'];
         if (!empty($Config['api']['auth']['active'])) $headers[]='VBot-API-Key: '.($Config['api']['auth']['api_key']??'');
+        do {
         $curl=curl_init('http://127.0.0.1:'.$port.'/television');
         curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$raw,CURLOPT_HTTPHEADER=>$headers,
-            CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>60,CURLOPT_PROXY=>'']);
+            CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>$stream?12:60,CURLOPT_PROXY=>'']);
         $result=curl_exec($curl);
         $fallback=curl_errno($curl)===CURLE_COULDNT_CONNECT;
         curl_close($curl);
+        if (!$stream) break;
+        $event=json_decode((string)$result,true);
+        if (!is_array($event)) $event=['success'=>false,'message'=>'Chưa nhận được trạng thái TV.'];
+        echo 'data: '.json_encode($event)."\n\n";
+        flush();
+        if (connection_aborted() || empty($event['success']) || microtime(true)+4 >= $deadline) exit;
+        sleep(4);
+        } while (!connection_aborted());
+        if ($stream) exit;
     }
     // Chỉ chạy CLI nếu chưa gửi được yêu cầu. Không lặp lệnh khi API bị timeout.
     if ($fallback) {
+        if (in_array($data['command']??'', ['sleep','sleep_at','sleep_query','wake','wake_at','wake_query'],true)) throw new RuntimeException('Hẹn giờ cần VBot và API đang chạy.');
         if ($data['action']==='pin' || ($data['action']==='pair' && ($data['protocol']??'')==='android_tv'))
             throw new RuntimeException('Bật VBot và API để ghép mã Android TV. Lệnh thông thường vẫn dùng được qua CLI.');
         if (!function_exists('ssh2_connect')) throw new RuntimeException('Cần PHP SSH2 khi VBot dừng.');

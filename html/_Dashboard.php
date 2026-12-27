@@ -7,7 +7,7 @@
 #Email: VBot.Assistant@gmail.com
 
 if (!defined('VBOT_UPDATE_PAGE') && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !$_GET && is_file(__DIR__.'/Update.php')) {
-    header('Location: Update.php?section=interface');
+    header('Location: Update.php#interface');
     exit;
 }
 include 'Configuration.php';
@@ -1330,7 +1330,7 @@ if (isset($_POST['Check_For_Upgrade'])) {
         <div class="pagetitle"><h1>Cập nhật chương trình VBot</h1></div>
         <section class="section">
             <div class="row">
-                <form method="POST" action="Update.php?section=interface" enctype="multipart/form-data">
+                <form method="POST" action="Update.php" enctype="multipart/form-data" data-update-section="interface"><input type="hidden" name="update_section" value="interface">
                     <?php
                     // Kiểm tra và hiển thị thông báo
                     if (!empty($messages)) {

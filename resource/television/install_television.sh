@@ -14,7 +14,7 @@ for name,mod in [('discovery','zeroconf'),('android_tv','androidtvremote2'),('sa
     sys.path.pop(0)
 PY
     exit;;
-  android_tv) packages=(androidtvremote2==0.0.13 protobuf==4.25.8 aiofiles==24.1.0); module=androidtvremote2;;
+  android_tv) packages=(androidtvremote2==0.0.13 aiofiles==24.1.0); module=androidtvremote2;;
   samsung) packages=(samsungtvws==3.0.5); module=samsungtvws;;
   lg_webos) packages=(aiowebostv==0.4.2); module=aiowebostv;;
   google_cast) packages=(PyChromecast==13.1.0); module=pychromecast;;
@@ -28,6 +28,12 @@ tmp=$(mktemp -d "$base/.install.XXXXXXXX")
 # Keep VBot's shared libraries unchanged. Verify actual imports before switching.
 if [[ $1 == android_tv ]]; then
     python3 -c 'import cryptography' || packages+=(cryptography)
+    if python3 -c 'import google.protobuf as p; print("Protobuf VBot:",p.__version__); assert p.__version__ in ("4.25.8","5.29.6")' 2>/dev/null; then
+        echo "Dùng chung protobuf với VBot."
+    else
+        echo "Môi trường cũ hoặc chưa kiểm thử. Cài protobuf riêng cho Android TV."
+        packages+=(protobuf==4.25.8)
+    fi
 fi
 python3 -m pip install --no-deps --target "$tmp" "${packages[@]}"
 check() {
@@ -40,6 +46,10 @@ if sys.argv[2]=='pychromecast':importlib.import_module('pychromecast.controllers
 PY
 }
 if ! check; then
+    if [[ $1 == android_tv ]]; then
+        echo "Không nạp được Android TV. Giữ nguyên bản đang dùng." >&2
+        exit 1
+    fi
     python3 -m pip install --target "$tmp" "${packages[@]}"
     check
 fi

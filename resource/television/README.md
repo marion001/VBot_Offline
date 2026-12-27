@@ -2,7 +2,42 @@
 
 VBot điều khiển thiết bị trong mạng LAN trực tiếp. Không cài service systemd riêng. Tính năng Beta mặc định tắt. Mở Config.php để bật, sau đó vào VBot Smart TV (Beta) để quét và ghép đôi. Khả năng phát YouTube qua Cast phụ thuộc vào ứng dụng trên TV.
 
+## Điều khiển ứng dụng và điều hướng
+
+Trên Android TV đã ghép đôi, chọn Tự chọn hoặc Android TV / Google TV để thấy các phím tắt YouTube, Netflix, FPT Play và VieON. Đây là các liên kết đặt sẵn. TV quyết định mở ứng dụng, trình duyệt hoặc bỏ qua tùy ứng dụng đã cài và khả năng xử lý liên kết. Nhấn **Trạng thái** để xem ứng dụng hiện tại, nguồn và âm lượng nếu TV cung cấp. Tên ứng dụng không xác nhận video đang phát.
+
+- “Mở YouTube trên tivi phòng khách” gửi liên kết mở ứng dụng.
+- “Mở nhạc trẻ remix lên tivi phòng khách” tìm và phát video.
+- “Sang trái trên tivi phòng khách”, “Di chuyển xuống trên tivi phòng khách”, “Chọn OK trên tivi phòng khách” gửi phím điều hướng.
+- Khi còn trong thời gian ghi nhớ TV, có thể nói “Sang phải”, “Di chuyển lên”, “Chọn OK”, “Quay lại” sau khi gọi VBot.
+
+## Remote nâng cao
+
+- Bật **Theo dõi trực tiếp** để nhận trạng thái qua SSE từ WebUI. Máy chủ hỏi TV khoảng 4 giây một lần khi trang đang hiện. Chuyển TV hoặc giao thức sẽ tắt theo dõi. Khi không có phản hồi, WebUI giãn thời gian thử lại. Cần bật API VBot.
+- Mở **Toàn màn hình** để dùng phím số, mũi tên, Enter và +/−. Nhấn Esc để thoát. Giữ nút âm lượng tối đa 6 giây mỗi lượt. Thanh âm lượng chỉ hoạt động nếu giao thức cho phép đặt theo phần trăm.
+- Android TV hỗ trợ gửi phím số, kênh, chọn đầu vào, HDMI 1–4 và phím tua. TV và ứng dụng quyết định có thực hiện hay không. Ví dụ “Chuyển tivi phòng khách sang HDMI 2”, “Chuyển tivi sang kênh 5”, “Tua tiến tivi phòng khách”. Câu “Tua lùi 30 giây trên tivi phòng khách” dùng Google Cast và cần nội dung có thể tua.
+- Khi sửa thiết bị, mở **Ứng dụng Android TV tùy chỉnh**, nhập mỗi dòng theo mẫu `Tên|Biệt danh = https://example.org/` và lưu. Dùng liên kết HTTPS chính thức của ứng dụng. Gọi “Mở ứng dụng Biệt danh trên tivi phòng khách”.
+- “Tắt tivi phòng khách sau 30 phút”, “Hủy hẹn tắt tivi phòng khách”. Hẹn từ 1 phút đến 24 giờ, mỗi TV giữ một hẹn trong bộ nhớ VBot. Hẹn mới thay hẹn cũ. Dừng VBot, sửa hoặc xóa TV sẽ hủy hẹn. “Tắt tất cả tivi” gửi lệnh tới tất cả TV đã lưu.
+- Khi kết nối mới thất bại và cho phép tự kết nối lại, VBot tìm IP mới cho thiết bị có mã Cast hoặc UUID SSDP ổn định. Chỉ đổi IP nếu tìm thấy một kết quả khớp trong LAN và IP chưa thuộc TV khác. Nếu không có mã ổn định, hãy quét và xác nhận thủ công. IR dự phòng cần bật trong cấu hình và đã ánh xạ phím. VBot không tự gửi lại lệnh đã chuyển cho TV.
+
+## Tìm kiếm, âm lượng và giờ hẹn
+
+- “Tìm phim hành động trên tivi phòng khách” mở liên kết tìm kiếm YouTube. Ứng dụng trên TV quyết định có nhận liên kết hay không. Ô gửi phím riêng dành cho ô nhập đã chọn trên Android TV, tối đa 64 ký tự thường không dấu, chữ số, khoảng trắng, chấm và gạch ngang. Không dùng để gửi mật khẩu.
+- “Tivi phòng khách đang phát bài gì?” ưu tiên thông tin tiêu đề từ Google Cast. Nội dung phát trong ứng dụng gốc có thể không công bố tiêu đề. Chọn Android TV và bấm Trạng thái để xem tên ứng dụng.
+- “Tăng âm lượng tivi thêm 10%” cộng 10 điểm phần trăm. “Tăng âm lượng tivi lên 50%” đặt mức đích 50%. Android TV phải phản hồi mức âm lượng sau từng phím. VBot dừng khi không nhận được phản hồi, TV đang tắt tiếng hoặc hết thời gian.
+- “Tắt tivi phòng khách lúc 10 giờ tối”, “Tắt tivi lúc 22:30”, “Bao lâu nữa tivi phòng khách tắt?”. Giờ theo đồng hồ loa. Nếu giờ đã qua, VBot hẹn ngày mai. Hẹn chỉ còn hiệu lực trong phiên VBot đang chạy.
+- Khi nhiều TV cùng phòng, sửa một thiết bị và đánh dấu **TV ưu tiên khi gọi tên phòng**. Tên và biệt danh cụ thể vẫn được ưu tiên hơn phòng. Nếu không nói tên phòng, VBot dùng TV mặc định trong cấu hình.
+
 ## Cài đặt
+
+### Android TV và Google TV
+
+1. Chạy `bash ~/VBot_Offline/resource/television/install_television.sh android_tv` bằng tài khoản chạy VBot. Trình điều khiển Android chạy trong tiến trình riêng để giữ nguyên protobuf của VBot.
+2. Bật TV và VBot, mở **VBot Smart TV (Beta)**, quét và lưu TV có giao thức Android TV.
+3. Chọn TV, chọn **Android TV / Google TV**, nhấn **Ghép đôi**. Nhập mã sáu ký tự trên TV vào WebUI trong 90 giây. Không chia sẻ mã hoặc khóa.
+   Nếu đóng hộp thoại hoặc tải lại trang, chọn đúng TV rồi nhấn **Nhập PIN đang hiện trên TV** để tiếp tục phiên cũ. Hết 90 giây thì ghép đôi lại. Nhấn **Đóng kết nối** để hủy phiên.
+4. Chọn **Tự chọn**, nhập ID hoặc URL video rồi nhấn **Phát YouTube**. Sau khi ghép đôi thành công, VBot ưu tiên mở liên kết YouTube trực tiếp qua Android TV. Chọn Google Cast nếu muốn thử Cast riêng.
+5. Nếu TV chỉ hiện *Ready to cast*, hãy kiểm tra trạng thái và chọn đường Android TV. Thông báo đã gửi lệnh không đảm bảo video đã phát. VBot không tự gửi lặp lệnh phát.
 
 Chạy bằng tài khoản đang chạy VBot, ví dụ pi. Dùng Python hệ thống từ 3.9 trên Linux có iproute2.
 
@@ -21,7 +56,7 @@ bash resource/television/install_television.sh samsung
 bash resource/television/install_television.sh lg_webos
 ```
 
-Các thư viện tùy chọn nằm ở ~/.local/share/vbot/television. Android TV dùng tiến trình Python con khi kết nối để nạp protobuf riêng, đóng theo phiên TV. Không nâng protobuf của Google Speech hoặc Google AI. Sony và DLNA dùng aiohttp sẵn có của VBot. IR cần thiết lập VBot One Hub và IR nội bộ trước.
+Các thư viện tùy chọn nằm ở `~/.local/share/vbot/television`. Android TV dùng tiến trình con theo phiên và dùng chung protobuf với VBot trên các bản đã thử (4.25.8 trên Pi ARM32, 5.29.6 trên Armbian ARM64). Nếu phiên bản khác hoặc chưa cài, bộ cài giữ protobuf 4.25.8 riêng cho Android TV. Chạy lại lệnh cài Android TV sau khi nâng cấp thư viện VBot để áp dụng. Sony và DLNA dùng aiohttp sẵn có của VBot. IR cần thiết lập VBot One Hub và IR nội bộ trước.
 
 ## Kết nối lần đầu
 
@@ -44,6 +79,14 @@ Các thư viện tùy chọn nằm ở ~/.local/share/vbot/television. Android T
 Các mẫu câu được phân tích tại loa trước đường AI và bộ nhớ đệm. Chỉ một số lệnh ngắn như “tăng âm lượng”, “tạm dừng”, “bài tiếp theo” dùng lại TV trong thời gian nhớ của lượt đánh thức tại loa. Một yêu cầu khác xóa ngữ cảnh. Cấu hình 0 giây để vô hiệu hóa. Không duy trì ngữ cảnh này giữa các tiến trình CLI.
 
 ## API, MQTT và CLI
+
+Trong WebUI, xem FAQ → VBot Smart TV để lấy mẫu JSON. Lệnh `list` cung cấp ID, tên và giao thức. Dùng `id` hoặc `target` với `action: control`. Gửi thêm `request_id` (1–64 ký tự chữ và số ASCII, dấu chấm, gạch ngang hoặc gạch dưới) để đối chiếu phản hồi. Mã này không chống lặp lệnh.
+
+## Nút, IR, lịch và kịch bản
+
+Khi Smart TV bật, chọn thao tác TV mặc định hoặc thiết bị cụ thể trong nhóm hành động VBot. Bật API để WebUI lấy danh sách từng TV. Thao tác đã lưu dùng ID ổn định, ví dụ `tv:default:off` hoặc `tv:<id>:netflix`. Nếu không còn TV đã chọn, lệnh theo ID phải thất bại. Danh sách thao tác nằm trong `resource/television/actions.json`. Có thể gán chuỗi bật TV, chờ và mở ứng dụng qua kịch bản. Chỉ gán phím IR khác với tín hiệu phát dự phòng để tránh lặp.
+
+## Gửi lệnh
 
 POST JSON tới /television. Từ máy khác cần bật xác thực API và dùng VBot-API-Key. Quản lý danh sách và ghép đôi qua WebUI cục bộ. MQTT dùng <client_name>/script/television/set, phản hồi tại <client_name>/script/television/state. Không gửi bản tin retained. Chỉ cấp quyền ghi cho tài khoản tin cậy.
 
@@ -69,3 +112,32 @@ WebUI dùng API nội bộ hoặc PHP SSH2 tới 127.0.0.1 khi VBot dừng. SSH 
 - verified=false nghĩa là chưa xác nhận được kết quả thực tế. Khi trạng thái không rõ, kiểm tra TV trước khi gửi lại. Một số thiết bị không duy trì phát sau khi đóng phiên.
 - ~/.local/state/vbot/television/television_devices.json lưu thiết bị. Các thư mục theo ID chứa khóa. Không sao chép thư mục này vào Git, bản sao công khai hoặc IMG phát hành. Không chmod 0777 thư mục này.
 - Để tắt, bỏ chọn Television trong Config.php, lưu và khởi động lại. Không có service Television cần gỡ.
+
+## Hẹn bật TV bằng Wake-on-LAN
+
+Lưu IP và MAC của giao diện mạng đang dùng trên TV. Bật Wake-on-LAN trên TV và thử nút Bật ở chế độ Tự động trước. TV cần ở chế độ chờ và vẫn cấp nguồn cho mạng. VBot chỉ xác nhận đã gửi gói đánh thức.
+
+Trong Television.php, mở **Hẹn giờ và nguồn**, chọn số phút hoặc giờ theo đồng hồ của loa, rồi nhấn nút hẹn bật tương ứng. Lịch bật và tắt độc lập, mỗi loại một lịch cho từng TV. Đặt lại thay thế lịch cùng loại. Sửa hoặc xóa TV, dừng hoặc khởi động lại VBot sẽ hủy lịch. Cần VBot chạy liên tục, không dùng CLI một lần để đặt lịch.
+
+- “Bật tivi phòng khách sau 15 phút.”
+- “Hẹn bật tivi phòng ngủ lúc 7 giờ sáng.”
+- “Còn bao lâu nữa tivi phòng ngủ bật?”
+- “Hủy hẹn bật tivi phòng ngủ.”
+
+API POST /television và MQTT dùng chung nội dung lệnh. Ví dụ `{"action":"control","target":"tivi phòng ngủ","command":"wake_at","value":"07:00"}`. Dùng `wake` với số phút 1–1440, giá trị 0 để hủy và `wake_query` để kiểm tra.
+
+## Samsung Tizen và LG webOS qua mạng nội bộ
+
+1. Chạy bằng tài khoản đang chạy VBot. Chỉ cài giao thức cần dùng.
+
+   ```bash
+   cd ~/VBot_Offline
+   bash resource/television/install_television.sh samsung
+   bash resource/television/install_television.sh lg_webos
+   bash resource/television/install_television.sh --check
+   ```
+
+2. Khởi động lại VBot sau lần cài đầu. Bật TV cùng LAN. Trong Television.php, quét hoặc thêm IP, đặt tên riêng và phòng cho từng TV. Chọn đúng giao thức, lưu, nhấn Ghép đôi và cho phép trên TV. Khóa lưu riêng theo TV trong ~/.local/state/vbot/television/. Không chép khóa sang thiết bị khác.
+3. Nhấn Trạng thái. Samsung có thể chỉ báo kết nối nếu không cung cấp trạng thái nguồn. LG có thể báo ứng dụng, âm lượng và tắt tiếng. Mức hỗ trợ tùy model. Chọn Tự động khi bật bằng Wake-on-LAN với MAC đã lưu.
+4. Thử “Kênh tiếp theo trên tivi phòng khách”, “Tua lùi trên tivi phòng khách”. Samsung hỗ trợ phím số và nguồn vào. LG hỗ trợ “Chuyển tivi phòng ngủ sang HDMI 2” và đặt mức âm lượng. Khi ghép đôi lại, bật TV và chấp thuận yêu cầu mới.
+5. Khi TV vừa khởi động lại, đợi TV có mạng. VBot kiểm tra phiên trước khi dùng lại và có thể mở lại kết nối theo cấu hình. Nếu mất kết nối trong khi gửi, kiểm tra trạng thái trước khi thử lại để tránh lặp lệnh.
