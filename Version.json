@@ -2,7 +2,7 @@
     "version": "1.6.5",
     "projectName": "Program VBot Offline",
     "description": "VBot 1.6.5 cải thiện điều khiển loa Client và Smart TV.",
-    "releaseDate": "28/12/2026",
+    "releaseDate": "28/12/2026-1",
     "changes": [
         {
             "type": "fix",

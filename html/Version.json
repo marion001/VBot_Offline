@@ -2,7 +2,7 @@
     "version": "1.6.5",
     "projectName": "WebUI VBot Offline",
     "description": "WebUI 1.6.5 bổ sung phát nhóm, chuyển bài và hỗ trợ cập nhật One Hub.",
-    "releaseDate": "28/12/2026",
+    "releaseDate": "28/12/2026-1",
     "changes": [
         {
             "type": "feature",
