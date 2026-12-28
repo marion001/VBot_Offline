@@ -80,6 +80,8 @@ async def command(protocol,ip,action,value,folder,timeout):
             "status":("system","getPowerStatus",[]),
             "power_on":("system","setPowerStatus",[{"status":True}]),
             "power_off":("system","setPowerStatus",[{"status":False}]),
+            "volume_up":("audio","setAudioVolume",[{"target":"speaker","volume":"+1"}]),
+            "volume_down":("audio","setAudioVolume",[{"target":"speaker","volume":"-1"}]),
             "mute":("audio","setAudioMute",[{"status":True}]),
             "set_volume":("audio","setAudioVolume",[{"target":"speaker","volume":str(value)}]),
         }[action]
@@ -92,7 +94,8 @@ async def command(protocol,ip,action,value,folder,timeout):
             if action=="pair":
                 psk.write_text(key)
             if action=="status":
-                return result["result"][0]
+                state=result["result"][0].get("status")
+                return {"power":{"active":True,"standby":False,"off":False}.get(state)}
 
 
 def wake(mac,nets,ip):

@@ -123,6 +123,7 @@ $statsPayloadJson = json_encode([
                 <div class="ps-3">
                   <h6 id="kpi_req_count">0</h6>
                   <span class="text-muted small">Gọi AI: <b id="kpi_ai_calls">0</b> | Fallback VBot: <b id="kpi_fallbacks">0</b> | Lỗi: <b id="kpi_errors" class="text-danger">0</b></span>
+                  <div class="small">Tỷ lệ gọi AI thành công (không tính cache) <b id="aiSuccessRate">—</b></div>
                 </div>
               </div>
             </div>
@@ -140,7 +141,8 @@ $statsPayloadJson = json_encode([
                 <div class="ps-3">
                   <h6 id="kpi_cache_ratio">0%</h6>
                   <span id="kpi_cache_hits" class="text-success small fw-bold">0</span> <span class="text-muted small">lệnh khớp cục bộ</span>
-                  <div class="small mt-2" id="kpi_cache_quality"></div>
+                  <div class="small mt-2" id="kpi_cache_time"></div>
+                <div class="small mt-2" id="kpi_cache_quality"></div>
                   <div class="small text-muted" id="kpi_cache_skips"></div>
                   <div class="small text-muted" id="kpi_cache_tokens" title="Số lượt cache thành công nhân với số token trung bình mỗi lượt gọi AI trong kỳ. Đây là ước tính."></div>
                 </div>
@@ -257,6 +259,29 @@ $statsPayloadJson = json_encode([
             </div>
           </div>
 
+          <div class="card"><div class="card-body pt-3">
+            <details>
+              <summary class="fw-bold text-primary">Tra cứu bộ đệm lệnh AI (<?= (int)$cacheEntriesCount ?>)</summary>
+              <p class="form-text">VBot lưu cách hiểu câu lệnh. Thời tiết và lịch được truy vấn lại khi thực thi. Danh sách hiển thị dữ liệu đã ghi trên đĩa.</p>
+              <input type="search" id="intentSearch" class="form-control mb-2" aria-label="Tìm câu lệnh hoặc công cụ" placeholder="Tìm câu lệnh hoặc công cụ">
+              <div class="table-responsive" style="max-height:320px"><table class="table table-sm align-middle">
+              <thead><tr><th>Câu lệnh</th><th>Công cụ</th><th>Lượt</th><th>Lần cuối</th></tr></thead><tbody id="intentRows">
+              <?php foreach ($intentCache as $query=>$entry):
+                if (!is_array($entry)) continue;
+                $tools=[];
+                foreach ((array)($entry['calls']??[]) as $call)
+                  if (is_array($call) && is_string($call['name']??null)) $tools[]=$call['name'];
+              ?>
+              <tr><td class="text-break"><?= htmlspecialchars((string)$query, ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') ?></td>
+              <td class="text-break"><?= htmlspecialchars(implode(', ',$tools),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') ?></td>
+              <td><?= (int)($entry['hits']??0) ?></td>
+              <td><?= htmlspecialchars(is_string($entry['last_used']??null)?$entry['last_used']:'—',ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') ?></td></tr>
+              <?php endforeach; ?>
+              </tbody></table></div>
+              <div class="small text-muted mb-2" role="status" id="intentCount"></div>
+              <button type="button" id="clearIntentCache" class="btn btn-outline-danger btn-sm rounded-pill">Xóa toàn bộ bộ đệm lệnh</button>
+            </details>
+          </div></div>
           <div class="card">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
@@ -340,13 +365,17 @@ $statsPayloadJson = json_encode([
       var providers = (bucket.providers && typeof bucket.providers === 'object') ? bucket.providers : {};
       var totalTokens = 0;
       var sumMs = 0;
-      var sumOps = 0;
+      var sumOps = 0, aiOK = 0, aiTotal = 0;
       var provKeys = Object.keys(providers);
       provKeys.forEach(function (k) {
         var p = providers[k];
         if (!p || typeof p !== 'object') return;
         totalTokens += Number(p.total_tokens || 0);
         var ops = Number(p.ok || 0) + Number(p.err || 0);
+        if (k !== 'intent_cache') {
+          aiOK += Number(p.ok || 0);
+          aiTotal += ops;
+        }
         sumOps += ops;
         sumMs += Number(p.total_ms || 0);
       });
@@ -355,11 +384,17 @@ $statsPayloadJson = json_encode([
       document.getElementById('kpi_req_count').textContent = fmtNumStats(reqCount);
       document.getElementById('kpi_ai_calls').textContent = fmtNumStats(aiCalls);
       document.getElementById('kpi_fallbacks').textContent = fmtNumStats(fallbacks);
+      document.getElementById('aiSuccessRate').textContent = aiTotal
+        ? (100*aiOK/aiTotal).toLocaleString('vi-VN',{maximumFractionDigits:1})+'% ('+aiOK+'/'+aiTotal+')' : 'Chưa có lượt gọi';
       document.getElementById('kpi_errors').textContent = fmtNumStats(errors);
       document.getElementById('kpi_cache_ratio').textContent = cacheRatio + '%';
       document.getElementById('kpi_cache_hits').textContent = fmtNumStats(cacheHits);
       var matched = providers.intent_cache || {};
       var okHits = Number(matched.ok || 0);
+      const cacheMs=Number(matched.total_ms||0);
+      const cacheOps=Number(matched.ok||0)+Number(matched.err||0);
+      const saved=cacheOps&&sumOps>cacheOps?Math.max(0,((sumMs-cacheMs)/(sumOps-cacheOps)-cacheMs/cacheOps)*okHits):null;
+      document.getElementById('kpi_cache_time').textContent=saved===null?'Chưa đủ dữ liệu so sánh độ trễ':'Ước tính tiết kiệm '+(saved/1000).toFixed(1)+' giây so với thời gian gọi AI trung bình';
       var skips = bucket.cache_skips || {};
       var labels = {policy:'loại câu', repeat:'lặp lại', conflict:'sai lệnh', expired:'hết hạn hoặc lỗi', config:'đổi cấu hình', disabled:'công cụ tắt'};
       var reasons = Object.keys(labels).filter(function(k) { return Number(skips[k]) > 0; });
@@ -528,6 +563,32 @@ $statsPayloadJson = json_encode([
       };
       xhr.send('clear_ai_telemetry=1');
     }
+
+    const searchIntent=document.getElementById('intentSearch');
+    function filterIntentRows(){
+      const needle=searchIntent.value.trim().toLocaleLowerCase('vi');
+      let count=0;
+      for(const row of document.querySelectorAll('#intentRows tr')){
+        row.hidden=!row.textContent.toLocaleLowerCase('vi').includes(needle);
+        if(!row.hidden)count++;
+      }
+      document.getElementById('intentCount').textContent=count+' câu lệnh';
+    }
+    searchIntent.addEventListener('input',filterIntentRows);
+    filterIntentRows();
+    document.getElementById('clearIntentCache').onclick=async function(){
+      if(!confirm('Xóa tất cả câu lệnh đã lưu trong bộ đệm AI?'))return;
+      this.disabled=true;
+      if(typeof loading==='function')loading('show');
+      try{
+        const response=await fetch('includes/php_ajax/Check_Connection.php',{method:'POST',
+          headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN||''},body:new URLSearchParams({clear_ai_intent_cache:'1'})});
+        const data=await response.json();
+        if(!response.ok||!data.success)throw Error(data.message||'Không thể xóa bộ đệm.');
+        location.reload();
+      }catch(error){alert(error.message)}
+      finally{this.disabled=false;if(typeof loading==='function')loading('hide')}
+    };
 
     function clearVoiceJournal() {
       if (!confirm('Bạn có chắc chắn muốn xóa sạch toàn bộ Nhật Ký Giọng Nói không?')) {

@@ -4,34 +4,22 @@
     "code_by":  "Vũ Tuyển",
     "designed_by":  "BootstrapMade",
     "status":  "stable",
-    "version":  "1.6.3",
-    "description":  "WebUI 1.6.3 gộp cập nhật chương trình và giao diện trên một trang, bổ sung cấu hình Assist và cải thiện thông báo khi VBot tạm dừng.",
+    "version":  "1.6.5",
+    "releaseDate":  "28/12/2026",
+    "description":  "WebUI 1.6.5 bổ sung phát nhóm, chuyển bài và hỗ trợ cập nhật One Hub.",
     "changes":  [
                     {
                         "type":  "feature",
-                        "description":  "Một thông báo và một trang cập nhật cho cả VBot và WebUI. Chọn riêng từng phần hoặc tải một gói để cài cả hai."
-                    },
-                    {
-                        "type":  "fix",
-                        "description":  "Cho phép sao lưu cục bộ khi Google Drive chưa có token, không còn cảnh báo thiếu verify_token.json."
+                        "description":  "Chọn nhiều loa và theo dõi trạng thái trong VBot Client."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Cho phép chọn tác nhân Assist trong cấu hình Home Assistant."
-                    },
-                    {
-                        "type":  "fix",
-                        "description":  "Cải thiện thông báo khi chưa đọc được cấu hình và khi API tạm thời trả về HTTP 503."
+                        "description":  "Hiển thị tùy chọn chuyển bài từ đầu sang loa khác."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Bổ sung thông tin chẩn đoán hệ thống cho Raspberry Pi và Armbian."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Bổ sung VBot Smart TV (Beta), chuyển tab cập nhật không tải lại trang và hiển thị mô tả từng thành phần."
+                        "description":  "Xác minh firmware và tạm dừng dịch vụ VBot khi nạp One Hub qua WebUI độc lập."
                     }
                 ],
-    "previousVersion":  "1.6.2",
-    "releaseDate":  "27/12/2026-1"
+    "previousVersion":  "1.6.4"
 }

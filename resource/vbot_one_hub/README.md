@@ -33,7 +33,9 @@ journalctl -u vbot-one-hub -u vbot-one-hub-web -n 30 --no-pager
 
 ## Kiểm tra và nạp firmware từ WebUI
 
-Mở **VBot One Hub → Firmware → Kiểm tra firmware trên GitHub**. WebUI đọc [bản phát hành của One Hub](https://github.com/marion001/RP2040-VBot-One-Hub-USB/releases/latest). Khi chỉ có `hub-release.json` trong mã nguồn tại tag, bạn vẫn xem được phiên bản. Trạng thái **Chưa xác minh chữ ký** giữ nút nạp bị khóa.
+Mở **VBot One Hub → Firmware → Kiểm tra firmware trên GitHub**. WebUI đọc [bản phát hành của One Hub](https://github.com/marion001/RP2040-VBot-One-Hub-USB/releases/latest). VBot ưu tiên ba tệp đính kèm Release. Nếu thiếu, VBot tải manifest, chữ ký và UF2 từ đúng tag GitHub. Với tag cũ thiếu riêng chữ ký (HTTP 404), VBot chỉ thử chữ ký đi kèm chương trình khi manifest trùng từng byte. Cả hai đường tải đều kiểm tra chữ ký bằng khóa đã cài trên máy, SHA-256 và cấu trúc UF2. Không lấy khóa từ gói tải về.
+
+Khi xác minh thành công, bạn có thể bấm **Nạp lại** kể cả khi phiên bản trên bo trùng khớp. Khi nạp, VBot kiểm tra lại tag và mã SHA-256. Nếu gói thay đổi, hãy kiểm tra lại trước khi tiếp tục.
 
 Người phát hành cần kiểm tra `sha256sum VBot_Assistant_One_Hub.uf2` khớp trường `sha256` trong manifest. Ký đúng tệp JSON cuối cùng bằng khóa ký riêng đã lưu ở ngoài kho mã nguồn. Ví dụ trên máy ký đã cấu hình đường dẫn `HUB_SIGNING_KEY` và có khóa công khai tương ứng trong `release.pub`:
 
@@ -128,3 +130,16 @@ bash resource/vbot_one_hub/install_hub.sh "$USER" --check
 ```
 
 Bộ cài chọn Rust theo kiến trúc Debian armhf hoặc arm64. Trên kernel thiếu thư mục ALSA `pcm0p`, bộ cài kiểm tra thiết bị phát `/dev/snd/pcmC<N>D0p` của đúng card. Nếu chưa có PCM, bộ cài thêm từng PCM mic và loa còn thiếu trong `/etc/alsa/conf.d/`, giữ nguyên `/etc/asound.conf`. Chọn mic và loa riêng trong Config.php, lưu rồi khởi động lại VBot. Chế độ tự nhận chạy lúc cài, không tự đổi thiết bị mặc định khi cắm nóng.
+
+
+## Nạp khi VBot đang chạy và theo dõi USB
+
+Sau khi cập nhật hub_web.py, chạy `sudo systemctl restart vbot-one-hub-web.service`. Kiểm tra firmware trong WebUI rồi chọn nạp. Dịch vụ độc lập xác minh gói và serial trước khi tạm dừng dịch vụ người dùng VBot_Offline đang giữ mic hoặc loa. Sau khi thử nạp, dịch vụ sẽ yêu cầu chạy lại VBot nếu đã tạm dừng. Phiên thủ công cần dừng bằng tay. Nếu ứng dụng khác giữ âm thanh hoặc IR còn bận, hệ thống từ chối nạp. Đọc kết quả trước khi thao tác lại.
+
+Đo 24 giờ từ thư mục VBot, mỗi 30 giây lấy một mẫu qua dịch vụ USB. Không thu âm. Giữ phiên SSH mở hoặc chạy trong tmux.
+
+```bash
+python3 -B resource/vbot_one_hub/monitor_usb.py --minutes 1440 > ~/hub-usb.jsonl
+```
+
+Mỗi dòng lưu bộ đếm của bo và số đợt không đọc được trạng thái. Khi uptime_ms giảm, kiểm tra bo có khởi động lại hay không. Một lần đọc lỗi chưa đủ kết luận cáp bị ngắt.

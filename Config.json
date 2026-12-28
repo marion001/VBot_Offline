@@ -1203,6 +1203,7 @@
                 "active": true
             },
             "text_to_speak": {
+                "fallback_ggtranslate": false,
                 "tts_select": "tts_edge",
                 "output_route": "selected",
                 "tts_ggcloud": {

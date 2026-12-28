@@ -4,6 +4,21 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+## VBot 1.6.5 · 28/12/2026
+
+- Trong VBot Client, chọn loa theo tên rồi mở **Phát nhóm và chuyển bài**. Nhập tên bài để phát trên nhiều loa hoặc chọn một loa đang nghỉ để nhận bài đang phát. Loa đích phát từ đầu. Các loa có thể lệch nhịp. Cần client hỗ trợ điều khiển và bật phát nhạc.
+- Với ESP32-S3 và Phicomm R1, thay đổi âm lượng trên loa giữ nguyên tên và chức năng trong phiên WebSocket. Khi mất kết nối, kiểm tra lại loa trong danh sách trước khi gửi lệnh.
+- [Smart TV](resource/television/README.md) kiểm tra trạng thái nguồn và chặn gửi lặp khi TV đang phản hồi.
+- [VBot One Hub](resource/vbot_one_hub/README.md) kiểm tra gói và serial trước khi tạm dừng dịch vụ VBot để nạp. Khởi động lại vbot-one-hub-web.service sau khi cập nhật mã điều khiển.
+
+## VBot 1.6.4 · 27/12/2026-2
+
+- VBot xử lý các câu lệnh nối bằng “rồi”, “sau đó” hoặc dấu phẩy và bỏ qua lệnh bật, tắt giống nhau đứng liền nhau. Khi ngắt lời, VBot kiểm tra phiên hiện tại trước khi gửi lệnh tiếp theo cho TV.
+- Trong [Smart TV (Beta)](resource/television/README.md), chọn TV theo tên, phòng và IP. Mở **Khả năng điều khiển của TV** để xem các lệnh theo giao thức. Khi đổi IP, hãy quét lại và xác nhận đúng thiết bị trước khi lưu.
+- Mở **Runtime_Diagnostics.php** để xem 10 lượt hội thoại gần nhất, thời gian phản hồi và tỷ lệ thành công STT, TTS. **AI_Stats.php** có thống kê lần gọi AI và tìm kiếm bộ đệm.
+- Trong **Config.php**, tùy chọn Google Translate làm TTS dự phòng mặc định tắt. Khi bật, nội dung cần đọc có thể gửi tới Google nếu dịch vụ chính gặp lỗi.
+- Khi cập nhật thủ công, VBot thử tải lại tối đa hai lần nếu kết nối gián đoạn hoặc máy chủ trả HTTP 502, 503, 504. Kiểm tra kết quả trên **Update.php** trước khi chạy lại.
+
 ## VBot 1.6.3 · 27/12/2026
 
 - [VBot Smart TV (Beta)](resource/television/README.md) cho phép quét TV trong mạng LAN, đặt tên theo phòng và điều khiển từ WebUI. Tính năng mặc định tắt.

@@ -2,30 +2,22 @@
     "projectName":  "Program VBot Offline",
     "author":  "Vũ Tuyển",
     "status":  "stable",
-    "version":  "1.6.3",
-    "description":  "VBot 1.6.3 cải thiện xử lý giọng nói, kết nối Multiroom và khả năng khôi phục khi cập nhật.",
+    "version":  "1.6.5",
+    "releaseDate":  "28/12/2026",
+    "description":  "VBot 1.6.5 cải thiện điều khiển loa Client và Smart TV.",
     "changes":  [
                     {
-                        "type":  "feature",
-                        "description":  "Bổ sung tùy chọn tác nhân, ngôn ngữ, thiết bị và hội thoại cho Home Assistant Assist."
-                    },
-                    {
                         "type":  "fix",
-                        "description":  "Giới hạn thời gian chờ gTTS và hủy các tác vụ tổng hợp còn lại khi một đoạn gặp lỗi."
-                    },
-                    {
-                        "type":  "fix",
-                        "description":  "Dùng tên máy do loa Multiroom công bố khi tìm thấy thiết bị trong mạng nội bộ."
-                    },
-                    {
-                        "type":  "fix",
-                        "description":  "Khôi phục chương trình, cấu hình và WebUI từ cùng lần cập nhật khi dịch vụ khởi động thất bại và bản sao còn hợp lệ."
+                        "description":  "Giữ tên và khả năng điều khiển loa khi Phicomm R1 báo thay đổi âm lượng."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Thêm điều khiển Smart TV qua LAN (Beta). Khi cuộc gọi được chấp nhận, VBot có thể bật tạm mic và khôi phục trạng thái sau cuộc gọi."
+                        "description":  "Phát nhóm và chuyển bài giữa các loa WebSocket."
+                    },
+                    {
+                        "type":  "fix",
+                        "description":  "Hạn chế lệnh nguồn trùng và giữ lịch tắt khi TV từ chối lệnh."
                     }
                 ],
-    "previousVersion":  "1.6.2",
-    "releaseDate":  "27/12/2026-1"
+    "previousVersion":  "1.6.4"
 }

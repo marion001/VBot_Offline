@@ -27,6 +27,8 @@ import tarfile
 import tempfile
 import time
 import urllib.request
+import urllib.error
+import http.client
 import zipfile
 
 from Update_Backup import create_full_backup
@@ -268,6 +270,29 @@ def _report_stage(stage, percent=None):
         pass  # Older installations can lack the optional monitor.
 
 def download_with_progress(url, destination, timeout):
+    overall_deadline = time.monotonic() + 1200
+    # Only repeat the GET. Never repeat installation or rollback.
+    for attempt in range(3):
+        try:
+            return _download_once(url, destination, timeout, overall_deadline)
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            if exc.code not in (502, 503, 504) or attempt == 2:
+                raise
+        except urllib.error.URLError as exc:
+            if not isinstance(exc.reason, (ConnectionError, TimeoutError)) or attempt == 2:
+                raise
+        except (ConnectionError, TimeoutError, http.client.IncompleteRead):
+            if attempt == 2:
+                raise
+        delay = 2 ** (attempt + 1)
+        if time.monotonic() + delay >= overall_deadline:
+            raise TimeoutError("Đã hết thời gian tải bản cập nhật.")
+        log(f"Kết nối tải gói bị gián đoạn. Thử lại lần {attempt + 1}/2 sau {delay} giây.")
+        time.sleep(delay)
+
+
+def _download_once(url, destination, timeout, overall_deadline):
     request = urllib.request.Request(url, headers={"User-Agent": "VBot-Manual-Updater"})
     with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("wb") as out:
         total_header = response.headers.get("Content-Length")
@@ -278,7 +303,6 @@ def download_with_progress(url, destination, timeout):
         next_space_check = 8 * 1024 * 1024
         downloaded = 0
         started = time.monotonic()
-        overall_deadline = started + 1200
         last_display = 0.0
         while True:
             if time.monotonic() > overall_deadline:

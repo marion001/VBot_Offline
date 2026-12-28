@@ -22,17 +22,24 @@ ANDROID_APPS = {
     "youtube": ("YouTube", "https://www.youtube.com/"),
     "netflix": ("Netflix", "https://www.netflix.com/browse"),
     "fpt play": ("FPT Play", "https://fptplay.vn/"),
+    "vtv go": ("VTV Go", "https://vtvgo.vn/"),
+    "spotify": ("Spotify", "https://open.spotify.com/"),
+    "prime video": ("Prime Video", "https://www.primevideo.com/"),
     "vieon": ("VieON", "https://vieon.vn/"),
+}
+NATIVE_APPS = {
+    "lg_webos":{"youtube":"youtube.leanback.v4","netflix":"netflix","spotify":"spotify","prime video":"amazon"},
+    "samsung":{"youtube":"111299001912","netflix":"11101200001","spotify":"3201606009684","prime video":"3201512006785"},
 }
 CAPS = {
     "android_tv": KEYS + ("youtube","power_on","status","open_app","channel_up","channel_down",
                           "adjust_volume","set_volume","text","search",
                           "digit","channel","input","hdmi","forward","rewind"),
     "google_cast": ("volume_up","volume_down","set_volume","adjust_volume","mute","play","pause","stop","youtube","status","play_url","seek"),
-    "samsung": KEYS + ("status","channel_up","channel_down","channel","digit","input","forward","rewind"),
-    "lg_webos": KEYS + ("status","set_volume","youtube","channel_up","channel_down","hdmi","forward","rewind"),
+    "samsung": KEYS + ("open_app","status","channel_up","channel_down","channel","digit","input","forward","rewind"),
+    "lg_webos": KEYS + ("open_app","status","set_volume","youtube","channel_up","channel_down","hdmi","forward","rewind"),
     "dlna": ("play","pause","stop","play_url","status"),
-    "sony": ("power_on","power_off","status","set_volume","mute"),
+    "sony": ("volume_up","volume_down","power_on","power_off","status","set_volume","mute"),
     "ir": (),
 }
 
@@ -198,6 +205,10 @@ def record(p, devices, nets):
     if not isinstance(d["ir"],dict) or any(k not in KEYS+("power_on",) or not isinstance(v,str) or len(v)>120 for k,v in d["ir"].items()):
         raise TVError("Ánh xạ IR không hợp lệ.")
     d["identity"] = str(p.get("identity") or "")[:240]
+    stations=p.get("stations",devices.get(uid,{}).get("stations",{}))
+    if not isinstance(stations,dict) or any(not re.fullmatch(r"vtv[0-9]{1,2}",key) or type(number) is not int or not 1<=number<=9999 for key,number in stations.items()):
+        raise TVError("Tên kênh cần có dạng VTV3 và số kênh từ 1 đến 9999.")
+    d["stations"]=stations
     d["apps"]=p.get("apps",devices.get(uid,{}).get("apps",{}))
     d["room_default"]=p.get("room_default",devices.get(uid,{}).get("room_default",False)) is True
     if d["room_default"] and not normalize(d["room"]):
@@ -296,4 +307,11 @@ async def discover(seconds):
             s.close()
         if zc:
             await zc.async_close()
+    for d in found.values():
+        hint=(d["name"]+" "+d["identity"]).lower()
+        for proto,pattern,label in (("samsung",r"samsung|tizen","Samsung"),("lg_webos",r"webos|lg smart","LG"),
+                                    ("sony",r"bravia|sony|kdl-","Sony")):
+            if proto in d["protocols"] or re.search(pattern,hint):
+                d["brand"]=label
+                break
     return dict(devices=list(found.values()), warning=warning)

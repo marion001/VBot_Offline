@@ -154,9 +154,9 @@ header('Cache-Control: no-store');
 <button data-op="check_release">Kiểm tra firmware trên GitHub</button>
 <pre id="hubRelease" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
 <button data-op="install_release" id="hubInstall" disabled>Nạp bản đã kiểm tra</button>
-<p class="small">Cần khóa công khai đã cài trên Pi và quyền gắn ổ USB. Tải bản sao cấu hình trước. Không ngắt nguồn trong khi nạp.</p>
+<p class="small">Cần khóa công khai đã cài trên Raspberry Pi hoặc Armbian và quyền gắn ổ USB. Tải bản sao cấu hình trước. Không ngắt nguồn trong khi nạp.</p>
 <p class="text-break">BOOTSEL ngắt âm thanh USB. Khi ổ RPI-RP2 xuất hiện trên máy đang cắm bo, chép VBot_Assistant_One_Hub.uf2 vào ổ đó.</p>
 <button data-op="restart">Khởi động lại bo</button><button data-op="bootloader">Vào BOOTSEL</button>
 </div></div></div></div></section></main>
 <?php include 'html_footer.php';include 'html_js.php'; ?>
-<script src="assets/js/one-hub.js?v=29"></script></body></html>
+<script src="assets/js/one-hub.js?v=33"></script></body></html>

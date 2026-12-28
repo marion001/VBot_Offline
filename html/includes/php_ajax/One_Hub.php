@@ -30,12 +30,17 @@ try {
         // Resolve on both requests. Never accept a tag or download URL from the browser.
         $repo='marion001/RP2040-VBot-One-Hub-USB';
         $github=curl_init('https://api.github.com/repos/'.$repo.'/releases/latest');
-        curl_setopt_array($github,[CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>4,
-            CURLOPT_TIMEOUT=>10, CURLOPT_USERAGENT=>'VBot-One-Hub-WebUI',
+        curl_setopt_array($github,[CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>25,
+            CURLOPT_TIMEOUT=>32, CURLOPT_USERAGENT=>'VBot-One-Hub-WebUI',
             CURLOPT_HTTPHEADER=>['Accept: application/vnd.github+json','Cache-Control: no-cache']]);
         $release=json_decode((string)curl_exec($github),true);
         $code=curl_getinfo($github,CURLINFO_HTTP_CODE);
+        $networkError=curl_errno($github);
         curl_close($github);
+        if ($networkError===CURLE_COULDNT_RESOLVE_HOST)
+            throw new RuntimeException('Không phân giải được api.github.com. Kiểm tra DNS trên loa.');
+        if ($networkError===CURLE_OPERATION_TIMEDOUT)
+            throw new RuntimeException('Quá thời gian kết nối GitHub. Kiểm tra DNS và Internet trên loa rồi thử lại.');
         $tag=$release['tag_name']??'';
         if ($code!==200 || !is_string($tag) || $tag==='local' ||
             !preg_match('~^(?:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}|[0-9]{2}/[0-9]{2}/[0-9]{4})$~D',$tag))
@@ -43,7 +48,7 @@ try {
         $assets=array_column($release['assets']??[], 'name');
         $missing=array_diff(['hub-release.json','hub-release.sig','VBot_Assistant_One_Hub.uf2'],$assets);
         $issues=[];
-        if ($missing) $issues[]='Bản phát hành chưa có đủ gói nạp kèm chữ ký.';
+        // Missing release assets: verify the files from the exact Git tag instead.
         if (!is_readable('/etc/vbot-one-hub/release.pub'))
             $issues[]='Chưa đọc được khóa công khai /etc/vbot-one-hub/release.pub.';
         if ($issues) {
@@ -53,8 +58,8 @@ try {
                 ? 'https://github.com/'.$repo.'/releases/download/'.rawurlencode($tag).'/hub-release.json'
                 : 'https://raw.githubusercontent.com/'.$repo.'/refs/tags/'.$tag.'/hub-release.json';
             $preview=curl_init($url);
-            curl_setopt_array($preview,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,
-                CURLOPT_TIMEOUT=>10,CURLOPT_FOLLOWLOCATION=>true,CURLOPT_MAXREDIRS=>3,
+            curl_setopt_array($preview,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>25,
+                CURLOPT_TIMEOUT=>32,CURLOPT_FOLLOWLOCATION=>true,CURLOPT_MAXREDIRS=>3,
                 CURLOPT_REDIR_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_USERAGENT=>'VBot-One-Hub-WebUI']);
             $raw=curl_exec($preview);
             $code=curl_getinfo($preview,CURLINFO_HTTP_CODE);
@@ -70,7 +75,7 @@ try {
         }
         if ($data['action']==='install_release' && ($data['checked_tag']??null)!==$tag)
             throw new RuntimeException('Bản GitHub đã thay đổi. Hãy kiểm tra lại.');
-        $data['tag']='hub:'.$tag;
+        $data['tag']=($missing?'hub-tag:':'hub:').$tag;
     }
     if (in_array($data['action'], ['watch','status'], true)) $data['levels']=($data['levels']??false)===true;
     // Decide before sending the request. Never replay a write after a timeout.
@@ -80,6 +85,7 @@ try {
         $lease=@fopen('/run/vbot-one-hub/runtime.lock','r');
         $standalone=empty($Config['api']['active']) || ($lease && flock($lease,LOCK_SH|LOCK_NB));
         if ($lease) fclose($lease);
+        if ($data['action']==='install_release' && ($data['pause_vbot']??false)===true) $standalone=true;
     }
     $port=$standalone ? 80 : (int)$Port_API;
     if ($port<1 || $port>65535) throw new RuntimeException('Cổng API không hợp lệ');
@@ -88,7 +94,7 @@ try {
     $curl=curl_init('http://127.0.0.1:'.$port.'/one-hub');
     if ($standalone && !curl_setopt($curl,CURLOPT_UNIX_SOCKET_PATH,$socket)) throw new RuntimeException('Hub socket unavailable');
     curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($data),CURLOPT_HTTPHEADER=>$headers,
-        CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>100,CURLOPT_PROXY=>'',CURLOPT_FOLLOWLOCATION=>false]);
+        CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>$data['action']==='install_release'?180:100,CURLOPT_PROXY=>'',CURLOPT_FOLLOWLOCATION=>false]);
     if ($data['action']==='watch') {
         // Relay only a successful SSE response. Release the PHP session for commands.
         $started=false;
@@ -128,6 +134,7 @@ try {
     if ($data['action']==='check_release' && $result['success']) {
         $result['data']['github_tag']=$tag;
         $result['data']['verified']=true;
+        $result['data']['github_source']=$missing?'tag':'assets';
     }
     vbotApiJsonResponse($result,$status>=200 && $status<=599?$status:502);
 } catch (Throwable $error) {

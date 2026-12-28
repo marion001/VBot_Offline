@@ -529,7 +529,7 @@
   async function request(action, extra={}) {
     const body = new URLSearchParams({csrf_token:window.VBOT_CSRF_TOKEN, payload:JSON.stringify({action,serial,...extra})});
     const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),action==='status'?12000:120000);
+    const timeout=setTimeout(()=>controller.abort(),action==='status'?12000:action.endsWith('_release')?155000:120000);
     let result;
     try {
       const response = await fetch('includes/php_ajax/One_Hub.php',{method:'POST',body,signal:controller.signal});
@@ -556,7 +556,9 @@
       if(action==='status'){ extra.preview=true; extra.levels=measure.checked; }
       if (['reset_counters','reset','save','restart','bootloader','send','install_release'].includes(action)) {
         if (!serial) throw Error('Kiểm tra USB trước.');
-        if (!confirm(button.textContent+' · '+serial+'?')) return;
+        const warn=action==='install_release'?' Nếu Hub đang thu hoặc phát, dịch vụ WebUI độc lập sẽ tạm dừng VBot và khởi động lại sau khi nạp.':'';
+        if (!confirm(button.textContent+' · '+serial+'?'+warn)) return;
+        if(action==='install_release') extra.pause_vbot=true;
       }
       if(button && !button.preview) done=showHubLoading();
       if (action.endsWith('_release')) {
@@ -618,11 +620,13 @@
             hubNotice(msg.textContent,true);
             return;
           }
-          if(!data.github_tag || !data.sha256) throw Error('Chưa xác nhận bản GitHub.');
+          if(data.verified!==true || !data.github_tag || !/^[a-f0-9]{64}$/.test(data.sha256)) throw Error('Chưa xác nhận bản GitHub.');
           checkedTag=data.github_tag;
           digest=data.sha256;
           const same=firmware?.version===data.version && firmware?.release===data.release;
           el('hubInstall').textContent=(same?'Nạp lại ':'Nạp ')+data.version+' '+data.release+' từ GitHub';
+          el('hubRelease').textContent='GitHub '+(data.github_source==='tag'?'(tag)':'(Release)')+' · '+data.version+' '+data.release+
+            (same?' · Trùng phiên bản trên bo.':'')+'\nĐã xác minh chữ ký và firmware UF2.';
           el('hubInstall').disabled=false;
         }
       } else if(action==='reset_counters'){
@@ -656,11 +660,13 @@
         config:'Đã đọc cấu hình từ bo.',backup:'Đã yêu cầu trình duyệt tải bản sao cấu hình.',
         save:'Đã gửi cấu hình và đọc lại từ bo.',reset:'Đã gửi lệnh khôi phục mặc định.',
         learn:'Đã học lệnh IR.',send:'Đã gửi lệnh phát IR.',
-        check_release:'Đã xác minh chữ ký firmware '+(data?.version||'')+' '+(data?.release||'')+'.',
+        check_release:'Đã xác minh chữ ký và firmware UF2. Có thể nạp lại cùng phiên bản.',
         install_release:'Đã nạp và xác minh firmware.',restart:'Đã gửi lệnh khởi động lại bo.',
         bootloader:'Đã yêu cầu vào BOOTSEL. Kiểm tra ổ RPI-RP2.'
       };
       if(action==='install_release'){
+        if(data.service_restarted===true) notices.install_release+=' Đã chạy lại dịch vụ VBot.';
+        if(data.service_restarted===false) notices.install_release+=' Cần khởi động VBot thủ công.';
         const state = {preserved:'Cấu hình được giữ nguyên.', restored:'Đã khôi phục và đọc lại cấu hình.',
           schema_changed:'Cấu trúc cấu hình đã thay đổi. Hãy kiểm tra và khôi phục thủ công.'};
         notices.install_release+=' '+(state[data.config_state]||'Cần kiểm tra lại cấu hình thủ công.')+
@@ -694,6 +700,11 @@
         el('hubKeys').replaceChildren();
         for(const ch of ['left','right']){vu(ch,0);el('level-'+ch).textContent='—';if(el('rms-'+ch)) el('rms-'+ch).textContent='';}
         el('ring').getContext('2d').clearRect(0,0,500,500);
+      }
+      if(action==='install_release' && /Stop audio and IR before updating|Chưa nạp firmware\./i.test(e.message)){
+        const reason = /Stop audio and IR before updating/i.test(e.message)
+          ? 'Hub đang bận. Kiểm tra mic, loa, IR và việc lưu cấu hình.' : e.message;
+        e = new Error(reason+' Nếu mic đang thu, dừng VBot. Nếu loa vẫn báo đang phát dù đã dừng nhạc, kiểm tra Multiroom Bridge. Giữ dịch vụ WebUI Hub chạy. Sau khi nạp, bật lại các dịch vụ đã dừng.');
       }
       msg.className='alert alert-danger'; msg.textContent=e.message;
       if(button) hubNotice(e.message,true);

@@ -30,6 +30,8 @@ import tarfile
 import tempfile
 import time
 import urllib.request
+import urllib.error
+import http.client
 import zipfile
 
 from Update_Backup import create_full_backup
@@ -246,7 +248,7 @@ def migrate_shared_media_routes(config):
     return changed
 
 
-def _report_stage(stage, percent=None):
+def _report_stage(stage, percent=None, restart_required=None):
     try:
         import importlib.util
         if not hasattr(_report_stage, 'helper'):
@@ -254,11 +256,37 @@ def _report_stage(stage, percent=None):
             helper = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(helper)
             _report_stage.helper = helper
-        _report_stage.helper.publish(ROOT, stage, percent)
+        try:
+            _report_stage.helper.publish(ROOT, stage, percent, restart_required=restart_required)
+        except TypeError:
+            _report_stage.helper.publish(ROOT, stage, percent)
     except Exception:
         pass  # Older installations can lack the optional monitor.
 
 def download_with_progress(url, destination, timeout):
+    overall_deadline = time.monotonic() + 1200
+    # Only repeat the GET. Never repeat installation or rollback.
+    for attempt in range(3):
+        try:
+            return _download_once(url, destination, timeout, overall_deadline)
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            if exc.code not in (502, 503, 504) or attempt == 2:
+                raise
+        except urllib.error.URLError as exc:
+            if not isinstance(exc.reason, (ConnectionError, TimeoutError)) or attempt == 2:
+                raise
+        except (ConnectionError, TimeoutError, http.client.IncompleteRead):
+            if attempt == 2:
+                raise
+        delay = 2 ** (attempt + 1)
+        if time.monotonic() + delay >= overall_deadline:
+            raise TimeoutError("Đã hết thời gian tải bản cập nhật.")
+        log(f"Kết nối tải gói bị gián đoạn. Thử lại lần {attempt + 1}/2 sau {delay} giây.")
+        time.sleep(delay)
+
+
+def _download_once(url, destination, timeout, overall_deadline):
     request = urllib.request.Request(url, headers={"User-Agent": "VBot-Manual-Updater"})
     with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("wb") as out:
         total_header = response.headers.get("Content-Length")
@@ -272,7 +300,6 @@ def download_with_progress(url, destination, timeout):
         last_display = 0.0
         # timeout chỉ áp cho từng lần đọc socket; chặn cả trường hợp server
         # "nhỏ giọt" bằng deadline tổng cho toàn bộ tiến trình tải.
-        overall_deadline = started + 1200
         while True:
             chunk = response.read(64 * 1024)
             if not chunk:
@@ -1282,7 +1309,7 @@ def main():
         if args.both:
             result["message"] = "Cập nhật chương trình VBot và WebUI thành công"
         atomic_json_write(UPDATE_RESULT, result)
-        _report_stage(result["status"])
+        _report_stage(result["status"], restart_required=restart_required)
         finishing = True
         finish_without_update_manager(result, restart_required, args.service)
         return 0
@@ -1304,7 +1331,7 @@ def main():
         }
         try:
             atomic_json_write(UPDATE_RESULT, result)
-            _report_stage(result["status"])
+            _report_stage(result["status"], restart_required=restart_required)
             finish_without_update_manager(result, restart_required, args.service)
         except Exception as finish_error:
             log(f"Không thể phục hồi service sau khi updater bị dừng: {finish_error}", error=True)
@@ -1326,7 +1353,7 @@ def main():
             return 1
         result = {"target": "program", "status": "error", "message": f"Cập nhật chương trình VBot thất bại: {error}", "started_at": started_at, "finished_at": int(time.time()), "restart_required": restart_required, "service": args.service, "service_stopped_for_update": bool(getattr(args, "service_stopped_for_update", False)), "sound_notification": not args.no_result_sound}
         atomic_json_write(UPDATE_RESULT, result)
-        _report_stage(result["status"])
+        _report_stage(result["status"], restart_required=restart_required)
         try:
             finish_without_update_manager(result, restart_required, args.service)
         except Exception as finish_error:

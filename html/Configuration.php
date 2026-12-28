@@ -261,6 +261,13 @@ $VBot_Config_Load_Snapshot = $Config;
 //CSRF độc lập với đăng nhập: WebUI không yêu cầu mật khẩu vẫn phải có session/token hợp lệ.
 $requestMethod = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
 $requestScript = basename(isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '');
+function vbotWebSessionValid(): bool {
+    $login = $_SESSION['user_login'] ?? null;
+    $now = time();
+    return is_array($login) && ($login['logged_in'] ?? false) === true
+        && is_int($login['login_time'] ?? null)
+        && $login['login_time'] <= $now && $now - $login['login_time'] < 43200;
+}
 $loginActive = !empty($Config['contact_info']['user_login']['active']);
 $csrfProtectedPost = $requestMethod === 'POST' && $requestScript !== 'Login.php';
 $needsAnonymousCsrfSession = !$loginActive && $requestMethod !== '' && $requestScript !== 'Login.php';
@@ -930,10 +937,8 @@ if ((!empty($Config['api']['auth']['active']) || getenv('VBOT_API_KEY')) && $API
         $apiSessionOpened = true;
     }
     if (session_status() === PHP_SESSION_ACTIVE
-        && !empty($_SESSION['user_login']['logged_in'])
-        && isset($_SESSION['user_login']['login_time'])
-        && time() - (int)$_SESSION['user_login']['login_time'] < 43200) {
-        $apiCookieExpires = time() + 43200;
+        && vbotWebSessionValid()) {
+        $apiCookieExpires = $_SESSION['user_login']['login_time'] + 43200;
         $apiCookieValue = $apiCookieExpires.'.'.hash_hmac(
             'sha256', 'vbot-webui:'.$apiCookieExpires, $API_AUTH_KEY
         );

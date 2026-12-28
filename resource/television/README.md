@@ -117,7 +117,7 @@ WebUI dùng API nội bộ hoặc PHP SSH2 tới 127.0.0.1 khi VBot dừng. SSH 
 
 Lưu IP và MAC của giao diện mạng đang dùng trên TV. Bật Wake-on-LAN trên TV và thử nút Bật ở chế độ Tự động trước. TV cần ở chế độ chờ và vẫn cấp nguồn cho mạng. VBot chỉ xác nhận đã gửi gói đánh thức.
 
-Trong Television.php, mở **Hẹn giờ và nguồn**, chọn số phút hoặc giờ theo đồng hồ của loa, rồi nhấn nút hẹn bật tương ứng. Lịch bật và tắt độc lập, mỗi loại một lịch cho từng TV. Đặt lại thay thế lịch cùng loại. Sửa hoặc xóa TV, dừng hoặc khởi động lại VBot sẽ hủy lịch. Cần VBot chạy liên tục, không dùng CLI một lần để đặt lịch.
+Trong Television.php, mở **Hẹn giờ và nguồn**, chọn số phút hoặc giờ theo đồng hồ của loa, rồi nhấn nút hẹn bật tương ứng. Lịch bật và tắt độc lập, mỗi loại một lịch cho từng TV. Đặt lại thay thế lịch cùng loại. Sửa hoặc xóa TV sẽ hủy lịch. Khi khởi động lại, VBot nạp lịch còn hạn và bỏ qua lượt đã lỡ. Cần VBot chạy liên tục, không dùng CLI một lần để đặt lịch.
 
 - “Bật tivi phòng khách sau 15 phút.”
 - “Hẹn bật tivi phòng ngủ lúc 7 giờ sáng.”
@@ -141,3 +141,20 @@ API POST /television và MQTT dùng chung nội dung lệnh. Ví dụ `{"action"
 3. Nhấn Trạng thái. Samsung có thể chỉ báo kết nối nếu không cung cấp trạng thái nguồn. LG có thể báo ứng dụng, âm lượng và tắt tiếng. Mức hỗ trợ tùy model. Chọn Tự động khi bật bằng Wake-on-LAN với MAC đã lưu.
 4. Thử “Kênh tiếp theo trên tivi phòng khách”, “Tua lùi trên tivi phòng khách”. Samsung hỗ trợ phím số và nguồn vào. LG hỗ trợ “Chuyển tivi phòng ngủ sang HDMI 2” và đặt mức âm lượng. Khi ghép đôi lại, bật TV và chấp thuận yêu cầu mới.
 5. Khi TV vừa khởi động lại, đợi TV có mạng. VBot kiểm tra phiên trước khi dùng lại và có thể mở lại kết nối theo cấu hình. Nếu mất kết nối trong khi gửi, kiểm tra trạng thái trước khi thử lại để tránh lặp lệnh.
+
+## Theo dõi và điều khiển tiếp
+
+Chọn TV rồi nhấn **Trạng thái** để xem nguồn, ứng dụng, âm lượng và lịch hẹn. Bật **Theo dõi trực tiếp** để cập nhật qua SSE khi trang đang hiển thị. TV có thể chỉ báo dịch vụ điều khiển Android. Dùng nút kiểm tra nội dung đang phát để hỏi Google Cast nếu TV hỗ trợ. Khi kéo thanh âm lượng, nhấn **Đặt** để gửi mức đã chọn.
+
+Sau khi điều khiển một TV bằng giọng nói trên loa, thử “Tua lùi 30 giây”, “Đang phát bài gì?”, “Hẹn 30 phút nữa tắt”, “Bao lâu nữa tắt?” hoặc “Hủy hẹn tắt”. Chọn **Bật mỗi ngày** khi hẹn theo giờ hoặc nói “Bật tivi phòng khách lúc 7 giờ sáng mỗi ngày”. Lịch nằm trong thư mục trạng thái Television của tài khoản chạy VBot. Máy cần hoạt động đúng giờ hẹn. Hẹn bật cần MAC và Wake-on-LAN.
+
+Thử “Bật tivi phòng khách rồi mở Netflix”, “Mở nhạc trên tivi phòng khách và đặt âm lượng 30 phần trăm”, “Bật tất cả tivi” hoặc “Tắt tất cả tivi”. Lệnh thứ hai dùng đúng TV đã nhận lệnh đầu. Mã ứng dụng Samsung và LG có thể khác theo model, thị trường và ứng dụng đã cài. Tự chọn chỉ chuyển sang giao thức dự phòng nếu mở kết nối thất bại trước khi gửi lệnh.
+
+Nút YouTube nhận tên video, ID, liên kết xem thông thường, youtu.be, Shorts, Live, Embed và YouTube Music. Tìm bằng tên cần khóa YouTube Data API. VBot so khớp tiêu đề và tên kênh trong năm kết quả đầu và bỏ qua chương trình chưa phát.
+
+Với Android TV hoặc Samsung có phím số, mở **Ánh xạ kênh VTV**, nhập ví dụ `VTV3 = 8` nếu VTV3 nằm ở kênh số 8, rồi lưu. Nói “Mở VTV3 trên tivi phòng khách”. Mỗi TV có bảng kênh riêng.
+
+
+## Kiểm tra nguồn và trạng thái theo phòng
+
+Đặt tên riêng cho từng TV và kiểm tra đúng phòng trước khi điều khiển. VBot chặn lệnh nguồn giống nhau gửi liên tiếp trong 3 giây cho cùng TV. Android TV dùng WAKEUP để bật, chờ trạng thái ổn định. BRAVIA chỉ nhận phím POWER để tắt khi xác nhận đang bật. Kiểm tra lịch hẹn tắt nếu TV tự tắt. LG webOS và Samsung có thể cần Wake-on-LAN với MAC đã lưu. Chọn Trạng thái để xem dữ liệu TV cung cấp và chọn nội dung đang phát qua Cast khi có hỗ trợ.
