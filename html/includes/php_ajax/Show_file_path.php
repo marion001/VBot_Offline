@@ -30,11 +30,8 @@ $publicReadableFiles = array_values(array_filter([
 $isLoggedInUser = false;
 if ($Config['contact_info']['user_login']['active']) {
   session_start();
-  $isLoggedInUser = isset($_SESSION['user_login']);
-  if (
-    !isset($_SESSION['user_login']) ||
-    (isset($_SESSION['user_login']['login_time']) && (time() - $_SESSION['user_login']['login_time'] > 43200))
-  ) {
+  $isLoggedInUser = vbotWebSessionValid();
+  if (!$isLoggedInUser) {
     $isLoggedInUser = false;
     $isReadOnlyPublicFile = ($_SERVER['REQUEST_METHOD'] === 'GET')
       && isset($_GET['file']) && is_string($_GET['file'])
@@ -277,6 +274,18 @@ if (isset($_GET['read_file_path']) && isset($_GET['file']) && !empty($_GET['file
     'data' => null
   ];
   $file_path = vbotApiResolveExistingPath($_GET['file'], $allowedFileRoots, 'file');
+  // A fresh installation has no discovery cache until the first LAN scan.
+  $networkDir = $directory_path.'/includes/other_data/VBot_Server_Data';
+  $networkFile = $networkDir.'/VBot_Devices_Network.json';
+  if ($file_path === false && $_GET['file'] === $networkFile && !is_link($networkDir) && !is_link($networkFile)) {
+    $parent = is_dir($networkDir) ? $networkDir : dirname($networkDir);
+    $entries = @scandir($parent);
+    $missing = is_dir($networkDir) ? basename($networkFile) : basename($networkDir);
+    if (is_array($entries) && !in_array($missing, $entries, true)) {
+      header('Cache-Control: no-store');
+      vbotApiJsonResponse(['success'=>true,'message'=>'Chưa có dữ liệu quét mạng.','data'=>[]]);
+    }
+  }
   // Config.json is intentionally excluded from the generic sensitive-file
   // helper. Still allow its in-WebUI viewer when the explicit file-access
   // security switch is off; the download endpoint remains independently gated.

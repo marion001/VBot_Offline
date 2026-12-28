@@ -5,15 +5,27 @@ import sys
 from pathlib import Path
 
 def main():
+    if sys.argv[1:] in (["--help"], ["-h"]):
+        print("""python3 resource/television/television_cli.py '{"action":"list"}'
+python3 resource/television/television_cli.py '{"action":"scan"}'
+python3 resource/television/television_cli.py '{"action":"control","id":"ID_TV","command":"status"}'""")
+        return
     root = Path(__file__).resolve().parents[2]
     os.chdir(root)
     sys.path.insert(0,str(root))
     import Lib_Television as tv
     try:
         cfg = json.loads((root/"Config.json").read_text(encoding="utf-8-sig"))
-        p = json.loads(sys.argv[1] if len(sys.argv)>1 else sys.stdin.readline(8193))
+        try:
+            p = json.loads(sys.argv[1] if len(sys.argv)>1 else sys.stdin.readline(8193))
+            if not isinstance(p,dict):
+                raise ValueError()
+        except ValueError:
+            print(json.dumps(dict(success=False,message="Cần một đối tượng JSON. Xem --help."),ensure_ascii=False))
+            return 2
         if p.get("command") in ("wake","wake_at","wake_query","sleep","sleep_at","sleep_query"):
-            raise ValueError("Hẹn giờ cần VBot và API đang chạy.")
+            print(json.dumps(dict(success=False,message="Hẹn giờ cần VBot và API đang chạy."),ensure_ascii=False))
+            return 2
         result = tv.request(p,cfg,True)
         if result.get("pin_required"):
             if sys.stdin.isatty():
@@ -26,4 +38,4 @@ def main():
         tv.close()
 
 if __name__=="__main__":
-    main()
+    sys.exit(main())

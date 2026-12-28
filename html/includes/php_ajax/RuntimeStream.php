@@ -4,8 +4,7 @@ vbotApiInitialize(['GET'],false);
 $VBot_Config_Read_Only = true;
 require __DIR__.'/../../Configuration.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-if (!empty($Config['contact_info']['user_login']['active']) && (empty($_SESSION['user_login']) ||
-    (isset($_SESSION['user_login']['login_time']) && time()-$_SESSION['user_login']['login_time']>43200)))
+if (!empty($Config['contact_info']['user_login']['active']) && !vbotWebSessionValid())
     vbotApiJsonResponse(['success'=>false,'message'=>'Bạn cần đăng nhập WebUI'],401);
 
 session_write_close();
@@ -43,11 +42,15 @@ do {
         $delay=1;
         if($out['stage']==='idle'){ $delay=3; }
         elseif($done || in_array($out['stage'],['success','error','restored'],true)){
+            $restart=$done?($r['restart_required']??null):($p['restart_required']??null);
+            $out['restart_required']=$restart;
+            if ($restart === true) {
             $out['api']=false;
             $port=(int)($Config['api']['port']??5002);
             if ($port>0 && $port<=65535) {
                 $socket=@fsockopen('127.0.0.1',$port,$code,$message,0.4);
                 if($socket){$out['api']=true;fclose($socket);}
+            }
             }
             $delay=3;
         }

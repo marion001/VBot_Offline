@@ -817,9 +817,11 @@ include 'html_head.php';
         ]);
         $response = curl_exec($curl);
         $curlError = curl_error($curl);
+        $connectFailed = curl_errno($curl) === CURLE_COULDNT_CONNECT;
         $httpCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
-        $apiUnavailable = ($response === false || $httpCode === 0);
+        // A timeout can occur after the API has accepted the update.
+        $apiUnavailable = $connectFailed && $httpCode === 0;
         $decoded = is_string($response) ? json_decode($response, true) : null;
         if ($httpCode === 202 && is_array($decoded) && !empty($decoded['success'])) {
             return true;
@@ -827,7 +829,7 @@ include 'html_head.php';
         $errorMessage = is_array($decoded) && !empty($decoded['message'])
             ? (string) $decoded['message']
             : ($curlError !== '' ? $curlError : 'VBot API trả HTTP ' . $httpCode);
-        error_log('[PHP Program ERROR] Không thể bắt đầu updater độc lập: ' . $errorMessage);
+
         return false;
     }
 
@@ -988,13 +990,15 @@ include 'html_head.php';
                     $Backup_Upgrade_Program = "standalone_update_started";
                 } else {
                     if (!$vbotApiUnavailable) {
-                        $standaloneUpdateError = 'không chạy fallback vì API vẫn hoạt động và đã từ chối yêu cầu';
+                        $standaloneUpdateError = 'không khởi chạy lần hai khi API từ chối hoặc chưa xác nhận kết quả';
                     }
                     $messages[] = "<font color=red><b>- Không thể bắt đầu cập nhật an toàn.</b> API: "
                         . htmlspecialchars($managedUpdateError, ENT_QUOTES, 'UTF-8')
                         . "; updater dự phòng: "
                         . htmlspecialchars($standaloneUpdateError, ENT_QUOTES, 'UTF-8') . "</font><br/>";
                     // Tuyệt đối không fallback sang ghi đè module trong tiến trình PHP.
+                    error_log('[PHP Program ERROR] Không thể bàn giao cập nhật. API: ' . $managedUpdateError
+                        . ' | systemd: ' . $standaloneUpdateError);
                     $Backup_Upgrade_Program = "managed_update_failed";
                 }
             }

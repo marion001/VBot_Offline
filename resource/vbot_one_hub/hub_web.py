@@ -46,6 +46,53 @@ def sample(levels):
         return data
 
 
+def install_with_service(payload):
+    """Only pause our own user unit, after checking the signed image and board."""
+    import subprocess
+    meta, image = hub.verified_release(payload.get("tag", "local"))
+    serial = payload.get("serial")
+    if not serial or meta["sha256"] != payload.get("sha256"):
+        raise ValueError("Hãy kiểm tra lại firmware và USB.")
+    board = hub.shared()
+    if board.get_device_info().get("serial_number") != serial:
+        raise ValueError("Bo đã thay đổi. Hãy kiểm tra lại USB.")
+    env = dict(os.environ, XDG_RUNTIME_DIR="/run/user/%d" % os.getuid())
+    def unit(op):
+        return subprocess.run(["systemctl","--user",op,"VBot_Offline.service"],
+                              env=env, capture_output=True, timeout=18, check=True)
+    paused = False
+    result = None
+    try:
+        status = board.get_status()
+        if status.get("disk_pending"):
+            raise RuntimeError("Chờ ghi xong cấu hình Hub trước khi nạp.")
+        if status.get("recording") or status.get("playing"):
+            if online():
+                try:
+                    unit("is-active")
+                except subprocess.SubprocessError as exc:
+                    raise RuntimeError("Hãy dừng phiên VBot chạy thủ công trước khi nạp.") from exc
+                paused = True
+                unit("stop")
+        for _ in range(20):
+            if not any(status.get(k) for k in ("recording","playing","ir_busy")):
+                break
+            time.sleep(.25)
+            status = board.get_status()
+        result = hub.install_release(board,meta,image,serial)
+        return result
+    finally:
+        if paused:
+            try:
+                unit("start")
+                if result is not None:
+                    result["service_restarted"] = True
+            except (OSError,subprocess.SubprocessError) as exc:
+                if result is None:
+                    raise RuntimeError("Nạp chưa hoàn tất và cần khởi động lại VBot thủ công.") from exc
+                result["service_restarted"] = False
+
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -69,7 +116,10 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 with lock:
                     cache.clear()
-                    data = hub.control(payload)
+                    if action == "install_release" and payload.get("pause_vbot") is True:
+                        data = install_with_service(payload)
+                    else:
+                        data = hub.control(payload)
             response = dict(success=True, data=data)
         except (BrokenPipeError, ConnectionResetError):
             return

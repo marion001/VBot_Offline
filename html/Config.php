@@ -955,6 +955,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   $playSoundOutputRoute = isset($_POST['play_sound_output_route']) ? trim((string)$_POST['play_sound_output_route']) : 'vbot';
   $Config['smart_config']['speaker']['system']['play_sound_output_route'] = in_array($playSoundOutputRoute, ['vbot', 'selected'], true) ? $playSoundOutputRoute : 'vbot';
   $Config['smart_config']['smart_answer']['text_to_speak']['tts_select'] = $_POST['tts_select'];
+  $Config['smart_config']['smart_answer']['text_to_speak']['fallback_ggtranslate'] = isset($_POST['fallback_ggtranslate']);
   $Config['smart_config']['smart_answer']['text_to_speak']['directory_tts'] = $_POST['directory_tts'];
   $Config['smart_config']['smart_answer']['text_to_speak']['clean_cache_tts_max_file'] = intval($_POST['clean_cache_tts_max_file']);
 
@@ -3281,7 +3282,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
             <?php $tvSettings=$Config['television']??[]; ?>
             <div class="card accordion" id="accordion_television">
               <div class="card-body">
-                <h5 class="card-title accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#tvSettings" aria-expanded="false" aria-controls="tvSettings">VBot Smart TV &nbsp; <?=empty($tvSettings['active'])?'(Đang tắt)':'(Đang bật)'?></h5>
+                <h5 class="card-title accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#tvSettings" aria-expanded="false" aria-controls="tvSettings">VBot Smart TV &nbsp; <span id="tvSettingsStatus" class="<?=empty($tvSettings['active'])?'text-danger':'text-success'?>" aria-live="polite"><?=empty($tvSettings['active'])?'(Đang tắt)':'(Đang bật)'?></span></h5>
                 <div class="collapse" id="tvSettings">
                   <input type="hidden" name="television_options" value="1">
                   <?php foreach (['active'=>'Điều khiển TV qua mạng nội bộ','auto_power_on'=>'Gửi Wake-on-LAN trước khi phát nếu đã lưu MAC','auto_reconnect'=>'Kết nối lại nếu mất kết nối trước khi gửi','ir_fallback'=>'Dùng IR đã gán khi thiếu lệnh mạng','show_log'=>'Ghi nhật ký thao tác TV'] as $key=>$label): ?>
@@ -3294,6 +3295,19 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                   <?php endforeach; ?>
                   <p class="form-text">Giữ kết nối 0 giây để đóng ngay, -1 để giữ đến khi dừng VBot. Lưu và khởi động lại VBot để áp dụng.</p>
                   <a class="btn btn-outline-primary btn-sm" href="Television.php">Quản lý TV và lấy ID</a>
+                  <script>
+                    (() => {
+                      const toggle = document.getElementById('tv_active');
+                      const status = document.getElementById('tvSettingsStatus');
+                      function updateStatus() {
+                        status.className = toggle.checked ? 'text-success' : 'text-danger';
+                        status.textContent = toggle.checked ? '(Đang bật)' : '(Đang tắt)';
+                      }
+                      toggle.addEventListener('change', updateStatus);
+                      window.addEventListener('pageshow', updateStatus);
+                      updateStatus();
+                    })();
+                  </script>
                 </div>
               </div>
             </div>
@@ -4213,6 +4227,11 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                     <div class="col-lg-6">
                       <div class="card">
                         <div class="card-body">
+                          <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" name="fallback_ggtranslate" id="fallback_ggtranslate" <?= !empty($Config['smart_config']['smart_answer']['text_to_speak']['fallback_ggtranslate'])?'checked':'' ?>>
+                            <label class="form-check-label" for="fallback_ggtranslate">Dùng Google Translate làm TTS dự phòng</label>
+                            <div class="form-text">Khi dịch vụ chính không trả âm thanh, VBot có thể gửi văn bản này tới Google Translate để đọc. Mặc định tắt.</div>
+                          </div>
                           <h5 class="card-title" title="Chuyển giọng nói thành văn bản">Lựa chọn TTS (Text To Speak) <font color="red" size="6" title="Bắt Buộc Nhập">*</font> <i class="bi bi-question-circle-fill" onclick="show_message('Cần lựa chọn TTS bên dưới để sử dụng hoặc cấu hình cài đặt cho TTS đó')"></i> :</h5>
                           <div class="alert alert-primary" role="alert">
 						  <?php

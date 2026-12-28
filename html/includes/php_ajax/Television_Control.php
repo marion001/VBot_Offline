@@ -5,7 +5,7 @@ $VBot_Config_Read_Only=true;
 include __DIR__.'/../../Configuration.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (!empty($Config['contact_info']['user_login']['active']) &&
-    (empty($_SESSION['user_login']) || time()-($_SESSION['user_login']['login_time']??time())>43200))
+    !vbotWebSessionValid())
     vbotApiJsonResponse(['success'=>false,'message'=>'Bạn cần đăng nhập WebUI.'],401);
 vbotApiVerifyCsrf();
 session_write_close();

@@ -1970,7 +1970,7 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php', 'Update.php'],
         if (!selectElement) {
             return;
         }
-        const url = 'includes/php_ajax/Show_file_path.php?read_file_path&file=<?php echo $directory_path . "/includes/other_data/VBot_Server_Data/VBot_Devices_Network.json"; ?>';
+        const url = 'includes/php_ajax/Show_file_path.php?read_file_path&file=<?= rawurlencode($directory_path . "/includes/other_data/VBot_Server_Data/VBot_Devices_Network.json") ?>&_=' + Date.now();
         if (chatbotDeviceListRequest && chatbotDeviceListRequest.readyState !== 4) {
             chatbotDeviceListRequest.abort();
         }

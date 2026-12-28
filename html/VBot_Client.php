@@ -157,6 +157,38 @@ if ($Config['contact_info']['user_login']['active']) {
             </nav>
         </div>
 
+        <section class="card"><div class="card-body">
+          <h5 class="card-title">Điều khiển loa đang kết nối</h5>
+          <div class="d-flex gap-2 flex-wrap mb-2">
+            <select class="form-select w-auto mw-100" aria-label="Loa WebSocket" id="scTarget"></select>
+            <button type="button" class="btn btn-outline-primary" id="scRefresh">Làm mới</button>
+          </div>
+          <p id="scState" role="status"></p>
+          <fieldset id="scControls" disabled>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+              <label for="scVolume">Âm lượng</label>
+              <input class="form-range w-50" id="scVolume" type="range" min="0" max="100">
+              <button type="button" class="btn btn-outline-primary" id="scApply">Đặt</button>
+            </div>
+            <fieldset id="scMedia" disabled>
+              <div class="input-group mb-2"><input class="form-control" id="scSong" maxlength="160" placeholder="Tên bài hát" aria-label="Tên bài hát">
+              <button type="button" class="btn btn-primary" data-sc="play">Phát</button></div>
+              <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-primary" data-sc="pause">Tạm dừng</button>
+                <button type="button" class="btn btn-outline-primary" data-sc="resume">Phát tiếp</button>
+                <button type="button" class="btn btn-outline-danger" data-sc="stop">Dừng</button>
+              </div>
+              <details class="mt-3"><summary>Phát nhóm và chuyển bài</summary>
+                <div id="scOthers" class="my-2"></div>
+                <button type="button" class="btn btn-outline-primary" id="scGroup">Phát cùng loa đã chọn</button>
+                <button type="button" class="btn btn-outline-primary" id="scMove">Chuyển bài sang một loa</button>
+                <p class="form-text">Phát nhóm dùng tên bài bên trên và có thể lệch nhịp giữa các loa. Khi chuyển, loa đích phát từ đầu trước khi loa nguồn dừng.</p>
+                <div id="scResult" role="status"></div>
+              </details>
+            </fieldset>
+          </fieldset>
+        </div></section>
+        <script defer src="assets/js/socket-clients.js?v=20261228c"></script>
         <div class="vbot-client-toolbar" id="vbot-client-toolbar" aria-label="Tìm kiếm và lọc VBot Client">
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-lg">

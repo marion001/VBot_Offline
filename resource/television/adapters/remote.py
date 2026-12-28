@@ -128,6 +128,33 @@ class Remote:
                 if not c.current_app and c.is_on:
                     await asyncio.sleep(.25)
                 return {"app":c.current_app,"power":c.is_on,"volume":c.volume_info}
+            if action=="power_on":
+                # The connection may already have woken the display.
+                if c.is_on is not True:
+                    c.send_key_command("WAKEUP")
+                consecutive = 0
+                for _ in range(32):
+                    await asyncio.sleep(.25)
+                    consecutive = consecutive + 1 if c.is_on is True else 0
+                    if consecutive >= 8:
+                        return {"power":True}
+                return {"power":False if c.is_on is False else None}
+            if action=="power_off" and getattr(self,"bravia",False):
+                # POWER toggles on BRAVIA. Never toggle on unknown state or retry.
+                for _ in range(10):
+                    if c.is_on is not None:
+                        break
+                    await asyncio.sleep(.1)
+                if c.is_on is False:
+                    return {"power":False}
+                if c.is_on is not True:
+                    return {"problem":"TV chưa báo trạng thái nguồn. Chưa gửi phím nguồn để tránh bật lại TV."}
+                c.send_key_command("POWER")
+                for _ in range(32):
+                    await asyncio.sleep(.25)
+                    if c.is_on is False:
+                        return {"power":False}
+                return {"power":None}
             if action in ("adjust_volume","set_volume"):
                 return await self.adjust_android(action,value)
             if action=="search":
@@ -155,7 +182,11 @@ class Remote:
         elif self.proto == "google_cast":
             m = c.media_controller
             if action == "status":
-                return {"app":c.app_display_name,"state":m.status.player_state,"title":m.status.title,"artist":m.status.artist}
+                info={"app":c.app_display_name,"state":m.status.player_state,"title":m.status.title,"artist":m.status.artist}
+                level=getattr(c.status,"volume_level",None)
+                if isinstance(level,(int,float)) and 0<=level<=1:
+                    info["volume"]=dict(level=round(level*100),max=100,muted=getattr(c.status,"volume_muted",None))
+                return info
             if action == "youtube":
                 if not self.youtube:
                     from pychromecast.controllers.youtube import YouTubeController
@@ -164,7 +195,11 @@ class Remote:
                 controller = self.youtube
                 if not getattr(controller, "_session", None):
                     from ..core import TVError
-                    await asyncio.to_thread(controller.start_session_if_none)
+                    for attempt in range(2):
+                        await asyncio.to_thread(controller.start_session_if_none)
+                        if getattr(controller, "_screen_id", None) or attempt:
+                            break
+                        await asyncio.sleep(0.6)
                     if not getattr(controller, "_screen_id", None):
                         raise TVError("YouTube trên TV chưa trả mã phiên Cast. Hãy ghép đôi và chọn Android TV nếu TV hỗ trợ.")
                 await asyncio.to_thread(controller.play_video,value)
@@ -199,7 +234,10 @@ class Remote:
                     volume.update(level=c.volume, max=100)
                 if type(c.muted) is bool:
                     volume["muted"] = c.muted
-                return {"app":app, "volume":volume, "power":c.is_on}
+                return {"app":app if c.is_on is not False else None, "volume":volume, "power":c.is_on}
+            if action == "open_app":
+                await c.launch_app(value)
+                return
             if action == "hdmi":
                 await c.set_input("HDMI_" + str(value))
                 return
@@ -227,7 +265,16 @@ class Remote:
                     raise ConnectionError("TV disconnected")
                 info = await asyncio.to_thread(c.rest_device_info)
                 state = str((info.get("device") or {}).get("PowerState", "")).lower()
-                return {"connected":True, "power":{"on":True,"off":False,"standby":False}.get(state)}
+                power = {"on":True,"off":False,"standby":False}.get(state)
+                result = {"connected":True, "power":power}
+                if power is True:
+                    app = info["device"].get("currentApp")
+                    if isinstance(app,str) and app.strip():
+                        result["app"] = app[:120]
+                return result
+            if action == "open_app":
+                await asyncio.to_thread(c.run_app,value)
+                return
             if action in ("digit","channel"):
                 for digit in str(value):
                     await asyncio.to_thread(c.send_key, "KEY_"+digit)
@@ -266,6 +313,7 @@ async def android_worker():
             try:
                 if p["op"] == "open":
                     client = Remote("android_tv",p["host"],p["folder"],p["timeout"])
+                    client.bravia = p.get("bravia") is True
                     await client.open(p["pair"])
                     result = None
                 else:

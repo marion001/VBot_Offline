@@ -11,7 +11,7 @@ $Version_VBot_Interface = $Version_VBot_Interface ?? $readRelease(dirname(__DIR_
 $panelSection = $webTab ? 'interface' : 'program';
 ?>
 <div id="updatePanel">
-<div class="alert alert-secondary" data-vbot-stream="update" role="status" hidden></div>
+<div class="alert alert-secondary mt-3" data-vbot-stream="update" role="status" hidden></div>
 <script defer src="assets/js/vbot-stream.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/js/vbot-stream.js') ?>"></script>
 <div class="table-responsive pt-3">
   <table class="table align-middle">
