@@ -3,7 +3,6 @@
     "author":  "Vũ Tuyển",
     "status":  "stable",
     "version":  "1.6.5",
-    "releaseDate":  "28/12/2026",
     "description":  "VBot 1.6.5 cải thiện điều khiển loa Client và Smart TV.",
     "changes":  [
                     {
@@ -19,5 +18,6 @@
                         "description":  "Hạn chế lệnh nguồn trùng và giữ lịch tắt khi TV từ chối lệnh."
                     }
                 ],
-    "previousVersion":  "1.6.4"
+    "previousVersion":  "1.6.4",
+    "releaseDate":  "28/12/2026-1"
 }

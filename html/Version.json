@@ -5,7 +5,6 @@
     "designed_by":  "BootstrapMade",
     "status":  "stable",
     "version":  "1.6.5",
-    "releaseDate":  "28/12/2026",
     "description":  "WebUI 1.6.5 bổ sung phát nhóm, chuyển bài và hỗ trợ cập nhật One Hub.",
     "changes":  [
                     {
@@ -21,5 +20,6 @@
                         "description":  "Xác minh firmware và tạm dừng dịch vụ VBot khi nạp One Hub qua WebUI độc lập."
                     }
                 ],
-    "previousVersion":  "1.6.4"
+    "previousVersion":  "1.6.4",
+    "releaseDate":  "28/12/2026-1"
 }
