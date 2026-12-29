@@ -163,7 +163,75 @@ if ($Config['contact_info']['user_login']['active']) {
             <select class="form-select w-auto mw-100" aria-label="Loa WebSocket" id="scTarget"></select>
             <button type="button" class="btn btn-outline-primary" id="scRefresh">Làm mới</button>
           </div>
+          <div class="form-text mb-2">Kéo nút Chọn loa từ loa đang phát sang loa rảnh để chuyển nhạc. Trên điện thoại, chọn loa nguồn rồi nhấn Chuyển nhạc tới đây.</div>
+          <div class="d-flex flex-wrap gap-2 mb-3"><span class="badge bg-primary p-2" id="scCounts"></span><a href="Runtime_Diagnostics.php" class="btn btn-outline-secondary btn-sm">Thời gian STT, AI và TTS</a></div>
+          <details class="mb-3"><summary>Lệnh giọng nói có điều kiện</summary>
+            <ul><li>Nếu loa Khu Bếp đang rảnh thì mở nhạc bolero.</li><li>Nếu loa Khu Bếp đang phát nhạc thì tạm dừng.</li><li>Nếu loa Khu Bếp đang phát nhạc thì dừng nhạc.</li></ul>
+            <p class="form-text">Thay Khu Bếp bằng tên loa hoặc nhóm. Với nhóm, mọi loa phải thỏa điều kiện.</p></details>
+          <details class="mb-3"><summary>Hoạt động gần đây của các loa</summary><ul id="scTimeline" class="small mt-2"></ul></details>
+          <div class="row g-2 mb-3" id="scCards"></div>
           <p id="scState" role="status"></p>
+          <div class="mb-3 text-break" id="scPlaying" aria-live="off"></div>
+          <div class="border rounded p-3 mb-3" id="scRooms" data-rooms="<?= htmlspecialchars(json_encode((object)($Config['speaker_rooms']??[])),ENT_QUOTES,'UTF-8') ?>" data-groups="<?= htmlspecialchars(json_encode((object)($Config['speaker_groups']??[])),ENT_QUOTES,'UTF-8') ?>">
+            <h6>Điều khiển theo phòng và nhóm</h6>
+            <label for="scRoom">Nơi nhận</label>
+            <select id="scRoom" class="form-select my-2"></select>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <label for="scLevel">Âm lượng</label>
+              <input class="form-range w-50" type="range" id="scLevel" min="0" max="100" value="30">
+              <button class="btn btn-outline-primary" type="button" id="scSetRoom">Đặt 30%</button>
+            </div>
+            <label for="scAnnouncement">Thông báo bằng giọng nói</label>
+            <textarea class="form-control my-2" maxlength="400" rows="2" id="scAnnouncement"></textarea>
+            <button class="btn btn-primary" type="button" id="scSay">Gửi thông báo</button>
+            <div id="scNotice" role="status" class="mt-2 text-break"></div>
+          </div>
+          <details class="mb-3"><summary>Điều khiển loa theo phòng bằng giọng nói</summary>
+            <ul class="mt-2">
+              <li>Mở nhạc bolero trên nhóm loa tầng một.</li>
+              <li>Đặt âm lượng tất cả các loa 30 phần trăm.</li>
+              <li>Chuyển nhạc từ loa bếp sang loa phòng ngủ.</li>
+              <li>Loa nào đang phát nhạc?</li>
+              <li>Tắt nhạc tầng một.</li>
+              <li>Thông báo riêng cho phòng ngủ đến giờ đi học.</li>
+              <li>Đặt âm lượng tất cả các loa bằng 40%.</li>
+              <li>Thông báo toàn nhà Mời mọi người ăn cơm.</li>
+              <li>Phát nhạc đang nghe trên nhóm Multiroom phòng khách.</li>
+            </ul>
+            <p>“Toàn nhà” gồm các client WebSocket đang kết nối. Loa hỗ trợ trộn thông báo vẫn phát nhạc nền. Loa bận hoặc đang phát nhạc mà thiếu tính năng này sẽ được bỏ qua. Multiroom Linux dùng tên nhóm riêng.</p>
+            <a href="FAQ.php#faq-client-groups">Hướng dẫn sử dụng</a> · <a href="Config.php#speaker-groups-settings">Cấu hình phòng và nhóm loa</a>
+          </details>
+          <div class="border rounded p-3 mb-3">
+            <h6>Hẹn giờ cho phòng hoặc nhóm đã chọn</h6>
+            <div class="row g-2 mb-2"><div class="col-12 col-sm-4"><div class="input-group"><input type="number" id="scMinutes" class="form-control" min="1" max="1440" value="30" aria-label="Số phút"><span class="input-group-text">phút</span></div></div>
+            <div class="col-12 col-sm-8"><input id="scLaterSong" maxlength="160" class="form-control" placeholder="Tên bài, đài hoặc lời nhắc" aria-label="Nội dung báo thức"></div></div>
+            <label class="mb-2"><input type="checkbox" id="scFade"> Giảm dần âm lượng trong 30 giây cuối trước khi dừng</label>
+            <div class="d-grid d-sm-flex flex-wrap gap-2" id="scSchedule">
+              <button type="button" data-op="schedule_play" class="btn btn-sm btn-primary">Hẹn phát</button>
+              <button type="button" data-op="sleep" class="btn btn-sm btn-outline-primary">Hẹn dừng</button>
+              <button type="button" data-op="cancel_play" class="btn btn-sm btn-outline-secondary">Hủy phát</button>
+              <button type="button" data-op="cancel_sleep" class="btn btn-sm btn-outline-secondary">Hủy dừng</button>
+            </div>
+            <div class="form-text">Mỗi loa giữ một lịch phát và một lịch dừng. Ngắt kết nối hoặc khởi động lại sẽ xóa lịch.</div>
+            <details class="my-3">
+              <summary>Báo thức và lịch phát hằng tuần</summary>
+              <p class="form-text">Chọn nơi nhận và tên bài ở trên. Mỗi nơi nhận có một lịch tuần theo giờ loa chủ. Lịch được lưu sau khi khởi động lại. Nếu loa bận hoặc mất kết nối, VBot bỏ qua lượt đó.</p>
+              <label for="scAlarmMode">Nguồn báo thức</label>
+              <select id="scAlarmMode" class="form-select"><option value="music">Nhạc</option><option value="radio">Radio</option><option value="tts">Đọc lời nhắc (TTS)</option></select>
+              <p class="form-text">Nhập tên bài, tên đài hoặc lời nhắc vào ô nội dung. Trong 10 phút sau khi phát, nói “Hoãn báo thức loa Khu Bếp 5 phút”. Dùng đúng tên nơi nhận.</p>
+              <div class="d-flex gap-3 flex-wrap my-2">
+                <?php foreach (['T2','T3','T4','T5','T6','T7','CN'] as $weekday=>$dayLabel): ?>
+                  <label><input type="checkbox" class="sc-day" value="<?= $weekday ?>"> <?= $dayLabel ?></label>
+                <?php endforeach; ?>
+              </div>
+              <label class="form-label">Âm lượng lịch (%) <input type="number" id="scAlarmVolume" class="form-control" min="0" max="100" placeholder="Giữ nguyên"></label>
+              <div class="input-group"><input type="time" class="form-control" id="scAt" value="07:00" aria-label="Giờ phát"><button type="button" class="btn btn-primary" id="scWeekly">Lưu lịch tuần</button></div>
+              <ul class="list-group mt-2" id="scWeeklyList"></ul>
+            </details>
+            <div role="status" id="scTimerNotice"></div>
+            <h6 class="mt-3">Lịch đang chờ trên các loa</h6>
+            <ul id="scUpcoming" class="list-group list-group-flush small text-break"></ul>
+          </div>
           <fieldset id="scControls" disabled>
             <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
               <label for="scVolume">Âm lượng</label>
@@ -178,17 +246,47 @@ if ($Config['contact_info']['user_login']['active']) {
                 <button type="button" class="btn btn-outline-primary" data-sc="resume">Phát tiếp</button>
                 <button type="button" class="btn btn-outline-danger" data-sc="stop">Dừng</button>
               </div>
+              <details class="mt-3"><summary>Hàng đợi của loa đang chọn</summary>
+                <p class="form-text">Nhập tên bài ở trên. Tối đa 50 bài, lưu theo IP và tên loa. Sau khi kết nối lại, nhấn phát khi loa rảnh.</p>
+                <button type="button" class="btn btn-outline-primary" id="scEnqueue">Thêm vào hàng đợi</button>
+                <button type="button" class="btn btn-primary" id="scRunQueue">Phát hàng đợi</button>
+                <details class="mt-3">
+                  <summary class="text-primary">Tùy chọn loa và hàng đợi</summary>
+                  <div class="d-flex flex-wrap gap-3 my-2">
+                    <label>Lặp <select class="form-select" id="scRepeat"><option value="none">Không lặp</option><option value="one">Bài đầu</option><option value="all">Tất cả</option></select></label>
+                    <label><input type="checkbox" id="scShuffle"> Ngẫu nhiên (trừ lặp bài đầu)</label>
+                    <label><input type="checkbox" id="scRestore"> Phát tiếp trong 6 giờ sau mất điện (loa hỗ trợ tua)</label>
+                    <label>Giới hạn (%)<input type="number" class="form-control" min="0" max="100" id="scLimit"></label>
+                    <label><input type="checkbox" id="scNight"> Đặt âm lượng theo giờ</label>
+                    <label>Ngày (%)<input type="number" class="form-control" min="0" max="100" id="scDay"></label>
+                    <label>Đêm tối đa (%)<input type="number" class="form-control" min="0" max="100" id="scLow"></label>
+                    <label>Bắt đầu đêm<input class="form-control" type="time" id="scStart"></label>
+                    <label>Kết thúc đêm<input class="form-control" type="time" id="scEnd"></label>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="scPolicy">Lưu cho loa này</button>
+                </details>
+                <div class="d-flex flex-wrap gap-2 my-2">
+                  <button type="button" class="btn btn-outline-primary" id="scStar">Thêm / bỏ yêu thích theo phòng</button>
+                  <select id="scFav" class="form-select" aria-label="Bài yêu thích"></select>
+                </div>
+                <ol id="scQueue" class="mt-2 ps-3"></ol><div id="scQueueNote" role="status"></div>
+              </details>
               <details class="mt-3"><summary>Phát nhóm và chuyển bài</summary>
+                <div class="d-grid d-sm-flex gap-2 mb-2">
+                  <button type="button" class="btn btn-outline-primary" id="scToMaster">Chuyển tới loa chủ</button>
+                  <button type="button" class="btn btn-outline-primary" id="scFromMaster">Nhận từ loa chủ</button>
+                </div>
+                <p class="form-text">Chuyển bài giữa loa đã chọn và loa chủ hỗ trợ Music_Local và liên kết HTTPS trực tiếp từ YouTube, Zing MP3 khi loa đọc được định dạng. Loa nhận cần ở trạng thái rảnh.</p>
                 <div id="scOthers" class="my-2"></div>
                 <button type="button" class="btn btn-outline-primary" id="scGroup">Phát cùng loa đã chọn</button>
                 <button type="button" class="btn btn-outline-primary" id="scMove">Chuyển bài sang một loa</button>
-                <p class="form-text">Phát nhóm dùng tên bài bên trên và có thể lệch nhịp giữa các loa. Khi chuyển, loa đích phát từ đầu trước khi loa nguồn dừng.</p>
+                <p class="form-text">Phát nhóm dùng tên bài bên trên và có thể lệch nhịp giữa các loa. Khi chuyển, VBot giữ vị trí nếu loa nguồn báo thời gian và loa đích hỗ trợ tua. Nếu thiếu một trong hai, loa đích phát từ đầu. Loa hỗ trợ trộn thông báo sẽ tự hạ nhạc rồi khôi phục. Các loa còn lại chỉ nhận thông báo khi rảnh.</p>
                 <div id="scResult" role="status"></div>
               </details>
             </fieldset>
           </fieldset>
         </div></section>
-        <script defer src="assets/js/socket-clients.js?v=20261228c"></script>
+        <script defer src="assets/js/socket-clients.js?v=173"></script>
         <div class="vbot-client-toolbar" id="vbot-client-toolbar" aria-label="Tìm kiếm và lọc VBot Client">
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-lg">

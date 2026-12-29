@@ -1,5 +1,24 @@
 # VBot Streaming Socket Protocol
 
+<a id="client-168"></a>
+## Điều khiển đa loa 1.6.8
+
+Bật WebSocket, chọn đúng máy chủ và cổng trên mỗi loa, bật điều khiển nhạc. Trong Config.php lấy loa đang kết nối, đặt tên phòng duy nhất, tránh trùng tên nhóm. Lưu và khởi động lại VBot. Mở VBot_Client.php để chọn loa, nhóm hoặc toàn nhà. Khi phát theo nhóm, các loa có thể lệch thời điểm phát.
+
+- “Loa nào đang phát nhạc?” đọc trạng thái các client đang kết nối.
+- “Đặt âm lượng tất cả các loa bằng 40%” gửi cùng mức đặt. R1 có nấc Android riêng và ưu tiên mức vừa đặt qua WebSocket trong 30 giây khi chuyển nguồn.
+- “Thông báo riêng cho phòng ngủ rằng đến giờ đi học” gửi giọng đọc. Giới hạn 400 ký tự. Với tên phòng dài nên dùng từ “rằng”.
+- “Chuyển nhạc từ phòng khách sang phòng ngủ” cần loa nguồn có bài do VBot quản lý và đích rảnh. “Tắt nhạc tầng một” cần nhóm đã đặt tên.
+
+### Giao thức và giới hạn
+
+Giữ control_version 1 và request_id. client_state có thể kèm position_ms, duration_ms, hardware_volume, heap_free, psram_free, uptime_ms. Các cờ seek, local_seek, overlay và pcm_overlay chỉ có hiệu lực khi client xác nhận. Máy chủ luôn đọc lại trạng thái trước khi chuyển bài. R1 nhận position_ms khi play. ESP32-S3 dùng đoạn nội bộ do FFmpeg tạo, tối đa khoảng 33 MB. Nguồn ngoài trên ESP32 phát từ đầu.
+
+Khi gửi music_action announce, R1 dùng đoạn âm thanh riêng và giảm nhạc nền. ESP32-S3 trộn PCM mono signed 16-bit little endian 16 kHz tối đa 45 giây vào luồng MP3 đang chạy. Cần PSRAM và HTTP cùng máy chủ. Bộ đệm khoảng 1,44 MB được tái sử dụng. Các tệp tạm vbotclient_* trong thư mục TTS được dọn khi tạo đoạn tiếp theo nếu cũ hơn một ngày. Không dùng để gửi thông tin nhạy cảm qua mạng không tin cậy. Loa cũ đang bận sẽ được bỏ qua.
+
+WebUI mở luồng SSE qua POST có CSRF. PHP lấy trạng thái từ API nội bộ khoảng 3 giây một lần, luồng được mở lại sau khoảng 20 giây. Đóng hoặc ẩn tab để dừng theo dõi.
+
+
 Tài liệu này mô tả cơ chế Client kết nối tới máy chủ VBot Streaming Server khi `connection_protocol` là `socket`.
 
 File Server liên quan: `Streaming`
@@ -439,3 +458,14 @@ socket.onmessage = async (event) => {
 | `thread_join_timeout` | Tùy chọn, timeout join thread STT. |
 
 WebSocket tự dọn client khi kết nối đóng hoặc vượt quá timeout đã cấu hình.
+
+### Loa WebSocket theo phòng · 1.6.8
+
+Trong Config.php, gán tên phòng riêng cho mỗi loa. Vào VBot Client, chọn loa nguồn đang phát rồi bấm Chuyển nhạc tới đây trên loa đích đang rảnh. Thanh âm lượng của từng thẻ chỉ điều khiển loa đó. Số liệu Wi-Fi, bộ nhớ và tiến trình tùy phiên bản client. Thẻ mất kết nối được giữ tối đa 5 phút khi còn nhận danh sách từ máy chủ.
+
+- “Phòng nào đang phát nhạc?” liệt kê loa đang phát.
+- “Mang nhạc theo tôi sang phòng ngủ” cần đúng một nguồn nhạc VBot.
+- “Mở nhạc ở tất cả các phòng” phát cùng bài từ đầu trên các loa rảnh, không đồng bộ thời gian.
+- “Giảm âm lượng tất cả các loa một nửa” tính riêng theo mức hiện tại từng loa.
+- “Tắt tất cả loa trừ phòng ngủ” dừng phát nhạc, vẫn giữ nguồn điện.
+- “Hẹn 30 phút nữa tắt nhạc toàn nhà” nhận từ 1 đến 1440 phút. Lịch mất khi kết nối bị ngắt hoặc máy chủ khởi động lại. Nói “Hủy hẹn tắt nhạc toàn nhà” để hủy.

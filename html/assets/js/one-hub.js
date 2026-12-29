@@ -192,6 +192,7 @@
         }catch(e){hubNotice(e.message);}
       };
       calibrationResult.append(apply);
+      if(el('hubAutoTrim')?.checked)apply.click();
     }
   }
   const measure=el('hubMeasure');
@@ -294,11 +295,12 @@
   }
   const lostSince={};
   let healthTick=0, lastHub='', bearing;
+  const angles=[];
   function monitor(data) {
     const now=performance.now();
     if(now-healthTick>4000 || lastHub!==serial || !measure.checked){
       lostSince.left=lostSince.right=0;
-      bearing=undefined;
+      bearing=undefined;angles.length=0;
     }
     healthTick=now;
     lastHub=serial;
@@ -332,7 +334,13 @@
     ].filter(Boolean).join(' · '):'';
     const valid=dir.reason==='ok' && Number.isFinite(dir.angle);
     el('hubPointer').hidden=!valid;
-    bearing=!valid?undefined:!Number.isFinite(bearing)?dir.angle:bearing+0.45*(dir.angle-bearing);
+    if(!valid){angles.length=0;bearing=undefined;}
+    else{
+      angles.push(dir.angle);
+      if(angles.length>3)angles.shift();
+      const angle=angles.length===3?[...angles].sort((a,b)=>a-b)[1]:dir.angle;
+      bearing=Number.isFinite(bearing)?bearing+0.55*(angle-bearing):angle;
+    }
     if(valid) el('hubPointer').style.left=((bearing+90)/1.8)+'%';
     el('hubDirection').textContent=valid?dir.angle+'° · Tương quan '+dir.coherence:(reasons[dir.reason]||'Chưa có dữ liệu');
     firmware=data.info;

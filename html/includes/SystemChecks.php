@@ -98,6 +98,13 @@ function vbotSystemChecks($root, $inventory = null) {
     }
     $temp = $read('/sys/class/thermal/thermal_zone0/temp');
     if (is_numeric($temp)) $add('Nhiệt độ vùng 0', round($temp/1000,1).' °C');
+    foreach (['capture'=>'ALSA · Thu âm','playback'=>'ALSA · Phát âm thanh'] as $kind=>$label) {
+        $count=0;
+        foreach (glob('/proc/asound/card[0-9]*/pcm*[cp]/info') ?: [] as $audioInfo) {
+            if (substr(dirname($audioInfo),-1) === $kind[0]) $count++;
+        }
+        $add($label, $count.' thiết bị PCM phần cứng / ảo', $count>0);
+    }
     $free = disk_free_space($root);
     if ($free !== false) $add('Dung lượng trống', round($free/1073741824,2).' GiB');
     $config = json_decode($read($root.'/Config.json'), true);

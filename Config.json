@@ -550,7 +550,8 @@
     },
     "voice_routines": {
         "active": true,
-        "minimum_threshold": 0.9
+        "minimum_threshold": 0.9,
+        "mqtt_events": false
     },
     "schedule": {
         "active": false,
@@ -1004,7 +1005,8 @@
                     "no_speech_timeout": 3.5,
                     "vad_aggressiveness": 2,
                     "use_dual_mic_coherence": true
-                }
+                },
+                "fallback_default_on_timeout": false
             },
             "conversation_mode": true,
             "sound": {
@@ -1510,5 +1512,15 @@
         "auto_reconnect": true,
         "ir_fallback": false,
         "show_log": true
-    }
+    },
+    "listening": {
+        "duck_percent": 100,
+        "music_ceiling": 100,
+        "tts_ceiling": 100
+    },
+    "speaker_groups": {},
+    "speaker_rooms": {},
+    "assistant_profiles": {},
+    "memory_per_speaker": false,
+    "ai_compat_only": false
 }

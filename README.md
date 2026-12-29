@@ -4,6 +4,12 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+## Điều khiển loa theo phòng
+
+- Trong Cấu hình, gán phòng và nhóm cho từng loa. Bạn có thể đặt cách trả lời AI theo phòng và giữ giọng đọc TTS đã chọn.
+- Mở VBot Client để quản lý bài yêu thích, hàng đợi, lịch phát, âm lượng ngày đêm và tùy chọn phát tiếp trên loa hỗ trợ tua. Xem [hướng dẫn loa Client](README_Socket.md).
+- Trong Chẩn đoán VBot, bạn có thể xem và xóa hội thoại AI còn hiệu lực. Trang theo dõi Home Assistant hỗ trợ đánh dấu thiết bị yêu thích và điều khiển nhanh.
+
 ## VBot 1.6.5 · 28/12/2026
 
 - Trong VBot Client, chọn loa theo tên rồi mở **Phát nhóm và chuyển bài**. Nhập tên bài để phát trên nhiều loa hoặc chọn một loa đang nghỉ để nhận bài đang phát. Loa đích phát từ đầu. Các loa có thể lệch nhịp. Cần client hỗ trợ điều khiển và bật phát nhạc.

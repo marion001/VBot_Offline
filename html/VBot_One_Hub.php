@@ -52,6 +52,8 @@ header('Cache-Control: no-store');
 <details class="border rounded p-3 mb-3">
   <summary class="fw-bold">Hiệu chuẩn hai mic INMP441</summary>
   <p class="small my-2">Bật thu stereo từ Hub trong VBot, tắt nhạc và đặt loa cố định. Giữ yên lặng trong 5 mẫu đầu. Khi được nhắc, nói liên tục từ chính giữa, cách đều hai mic. Giữ trang này mở trong lúc đo.</p>
+  <label class="form-check mb-2"><input type="checkbox" class="form-check-input" id="hubAutoTrim"> Tự điền gain sau khi đo đạt yêu cầu</label>
+  <div class="form-text mb-2">Chỉ giảm kênh lớn hơn, tối đa 6 dB mỗi lượt. Kiểm tra và nhấn Lưu để ghi vào bo.</div>
   <button type="button" id="hubCalibrate" class="btn btn-sm btn-outline-primary">Bắt đầu đo</button>
   <div id="hubCalResult" class="mt-2 small" role="status" aria-live="polite"></div>
   <p class="form-text mb-0">Chỉ dùng số đo RMS, không lưu giọng nói. Kết quả là gợi ý, không tự ghi gain vào bo. Khoảng cách giữa hai lỗ mic và chiều trái/phải được đặt ở Config → 2 Micro.</p>
@@ -159,4 +161,4 @@ header('Cache-Control: no-store');
 <button data-op="restart">Khởi động lại bo</button><button data-op="bootloader">Vào BOOTSEL</button>
 </div></div></div></div></section></main>
 <?php include 'html_footer.php';include 'html_js.php'; ?>
-<script src="assets/js/one-hub.js?v=33"></script></body></html>
+<script src="assets/js/one-hub.js?v=34"></script></body></html>

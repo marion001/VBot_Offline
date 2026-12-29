@@ -235,6 +235,19 @@ function vbotRoutinesValidate($data): array {
         $ids[$id]=true; $names[$name]=true;
         foreach (['enabled','stop_on_error'] as $field)
             if (!is_bool($item[$field]??null)) throw new InvalidArgumentException($field.' phải là true/false');
+        if (isset($item['event'])) {
+            $event=$item['event'];
+            $kind=$event['kind']??null;
+            $key=$event['key']??null;
+            $value=$event['value']??null;
+            $delay=$event['cooldown']??30;
+            if (!is_array($event) || !in_array($kind,['mqtt','hass','webhook'],true) ||
+                !is_string($key) || strlen($key)>128 ||
+                !preg_match($kind==='hass'?'/^[a-z0-9_]+[.][a-z0-9_]+$/D':'/^[a-zA-Z0-9_-]+$/D',$key) ||
+                !is_string($value) || trim($value)==='' || trim($value)!==$value || preg_match_all('/./us',$value)>128 ||
+                !is_int($delay) || $delay<5 || $delay>86400)
+                throw new InvalidArgumentException('Kiểm tra nguồn, tên, giá trị và thời gian chờ của sự kiện.');
+        }
         vbotRoutineCondition($item['condition']??null);
         if (!in_array($item['after_completion']??'default',['default','continue','wait'],true)) throw new InvalidArgumentException('Trạng thái sau khi hoàn tất kịch bản không hợp lệ');
         if (!vbotRoutineList($item['triggers']??null) || count($item['triggers'])<1 || count($item['triggers'])>10)

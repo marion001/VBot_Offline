@@ -249,6 +249,20 @@
         });
         byId('routineSearchEmpty').hidden=!routineQuery || count>0;
     }
+    function eventFields(routine) {
+        const e=routine.event||{}, kind=e.kind||'';
+        const help={hass:'Nhập entity_id và trạng thái mới. Ví dụ sun.sun với below_horizon khi mặt trời lặn, above_horizon khi mọc, hoặc weather.home với rainy. Cần kết nối HASS WebSocket.',
+          mqtt:'Bật sự kiện MQTT trong Config. Gửi giá trị tới vbot/&lt;tên MQTT của loa&gt;/event/&lt;tên sự kiện&gt;. Bản tin retained bị bỏ qua.',
+          webhook:'POST /voice-routines với VBot-API-Key và JSON {"action":"event","key":"tên_sự_kiện","value":"on"}. Dùng tên không dấu.'};
+        return `<div class="col-12"><div class="border rounded p-3 bg-body">
+          <label class="form-label fw-bold">Nếu có sự kiện</label>
+          <select aria-label="Nguồn sự kiện" class="form-select" data-event-field="kind">${selectOptions({'':'Chỉ dùng cách gọi hiện tại',hass:'Home Assistant · Thiết bị, mặt trời, thời tiết',mqtt:'MQTT',webhook:'Webhook có xác thực'},kind)}</select>
+          ${kind?`<div class="form-text">${help[kind]||''}</div><div class="row g-2 mt-1">
+          ${kind==='hass'?'<select class="form-select" aria-label="Mẫu sự kiện Home Assistant" data-event-preset="1"><option value="">Chọn mẫu hoặc nhập bên dưới</option><option value="sun.sun:above_horizon">Mặt trời mọc</option><option value="sun.sun:below_horizon">Mặt trời lặn</option><option value="weather.home:rainy">Trời mưa</option></select>':''}
+          ${[['key',kind==='hass'?'Entity ID':'Tên sự kiện'],['value','Giá trị chính xác'],['cooldown','Chờ trước lần chạy tiếp (giây)']].map(([key,label])=>`<label class="col-md-4">${label}<input class="form-control" data-event-field="${key}" ${key==='cooldown'?'type="number" min="5" max="86400"':'maxlength="128"'} value="${escape(e[key])}"></label>`).join('')}
+          </div><div class="form-text">Nếu thỏa điều kiện thời gian bên dưới, VBot sẽ chạy các bước theo thứ tự. Câu gọi thủ công vẫn dùng được.</div>`:''}
+        </div></div>`;
+    }
     function render() {
         byId('routineCards').innerHTML = data.routines.map((routine, index) => `<div class="card" data-routine="${index}"><div class="card-body p-0"><div class="alert alert-primary mb-0" role="alert">
             <div class="d-flex align-items-center gap-2"><h2 class="h5 flex-grow-1 mb-0"><button type="button" class="card-title accordion-button mb-0 ${expandedRoutines.has(routine.id)?'':'collapsed'}" data-command="toggle" aria-expanded="${expandedRoutines.has(routine.id)}" aria-controls="routineBody${index}"><span class="routine-heading">${escape(routine.name.trim() || 'Kịch bản '+(index+1))}</span><span class="routine-enabled-status badge ${routine.enabled?'bg-success':'bg-secondary'} ms-3" aria-live="polite">${routine.enabled?'Đang bật':'Đang tắt'}</span></button></h2><button type="button" class="btn btn-outline-danger btn-sm" data-command="delete">Xóa kịch bản</button></div>
@@ -258,6 +272,7 @@
                 <div class="col-md-6"><label class="form-label">Câu lệnh (mỗi dòng một câu)</label><textarea class="form-control border-success" data-rfield="triggers" maxlength="2010" rows="3">${escape(routine.triggers.join('\n'))}</textarea></div>
                 <div class="col-12 d-flex flex-wrap gap-4"><div class="form-check form-switch"><input id="routineEnabled${index}" type="checkbox" role="switch" class="form-check-input border-success" data-rfield="enabled" ${routine.enabled?'checked':''}><label class="form-check-label" for="routineEnabled${index}">Kích hoạt</label></div>
                 <div class="form-check form-switch"><input id="routineStopOnError${index}" type="checkbox" role="switch" class="form-check-input border-success" data-rfield="stop_on_error" ${routine.stop_on_error?'checked':''}><label class="form-check-label" for="routineStopOnError${index}">Dừng khi một bước lỗi</label></div></div>
+                ${eventFields(routine)}
                 ${conditionFields(routine)}
             </div>
             <div class="mt-3">${routine.steps.map((step, number) => `<div class="border rounded p-3 mb-2" data-step="${number}">
@@ -283,6 +298,21 @@
         const target = event.target, card = target.closest('[data-routine]');
         if (!card) return;
         const routine = data.routines[Number(card.dataset.routine)];
+        if (target.dataset.eventPreset && target.value) {
+            [routine.event.key,routine.event.value]=target.value.split(':');
+            setDirty();
+            render();
+            return;
+        }
+        if (target.dataset.eventField) {
+            const k=target.dataset.eventField;
+            if(k==='kind') {
+                if(target.value) routine.event={kind:target.value,key:'',value:'',cooldown:30};
+                else delete routine.event;
+                render();
+            } else routine.event[k]=k==='cooldown'?Number(target.value):target.value.trim();
+            setDirty();return;
+        }
         if (target.dataset.cfield) {
             const key=target.dataset.cfield;
             if (key==='mode') {

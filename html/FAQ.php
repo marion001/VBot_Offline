@@ -157,6 +157,23 @@ include 'html_head.php';
       </div>
       <div class="row">
         <div id="accordion">
+          <div class="card accordion" id="faq-client-groups">
+            <div class="card-body">
+              <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqClientGroups" aria-expanded="false" aria-controls="faqClientGroups">VBot Client · Nhóm loa, chuyển nhạc và thông báo</h5>
+              <div class="collapse" id="faqClientGroups">
+                <p>Trong Config.php, gán tên phòng riêng cho mỗi loa. Vào VBot Client, chọn loa nguồn đang phát rồi bấm Chuyển nhạc tới đây trên loa đích đang rảnh. Thanh âm lượng của từng thẻ chỉ điều khiển loa đó. Số liệu Wi-Fi, bộ nhớ và tiến trình tùy phiên bản client. Thẻ mất kết nối được giữ tối đa 5 phút khi còn nhận danh sách từ máy chủ.</p><ul><li>“Phòng nào đang phát nhạc?” liệt kê loa đang phát.</li><li>“Mang nhạc theo tôi sang phòng ngủ” cần đúng một nguồn nhạc VBot.</li><li>“Mở nhạc ở tất cả các phòng” phát cùng bài từ đầu trên các loa rảnh, không đồng bộ thời gian.</li><li>“Giảm âm lượng tất cả các loa một nửa” tính riêng theo mức hiện tại từng loa.</li><li>“Tắt tất cả loa trừ phòng ngủ” dừng phát nhạc, vẫn giữ nguồn điện.</li><li>“Hẹn 30 phút nữa tắt nhạc toàn nhà” nhận từ 1 đến 1440 phút. Lịch mất khi kết nối bị ngắt hoặc máy chủ khởi động lại. Nói “Hủy hẹn tắt nhạc toàn nhà” để hủy.</li></ul>
+                <ol>
+                  <li>Trỏ từng client tới địa chỉ máy chủ VBot và cổng WebSocket đã cấu hình (mặc định 5003). Bật phát nhạc trên client.</li>
+                  <li>Vào <a href="Config.php#speaker-groups-settings">Gán phòng và nhóm loa</a>, lấy danh sách, đặt tên phòng riêng, thêm nhóm và chọn thành viên. Lưu rồi khởi động lại VBot.</li>
+                  <li>Mở <a href="VBot_Client.php">VBot Client</a>. Chọn nơi nhận trước khi chỉnh âm lượng hoặc gửi thông báo tối đa 400 ký tự. Thử với âm lượng thấp.</li>
+                  <li>Chọn loa đang phát và một loa đích đang rảnh rồi bấm chuyển bài. Vị trí có thể lệch vài giây. ESP32 cần FFmpeg trên máy chủ và bài nội bộ để phát tiếp. Nguồn không hỗ trợ sẽ phát từ đầu.</li>
+                </ol>
+                <p>Thử nói “Loa nào đang phát nhạc?”, “Tắt nhạc tầng một”, “Thông báo riêng cho phòng ngủ rằng đến giờ đi học” hoặc “Chuyển nhạc từ phòng khách sang phòng ngủ”.</p>
+                <p>Thông báo trên nền nhạc cần client mới. ESP32-S3 dùng PSRAM, cần truy cập HTTP tới máy chủ và hỗ trợ đoạn đọc tối đa 45 giây. R1 hạ nhạc nền xuống 25% và tự khôi phục. Client cũ đang phát sẽ được bỏ qua. Mức phần cứng của Android có thể khác phần trăm đã đặt.</p>
+                <p>Nếu chưa có trạng thái, kiểm tra kết nối WebSocket, API và phiên đăng nhập WebUI. Dòng đã nhận lệnh chỉ xác nhận client tiếp nhận yêu cầu.</p>
+              </div>
+            </div>
+          </div>
           <div class="card">
             <br />
             <!-- 
