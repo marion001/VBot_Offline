@@ -4,22 +4,22 @@
     "code_by":  "Vũ Tuyển",
     "designed_by":  "BootstrapMade",
     "status":  "stable",
-    "version":  "1.6.5",
-    "description":  "WebUI 1.6.5 bổ sung phát nhóm, chuyển bài và hỗ trợ cập nhật One Hub.",
+    "releaseDate":  "29/12/2026",
+    "version":  "1.6.8",
+    "description":  "Bổ sung điều khiển Smart TV trong lịch tác vụ và kịch bản giọng nói, quản lý từng loa theo phòng và theo dõi thời gian phản hồi.",
     "changes":  [
                     {
                         "type":  "feature",
-                        "description":  "Chọn nhiều loa và theo dõi trạng thái trong VBot Client."
+                        "description":  "Chọn TV và thao tác điều khiển trong Lịch tác vụ và Kịch bản giọng nói."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Hiển thị tùy chọn chuyển bài từ đầu sang loa khác."
+                        "description":  "Theo dõi kết nối, tiến trình phát và bộ nhớ của từng loa WebSocket khi thiết bị hỗ trợ."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Xác minh firmware và tạm dừng dịch vụ VBot khi nạp One Hub qua WebUI độc lập."
+                        "description":  "Xem thời gian xử lý hội thoại và xóa ngữ cảnh AI còn hiệu lực trong Chẩn đoán VBot."
                     }
                 ],
-    "previousVersion":  "1.6.4",
-    "releaseDate":  "29/12/2026"
+    "previousVersion":  "1.6.5"
 }

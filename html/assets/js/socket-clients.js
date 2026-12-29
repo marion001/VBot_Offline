@@ -128,6 +128,7 @@
  }
  let weekKey;
  function weekly(data){
+   intercomState(data.intercom,data.callHistory);
    const key=JSON.stringify([data.weekly,data.weekly_error]);
    if(weekKey===key)return;
    weekKey=key;
@@ -160,7 +161,7 @@
  }
  get('Weekly').onclick=e=>saveWeek(e.currentTarget,{action:'weekly_save',volume:get('AlarmVolume').value===''?null:get('AlarmVolume').valueAsNumber,mode:get('AlarmMode').value,room:get('Room').value,
    days:Array.from(document.querySelectorAll('.sc-day:checked'),x=>Number(x.value)),at:get('At').value,song:get('LaterSong').value.trim()});
- const defaults={repeat:'none',shuffle:false,night:false,restore:false,day:35,low:15,limit:100,start:'22:00',end:'07:00'};
+ const defaults={quiet:false,quietNight:false,repeat:'none',shuffle:false,night:false,restore:false,day:35,low:15,limit:100,start:'22:00',end:'07:00'};
  const field=k=>get(k[0].toUpperCase()+k.slice(1));
  get('Policy').onclick=()=>{
    const value={};
@@ -221,7 +222,42 @@
  }
  get('Enqueue').onclick=()=>queueAction(target.value,{action:'queue_add',value:get('Song').value.trim()});
  get('RunQueue').onclick=()=>queueAction(target.value,{action:'queue_play'});
+ let incomingId;
+ function intercomState(call,history){
+   if(Array.isArray(history)) get('CallLog').replaceChildren(...history.map(row=>{
+     const item=document.createElement('li');
+     item.textContent=new Date(row.at*1000).toLocaleString('vi-VN')+' · '+row.names.join(' ↔ ')+' · '+row.reason+' · '+row.seconds+' giây';
+     return item;
+   }));
+   incomingId=call?.ringing?call.callee:null;
+   get('Incoming').hidden=!incomingId;
+   get('Line').textContent=call?.names ? (incomingId?'Đang gọi · ':'')+call.names.join(' ↔ ')+' · '+call.seconds+' giây'+(call.talking?' · Đang nói từ '+call.talking:'') : 'Chưa mở phiên';
+   get('Call').disabled=!!call?.names;
+ }
+ async function intercom(action){
+   get('CallError').textContent='';
+   try{
+     const res=await fetch('includes/php_ajax/Client_Control.php',headers({action,id:['intercom_accept','intercom_reject'].includes(action)?incomingId:target.value,peer:get('Peer').value,operation_id:operation()}));
+     const data=await res.json();
+     if(!data.success)throw Error(data.message||'Chưa xác nhận được lệnh.');
+     intercomState(data.intercom,data.callHistory);
+   }catch(e){get('CallError').textContent=e.message;}
+ }
+ get('Call').onclick=()=>intercom('intercom_start');
+ get('Accept').onclick=()=>intercom('intercom_accept');
+ get('Reject').onclick=()=>intercom('intercom_reject');
+ get('Hang').onclick=()=>intercom('intercom_stop');
+ let peerKey;
  function show(){
+   {const peer=get('Peer'),saved=peer.value;
+   const choices=rows.filter(r=>r.id!==target.value&&r.control).map(r=>[r.name,r.id]);
+   const key=JSON.stringify(choices);
+   if(key!==peerKey){
+     peerKey=key;
+     peer.replaceChildren(new Option('Loa chủ','@master'),...choices.map(([name,id])=>new Option(name,id)));
+     if([...peer.options].some(x=>x.value===saved))peer.value=saved;
+   }
+   }
    renderQueue();
    get('Counts').textContent=rows.length+' loa Client kết nối · '+rows.filter(r=>r.playback==='playing').length+' đang phát';
    const timeline=rows.flatMap(r=>(r.events||[]).map(ev=>({...ev,name:r.name}))).sort((a,b)=>b.ts-a.ts).slice(0,30);

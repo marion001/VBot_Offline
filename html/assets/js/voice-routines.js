@@ -203,10 +203,15 @@
         if (step.type==='action') {
             const actions = {...options.actions};
             for (const legacy of urlActions.filter(action=>action!=='play_url')) delete actions[legacy];
-            const selected = urlActions.includes(step.action) ? 'play_url' : step.action;
+            const tv = step.action?.startsWith('tv:') ? window.vbotTvField?.(step.action) : null;
+            const selected = tv ? step.action.split(':').slice(0,3).join(':') : urlActions.includes(step.action) ? 'play_url' : step.action;
+            if(tv){
+                tv.dataset.field='tvArgument';
+                tv.setAttribute('value',tv.value);
+            }
             if (!actions[selected]) actions[selected] = 'Nguồn/thao tác đã lưu: '+selected;
             if(['media_toggle','conversation_toggle','wakeup_reply_toggle'].includes(step.action) && !actions[step.action]) actions[step.action]=step.action==='media_toggle'?'Đảo bật/tắt phát nhạc':step.action==='conversation_toggle'?'Đảo bật/tắt chế độ hội thoại':'Đảo bật/tắt câu phản hồi';
-            return `<label class="form-label">Thao tác</label><div class="mb-2">${searchableActionSelect(actions,selected)}</div>${isToggleAction(step)?toggleFallbackSelect(step.toggle_fallback):''}${actionMediaFields(step)}`;
+            return `<label class="form-label">Thao tác</label><div class="mb-2">${searchableActionSelect(actions,selected)}</div>${tv?tv.outerHTML:''}${isToggleAction(step)?toggleFallbackSelect(step.toggle_fallback):''}${actionMediaFields(step)}`;
         }
         if (step.type==='tuya_local') {
             const tuyaEntries=Array.isArray(options.tuyaEntries)?options.tuyaEntries:[];
@@ -275,12 +280,15 @@
                 ${eventFields(routine)}
                 ${conditionFields(routine)}
             </div>
+            <div class="row g-2 mt-2"><label class="col-md-6">Điều kiện loa khi bắt đầu<select class="form-select" data-rfield="room_state">${selectOptions({any:'Không giới hạn',online:'Đã kết nối',idle:'Đang rảnh',playing:'Đang phát',paused:'Tạm dừng'},routine.room_state||'any')}</select></label>
+            <label class="col-md-6">Tên loa hoặc phòng có một loa<input class="form-control" data-rfield="room_name" maxlength="100" value="${escape(routine.room_name||'')}"></label></div>
             <div class="mt-3">${routine.steps.map((step, number) => `<div class="border rounded p-3 mb-2" data-step="${number}">
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2"><strong>Bước ${number+1}</strong>
                     <select class="form-select w-auto border-success" data-field="type" aria-label="Loại bước">${selectOptions(types,step.type)}</select>
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-command="up" ${number===0?'disabled':''} aria-label="Đưa bước lên">↑</button>
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-command="down" ${number===routine.steps.length-1?'disabled':''} aria-label="Đưa bước xuống">↓</button>
                     <button type="button" class="btn btn-outline-danger btn-sm" data-command="delete-step">Xóa bước</button></div>${stepFields(step)}
+                ${number?'<label class="mt-2"><input type="checkbox" data-field="parallel" '+(step.parallel?'checked':'')+'> Chạy cùng bước trước (tối đa 4 thiết bị HASS, Tuya hoặc TV có ID riêng)</label>':''}
                 </div>`).join('')}</div>
             <div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-outline-primary" data-command="add-step">Thêm bước</button>
                 <button type="button" class="btn btn-outline-secondary" data-command="duplicate">Nhân bản kịch bản</button>
@@ -363,6 +371,10 @@
             if (key==='type') { routine.steps[index] = defaults(target.value); render(); }
             else {
                 const step = routine.steps[index];
+                if (step.type==='action' && key==='tvArgument') {
+                    step.action=step.action.split(':').slice(0,3).join(':')+':'+target.value.trim().normalize('NFC');
+                    setDirty();return;
+                }
                 if (step.type==='tuya_local' && key==='tuya_entry') {
                     let selection=[];
                     try { selection=JSON.parse(target.value); } catch (_) {}
@@ -370,7 +382,7 @@
                     step.entry_key=Array.isArray(selection)?String(selection[1] || ''):'';
                     setDirty(); render(); return;
                 }
-                step[key] = target.type==='number'?(target.value===''?null:Number(target.value)):
+                step[key] = target.type==='checkbox'?target.checked:target.type==='number'?(target.value===''?null:Number(target.value)):
                     ['path','url'].includes(key)?target.value.trim():target.value.trim().normalize('NFC');
                 if (step.type==='home_assistant' && key==='entity_id') showHassResults(target);
                 if (step.type==='tuya_local' && key==='action') render();
@@ -402,6 +414,12 @@
     }
     async function save() {
         if (!ready || busy) return;
+        for(const input of byId('routineCards').querySelectorAll('[data-tv-min]')){
+            if(!input.checkValidity() || (Number(input.dataset.tvMin)<0 && input.valueAsNumber===0)){
+                notice('Kiểm tra giá trị TV. '+input.placeholder+' (mức thay đổi và thời gian tua phải khác 0).',false);
+                return;
+            }
+        }
         busy=true; byId('routineCards').inert=true; byId('routineAdd').disabled=true;
         const endLoading=beginLoading();
         try {

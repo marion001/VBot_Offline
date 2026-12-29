@@ -49,6 +49,7 @@ try {
     }
     // Chỉ chạy CLI nếu chưa gửi được yêu cầu. Không lặp lệnh khi API bị timeout.
     if ($fallback) {
+        if (in_array($data['action'],['history','history_clear'],true)) throw new RuntimeException('Lịch sử cần VBot và API đang chạy.');
         if (in_array($data['command']??'', ['sleep','sleep_at','sleep_query','wake','wake_at','wake_query'],true)) throw new RuntimeException('Hẹn giờ cần VBot và API đang chạy.');
         if ($data['action']==='pin' || ($data['action']==='pair' && ($data['protocol']??'')==='android_tv'))
             throw new RuntimeException('Bật VBot và API để ghép mã Android TV. Lệnh thông thường vẫn dùng được qua CLI.');

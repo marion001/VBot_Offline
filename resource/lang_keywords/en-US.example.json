@@ -97,6 +97,10 @@
       "ai_unavailable": "Sorry, I can't reach the AI server right now.",
       "no_response": "Sorry, no response was received for this request.",
       "no_text": "No text response was returned.",
+      "client_command": "Sending a command to the client speaker.",
+      "client_disabled": "Client speaker connections are disabled.",
+      "client_volume_range": "Choose a volume between 0 and 100 percent.",
+      "client_announce_failed": "Could not create the announcement. Try again with up to 400 characters.",
       "request_replaced": "The request was replaced by a newer request."
     },
     "home_assistant": {

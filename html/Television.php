@@ -124,6 +124,12 @@ header('Cache-Control: no-store');
 <div id="tvTyping" class="mb-3">
 <label for="tvText" class="form-label">Nhập vào ô đang chọn trên Android TV</label>
 <div class="input-group"><input class="form-control" id="tvText" autocomplete="off" maxlength="64" placeholder="nhac tre"><button class="btn btn-outline-primary" id="tvType">Gửi phím</button></div>
+<div id="tvTypingHint" class="form-text text-primary text-break" aria-live="polite"></div>
+<details class="border rounded mt-2 p-2">
+<summary class="text-primary">Bàn phím ảo</summary>
+<div id="tvKeyboard" class="mx-auto mt-2" style="max-width:31rem" role="group" aria-label="Soạn văn bản cho TV"></div>
+<small class="text-muted">Các phím chỉ sửa nội dung trên trang này. Nhấn Gửi phím để nhập lên TV.</small>
+</details>
 <div class="form-text">Chọn ô nhập trên TV trước. Dùng chữ thường không dấu, số, khoảng trắng, dấu chấm hoặc gạch ngang. Không nhập mật khẩu. Để tìm tiếng Việt có dấu, dùng ô YouTube bên dưới.</div></div>
 <label for="tvMedia" class="form-label">Tên video, ID YouTube hoặc liên kết MP3</label>
 <input class="form-control mb-2" id="tvMedia" maxlength="250" placeholder="Nhạc trẻ remix">
@@ -160,16 +166,26 @@ header('Cache-Control: no-store');
 <h5 class="card-title"><i class="bi bi-mic"></i> Hướng dẫn điều khiển TV bằng giọng nói</h5>
 <p>Chọn thiết bị ở mục Điều khiển và ghép đôi. Gọi VBot rồi nói một trong các câu sau.</p>
 <div id="tvVoiceGuide" class="accordion accordion-flush"></div>
-<div class="alert alert-info mt-3 mb-0">Sau một lệnh thành công, bạn có thể gọi VBot và nói ngắn gọn “Tăng âm lượng”, “Tua tiến 30 giây”, “Đang phát bài gì?”, “Hẹn 30 phút nữa tắt”, “Hủy hẹn tắt” hoặc “Phát tiếp” trong thời gian ghi nhớ TV (mặc định 90 giây). Dừng hoặc tắt TV sẽ kết thúc lượt ghi nhớ.</div>
+<div class="alert alert-info mt-3 mb-0">Sau một lệnh thành công, bạn có thể gọi VBot và nói ngắn gọn “Tăng âm lượng”, “Tua tiến 30 giây”, “Đang phát bài gì?”, “Hẹn 30 phút nữa tắt”, “Hủy hẹn tắt” hoặc “Phát tiếp” trong thời gian ghi nhớ TV (mặc định 90 giây). Bạn cũng có thể nói “Mở YouTube”, “Tắt đi” hoặc “Quên tivi”. Mỗi loa nhớ riêng. Dừng hoặc tắt TV sẽ kết thúc lượt ghi nhớ.</div>
 <p class="form-text mb-0">Nếu nhiều TV cùng phòng, hãy đặt tên riêng như “Tivi cạnh cửa”. VBot ưu tiên tên bắt đầu bằng “Tivi”, sau đó đến tên khác đầu tiên, phòng và cuối cùng là tên thiết bị.</p>
 </div></div></div>
-</div></section></main>
+</div></section><details class="card card-body py-3 mb-3">
+<summary class="fw-bold text-primary">Lịch sử điều khiển TV</summary>
+<p class="form-text">Giữ tối đa 80 lượt trong bộ nhớ khi bật ghi nhật ký TV. Tự xóa khi VBot dừng. Không ghi lần đọc trạng thái thành công.</p>
+<div><button type="button" class="btn btn-outline-primary btn-sm" id="tvHistory">Tải lịch sử</button>
+<button type="button" class="btn btn-outline-danger btn-sm" id="tvClearHistory">Xóa lịch sử</button></div>
+<div id="tvEvents" class="mt-2 overflow-auto" style="max-height:22rem" role="status"></div>
+</details>
+</main>
 <?php include 'html_footer.php';include 'html_js.php'; ?>
 <script>
 (()=>{
 const el=id=>document.getElementById(id), form=el('tvEditor'), target=el('tvTarget'), proto=el('tvProtocol');
 const protocols={android_tv:'Android TV / Google TV',google_cast:'Google Cast',samsung:'Samsung Tizen',lg_webos:'LG webOS',sony:'Sony BRAVIA IP',dlna:'DLNA',ir:'IR qua One Hub'};
 const labels={status:'Trạng thái',power_on:'Bật',power_off:'Tắt',volume_down:'Giảm âm',volume_up:'Tăng âm',mute:'Tắt tiếng',play:'Phát',pause:'Tạm dừng',stop:'Dừng',next:'Bài sau',previous:'Bài trước',home:'Trang chủ',back:'Quay lại',left:'←',up:'↑',ok:'OK',down:'↓',right:'→'};
+ const supportLabels={...labels,youtube:'YouTube',open_app:'Mở ứng dụng',channel_up:'Kênh sau',channel_down:'Kênh trước',
+  adjust_volume:'Chỉnh âm lượng tương đối',set_volume:'Đặt mức âm lượng',text:'Nhập chữ',search:'Tìm kiếm',digit:'Phím số',
+  channel:'Chọn kênh',input:'Nguồn vào',hdmi:'HDMI',forward:'Tua tiến',rewind:'Tua lùi',play_url:'Phát liên kết',seek:'Tua theo thời gian'};
 let devices=[],caps={},appsAvailable={},nativeApps={},editing='',identity='',busy=false;
 let stream,hold,volumeEdited=false;
 function snapshot(d){
@@ -454,9 +470,6 @@ function render(){
   for(const p of (proto.value?[proto.value]:d.protocols))for(const k of (p==='ir'?Object.keys(d.ir):caps[p]||[]))available.add(k);
   if(d.mac&&!proto.value)available.add('power_on');
  }
- const supportLabels={...labels,youtube:'YouTube',open_app:'Mở ứng dụng',channel_up:'Kênh sau',channel_down:'Kênh trước',
-  adjust_volume:'Chỉnh âm lượng tương đối',set_volume:'Đặt mức âm lượng',text:'Nhập chữ',search:'Tìm kiếm',digit:'Phím số',
-  channel:'Chọn kênh',input:'Nguồn vào',hdmi:'HDMI',forward:'Tua tiến',rewind:'Tua lùi',play_url:'Phát liên kết',seek:'Tua theo thời gian'};
  const support=el('tvSupport');
  support.hidden=!d;
  const list=support.querySelector('div');
@@ -471,6 +484,7 @@ function render(){
  renderRemote(available);
  el('tvTyping').hidden=!available.has('text');
  el('tvText').value='';
+ updateTyping();
  el('tvSearch').hidden=!available.has('search');
  el('tvQuieter').hidden=el('tvLouder').hidden=!available.has('adjust_volume');
  el('tvPlaying').hidden=!available.has('status');
@@ -608,7 +622,62 @@ el('tvSearch').onclick=()=>control('search',el('tvMedia').value.trim());
 el('tvPlaying').onclick=()=>control('now_playing');
 el('tvQuieter').onclick=()=>control('adjust_volume',-5);
 el('tvLouder').onclick=()=>control('adjust_volume',5);
-el('tvType').onclick=()=>control('text',el('tvText').value);
+function tvPlainKeys(value){
+ return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+}
+function updateTyping(){
+ const input=el('tvText'), text=tvPlainKeys(input.value);
+ const valid=/^[a-z0-9 .-]{1,64}$/.test(text);
+ el('tvTypingHint').textContent=!input.value?'':!valid?'Có ký tự không hỗ trợ. Hãy sửa trước khi gửi.':
+   (text===input.value?'':'Sẽ gửi “'+text+'” · ')+text.length+'/64';
+ return valid?text:'';
+}
+el('tvText').oninput=updateTyping;
+el('tvType').onclick=()=>{
+ const text=updateTyping();
+ if(text) return control('text',text);
+ el('tvText').focus();
+};
+el('tvText').onkeydown=e=>{
+ if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();el('tvType').click();}
+};
+for(const keys of ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm.-',['Xóa hết','Khoảng trắng','Xóa ký tự']]){
+ const row=document.createElement('div');
+ row.className='d-flex gap-1 mb-1 justify-content-center';
+ for(const key of keys){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='btn btn-sm btn-outline-secondary flex-fill px-0';
+  btn.style.minHeight='40px';btn.textContent=key;
+  btn.onclick=()=>{
+   const input=el('tvText');
+   let a=input.selectionStart,b=input.selectionEnd;
+   let insert=key.length===1?key:key==='Khoảng trắng'?' ':'';
+   if(key==='Xóa hết'){a=0;b=input.value.length;}
+   if(key==='Xóa ký tự'&&a===b&&a>0)a-=Array.from(input.value.slice(0,a)).pop().length;
+   if(input.value.length-b+a+insert.length<=64)input.setRangeText(insert,a,b,'end');
+   updateTyping();
+  };
+  row.append(btn);
+ }
+ el('tvKeyboard').append(row);
+}
+async function showHistory(clear){
+ if(clear&&!confirm('Xóa lịch sử điều khiển tất cả TV?'))return;
+ const box=el('tvEvents');
+ box.textContent='Đang tải…';
+ const data=await send({action:clear?'history_clear':'history'});
+ if(!data?.events){box.textContent='Chưa đọc được lịch sử. Kiểm tra VBot và API.';return;}
+ box.textContent=!data.enabled?'Đang tắt ghi nhật ký TV.':data.events.length?'':'Chưa có lệnh.';
+ for(const e of data.events){
+  const line=document.createElement('div'),tv=devices.find(d=>d.id===e.id);
+  line.className='border-bottom py-2 '+(e.success?'':'text-danger');
+  line.textContent=[new Date(e.at*1000).toLocaleString('vi-VN'),tv?.spoken_name||tv?.name||e.id||'TV',
+   supportLabels[e.command]||e.command,e.protocol,e.ms+' ms',e.success?'Đã gửi':'Chưa xác nhận'].filter(Boolean).join(' · ');
+  box.append(line);
+ }
+}
+el('tvHistory').onclick=()=>showHistory(false);
+el('tvClearHistory').onclick=()=>showHistory(true);
 el('tvAllOff').onclick=()=>{if(confirm('Tắt tất cả TV đã lưu?'))control('all_off')};
 el('tvClose').onclick=async()=>{
  el('tvLive').checked=false;watch();

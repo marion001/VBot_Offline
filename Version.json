@@ -2,22 +2,26 @@
     "projectName":  "Program VBot Offline",
     "author":  "Vũ Tuyển",
     "status":  "stable",
-    "version":  "1.6.5",
+    "releaseDate":  "29/12/2026",
+    "version":  "1.6.8",
+    "description":  "Điều khiển TV theo lịch hoặc kịch bản giọng nói, quản lý nhạc theo phòng và giảm độ trễ tiếng báo đánh thức sau khi khởi động.",
     "changes":  [
                     {
-                        "type":  "fix",
-                        "description":  "Giữ tên và khả năng điều khiển loa khi Phicomm R1 báo thay đổi âm lượng."
+                        "type":  "feature",
+                        "description":  "Điều khiển nhạc theo phòng, chuyển bài giữa các loa và hẹn giờ dừng nhạc."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Phát nhóm và chuyển bài giữa các loa WebSocket."
+                        "description":  "Chạy lệnh TV từ lịch tác vụ và kịch bản giọng nói."
                     },
                     {
-                        "type":  "fix",
-                        "description":  "Hạn chế lệnh nguồn trùng và giữ lịch tắt khi TV từ chối lệnh."
+                        "type":  "feature",
+                        "description":  "Rút ngắn thời gian chờ tiếng báo trong lần đánh thức đầu tiên sau khi khởi động."
+                    },
+                    {
+                        "type":  "feature",
+                        "description":  "Giữ lựa chọn tiếp tục chạy VBot khi Porcupine không khởi tạo được."
                     }
                 ],
-    "previousVersion":  "1.6.4",
-    "releaseDate":  "29/12/2026",
-    "description":  "Sửa lỗi picovoice, cải thiện điều khiển loa Client và Smart TV."
+    "previousVersion":  "1.6.5"
 }

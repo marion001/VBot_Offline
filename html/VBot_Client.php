@@ -232,6 +232,21 @@ if ($Config['contact_info']['user_login']['active']) {
             <h6 class="mt-3">Lịch đang chờ trên các loa</h6>
             <ul id="scUpcoming" class="list-group list-group-flush small text-break"></ul>
           </div>
+          <details class="border rounded p-3 my-3">
+            <summary class="fw-bold text-primary"><i class="bi bi-telephone"></i> Liên phòng (Beta)</summary>
+            <p class="mt-2">Chọn loa Client ở trên và loa thứ hai bên dưới. Dừng nhạc, bật phát PCM trên Client và báo cho cả hai phòng trước khi mở phiên.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <select class="form-select w-auto" id="scPeer" aria-label="Loa thứ hai"></select>
+              <button type="button" id="scCall" class="btn btn-success">Mở phiên 2 phút</button>
+              <button type="button" id="scHang" class="btn btn-outline-danger">Kết thúc</button>
+            </div>
+            <div class="my-2 fw-bold" role="status" id="scLine"></div>
+            <div id="scIncoming" hidden><button type="button" class="btn btn-success" id="scAccept">Nhận cuộc gọi</button> <button type="button" class="btn btn-outline-danger" id="scReject">Từ chối</button></div>
+            <p class="form-text">Nói “Gọi loa Khu Bếp”, “Gọi phòng ngủ” hoặc “Gọi loa chủ”. Trong 25 giây, loa đích có thể trả lời “Nhận cuộc gọi” hoặc “Từ chối cuộc gọi”. Trên Client đã cập nhật, nhấn ngắn nút đánh thức để nhận hoặc giữ để từ chối.</p>
+            <details><summary>Lịch sử 30 cuộc gần nhất</summary><ol id="scCallLog"></ol></details>
+            <div class="form-text">Đánh thức VBot tại loa muốn nói, ra lệnh “Nói liên phòng”, đợi nhận dạng xong rồi nói tối đa 6 giây. Bên kia làm tương tự để trả lời. Dùng “Kết thúc liên phòng” hoặc nút Kết thúc để ngắt.</div>
+            <div class="text-danger" role="alert" id="scCallError"></div>
+          </details>
           <fieldset id="scControls" disabled>
             <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
               <label for="scVolume">Âm lượng</label>
@@ -255,6 +270,8 @@ if ($Config['contact_info']['user_login']['active']) {
                   <div class="d-flex flex-wrap gap-3 my-2">
                     <label>Lặp <select class="form-select" id="scRepeat"><option value="none">Không lặp</option><option value="one">Bài đầu</option><option value="all">Tất cả</option></select></label>
                     <label><input type="checkbox" id="scShuffle"> Ngẫu nhiên (trừ lặp bài đầu)</label>
+                    <label><input type="checkbox" id="scQuietNight"> Không làm phiền theo giờ bắt đầu và kết thúc đêm</label>
+                    <label><input type="checkbox" id="scQuiet"> Không làm phiền · Bỏ qua thông báo gửi theo phòng, nhóm hoặc toàn nhà. Báo thức vẫn hoạt động.</label>
                     <label><input type="checkbox" id="scRestore"> Phát tiếp trong 6 giờ sau mất điện (loa hỗ trợ tua)</label>
                     <label>Giới hạn (%)<input type="number" class="form-control" min="0" max="100" id="scLimit"></label>
                     <label><input type="checkbox" id="scNight"> Đặt âm lượng theo giờ</label>
@@ -286,7 +303,7 @@ if ($Config['contact_info']['user_login']['active']) {
             </fieldset>
           </fieldset>
         </div></section>
-        <script defer src="assets/js/socket-clients.js?v=173"></script>
+        <script defer src="assets/js/socket-clients.js?v=175c"></script>
         <div class="vbot-client-toolbar" id="vbot-client-toolbar" aria-label="Tìm kiếm và lọc VBot Client">
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-lg">

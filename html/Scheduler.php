@@ -190,6 +190,7 @@ include 'html_head.php';
   include 'html_sidebar.php';
   ?>
   <main id="main" class="main">
+    <div class="alert alert-info mt-3">Để hẹn giờ nhiều thiết bị, tạo <a href="Voice_Routines.php">kịch bản</a> rồi chọn kịch bản trong tác vụ VBot. Điều kiện loa được kiểm tra khi bắt đầu. Các bước song song hoàn tất trước nhóm tiếp theo.</div>
     <div class="pagetitle">
       <h1>Lên Lịch: Báo Thức, Lời Nhắc, Thông Báo (Scheduler) <i class="bi bi-question-circle-fill" onclick="show_message('Để Bật hoặc Tắt sử dụng cần thiết lập trong tab <b>Cấu Hình Config</b>')"></i></h1>
       <nav>
@@ -920,6 +921,7 @@ include 'html_head.php';
 
         #Lưu toàn bộ dữ liệu vào file JSON đúng một lần.
         // Lưu các lịch hệ thống độc lập; cấu trúc cũ bên trên vẫn được giữ để tương thích ngược.
+        $invalidTvSchedule=false;
         $posted_system_schedules = isset($_POST['system_task_schedules']) && is_array($_POST['system_task_schedules']) ? $_POST['system_task_schedules'] : [];
         $independent_system_task_keys = array_merge($system_task_keys, ['vbot_action', 'send_notify_upgrade_vbot_home_assistant']);
         $grouped_system_schedules = array_fill_keys($independent_system_task_keys, []);
@@ -945,6 +947,14 @@ include 'html_head.php';
           } elseif ($task_key === 'mic_on_off') {
             $parameter = in_array($parameter, ['on', 'off'], true) ? $parameter : 'off';
           } elseif ($task_key === 'vbot_action') {
+            if (is_string($parameter) && strpos($parameter,'tv:')===0) {
+              $tvParts=explode(':',$parameter);
+              if (isset(vbotTvPresets()[$tvParts[2]??''][3]) && count($tvParts)===3) {
+                $arg=$schedule_option['parameter']??'';
+                $parameter.=':'.(is_string($arg)?trim($arg):'');
+              }
+              if (!vbotTvActionValid($parameter)) $invalidTvSchedule=true;
+            }
             $parameter = vbotSchedulerNormalizeAction($Config, $parameter);
           } else {
             $parameter = null;
@@ -989,7 +999,9 @@ include 'html_head.php';
         }
 
         $encoded_schedule = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($encoded_schedule === false) {
+        if ($invalidTvSchedule) {
+          $errorMessages[]='Chưa lưu lịch. Kiểm tra tên nội dung hoặc giới hạn giá trị của lệnh TV.';
+        } elseif ($encoded_schedule === false) {
           $save_error = "Không thể mã hóa dữ liệu Scheduler: " . json_last_error_msg();
           $errorMessages[] = $save_error;
           error_log($save_error);
@@ -1372,6 +1384,11 @@ include 'html_head.php';
           $vbotActionOptions = vbotSchedulerActionOptions($Config);
           foreach ($independentSystemSchedules as $savedSchedule) {
             $savedAction = (string)($savedSchedule['slots'][0]['parameter'] ?? $savedSchedule['parameter'] ?? '');
+            if (vbotTvActionValid($savedAction)) {
+              $parts=explode(':',$savedAction);
+              $base=implode(':',array_slice($parts,0,3));
+              $vbotActionOptions[$base] = $vbotActionOptions[$base] ?? ('TV đã lưu · '.$parts[1].' · '.vbotTvPresets()[$parts[2]][0]);
+            }
             if (($savedSchedule['task'] ?? '') === 'vbot_action' && preg_match('/^toggle:(?:tuya|hass):[A-Za-z0-9_-]+(?::(?:on|off))?$/D', $savedAction) && !isset($vbotActionOptions[$savedAction])) {
               $vbotActionOptions[$savedAction] = 'Thao tác đảo trạng thái đã lưu';
             }
@@ -1401,6 +1418,9 @@ include 'html_head.php';
             <div class="card-body">
               <h5 class="card-title"><i class="bi bi-calendar2-plus"></i> Quản Lý Các Lịch Tác Vụ Độc Lập</h5>
               <p class="text-muted">Mỗi lịch bên dưới có loại tác vụ, thời gian, chế độ chạy và điều kiện riêng. Dữ liệu lịch cũ vẫn được hỗ trợ.</p>
+              <?php if (!empty($Config['television']['active'])): ?>
+              <p class="form-text">Tìm “TV” hoặc tên phòng trong danh sách tác vụ. Chọn <a href="Television.php">TV đã lưu</a> để cố định thiết bị. Thời gian hẹn bật/tắt tính từ lúc lịch chạy. Nhập số âm để giảm âm lượng hoặc tua lùi.</p>
+              <?php endif; ?>
               <div id="system-task-schedule-changes"></div>
               <div id="system-task-schedules-container">
                 <?php foreach ($independentSystemSchedules as $systemScheduleIndex => $systemSchedule):
@@ -1408,8 +1428,9 @@ include 'html_head.php';
                   $systemSlot = $systemSlots[0] ?? ['time'=>(($systemSchedule['time'][0] ?? '')), 'parameter'=>($systemSchedule['parameter'] ?? '')];
                   $systemTask = $systemSchedule['task'] ?? 'change_volume';
                   $legacyVbotActionMap = ['play_all_music_local'=>'play_all_local','stop_media_player'=>'media_stop','restart_vbot'=>'restart_vbot','reboot_os'=>'reboot_os'];
+                  $savedTv=(string)($systemSlot['parameter']??$systemSchedule['parameter']??'');
                   $systemTaskSelectValue = $systemTask === 'vbot_action'
-                    ? 'vbot_action:'.((string)($systemSlot['parameter'] ?? $systemSchedule['parameter'] ?? 'none'))
+                    ? 'vbot_action:'.(vbotTvActionValid($savedTv)?implode(':',array_slice(explode(':',$savedTv),0,3)):($systemSlot['parameter'] ?? $systemSchedule['parameter'] ?? 'none'))
                     : (isset($legacyVbotActionMap[$systemTask]) ? 'vbot_action:'.$legacyVbotActionMap[$systemTask] : $systemTask); ?>
                   <div class="card border-success mb-3 system-task-schedule-card" data-toggle-fallback="<?= htmlspecialchars((string)($systemSlot['toggle_fallback'] ?? $systemSchedule['toggle_fallback'] ?? 'error')) ?>">
                     <div class="card-body">
@@ -2144,6 +2165,7 @@ render_system_scheduler_options(
     </div>
     </section>
   </main>
+  <?php require __DIR__.'/includes/TvActionFields.php'; ?>
   <!-- Modal hiển thị tệp Config.json -->
   <div class="modal fade" id="openModalBtn_lichthongbao" tabindex="-1" role="dialog" aria-labelledby="modalLabel_Config" aria-hidden="true">
     <div class="modal-dialog" id="modal_dialog_show_Home_Assistant" role="document">
@@ -3156,7 +3178,12 @@ function updateSystemTaskParameter(card) {
     if (task.startsWith('vbot_action:')) {
         const action = task.substring('vbot_action:'.length) || 'none';
         wrap.innerHTML = '<input type="hidden" class="system-task-parameter" name="' + name + '" value=""><div class="form-control bg-light text-muted">Không cần tham số</div>';
-        wrap.querySelector('.system-task-parameter').value = action;
+        const tvField=window.vbotTvField(oldValue.startsWith(action+':')?oldValue:action);
+        if(tvField){
+            tvField.name=name;
+            tvField.classList.add('system-task-parameter');
+            wrap.replaceChildren(tvField);
+        }else wrap.querySelector('.system-task-parameter').value = action;
     } else if (task === 'mic_on_off') {
         wrap.innerHTML = '<select class="form-select border-warning system-task-parameter" name="' + name + '"><option value="on">Bật Mic</option><option value="off">Tắt Mic</option></select>';
         wrap.querySelector('select').value = (oldValue === 'on' || oldValue === 'off') ? oldValue : 'off';
@@ -3336,6 +3363,13 @@ function validateFormVBot(event) {
         firstInvalidTime.scrollIntoView({behavior: 'smooth', block: 'center'});
         setTimeout(() => firstInvalidTime.focus(), 350);
         return false;
+    }
+    for (const input of document.querySelectorAll('.system-task-parameter[data-tv-min]')) {
+        if (!input.checkValidity() || (Number(input.dataset.tvMin)<0 && input.valueAsNumber===0)) {
+            show_message('Kiểm tra giá trị TV. '+input.placeholder+' (mức thay đổi và thời gian tua phải khác 0).');
+            input.focus();
+            return false;
+        }
     }
     const requiredInputs = document.querySelectorAll('input[required], select[required], textarea[required]');
     let firstEmptyInput = null;

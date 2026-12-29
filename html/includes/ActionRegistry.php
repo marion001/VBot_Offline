@@ -10,14 +10,29 @@ function vbotTvPresets(): array {
 }
 
 function vbotTvActionValid(string $value): bool {
-  return preg_match('/^tv:(?:default|[0-9a-f]{32}):([a-z0-9_]{1,32})$/D',$value,$m)
-    && isset(vbotTvPresets()[$m[1]]);
+  if (!preg_match('/^tv:(?:default|[0-9a-f]{32}):([a-z0-9_]{1,32})(?::([^:]*))?$/D',$value,$m)) return false;
+  $entry=vbotTvPresets()[$m[1]]??null;
+  if (!$entry) return false;
+  if (!isset($entry[3])) return !isset($m[2]);
+  $arg=$m[2]??'';
+  $spec=$entry[3];
+  if ($spec==='text') return trim($arg)!=='' && preg_match('/^[\p{L}\p{N}_ .,+!?()-]{1,120}$/uD',$arg);
+  return preg_match('/^-?[0-9]{1,4}$/D',$arg) && (int)$arg >= $spec[0] && (int)$arg <= $spec[1]
+    && ($spec[0]>=0 || (int)$arg!==0);
 }
 
-function vbotTvActionOptions(array $config): array {
+function vbotTvActionOptions(array $config, bool $withInputs=false): array {
   if (empty($config['television']['active'])) return [];
   $options=[];
-  foreach (vbotTvPresets() as $key=>$item) $options['tv:default:'.$key]='TV mặc định · '.$item[0];
+  $presets=array_filter(vbotTvPresets(),static function($row) use ($withInputs){return $withInputs || !isset($row[3]);});
+  if (!$withInputs) {
+    foreach (['volume'=>[10,25,50,75],'delta'=>[-10,10],'seek'=>[-30,30],'timer'=>[15,90],'wake'=>[15,30,60]] as $code=>$values) {
+      $row=vbotTvPresets()[$code]??null;
+      if (!isset($row[3])) continue;
+      foreach ($values as $value) $presets[$code.':'.$value]=[$row[0].' · '.$value,$row[1]];
+    }
+  }
+  foreach ($presets as $key=>$item) $options['tv:default:'.$key]='TV mặc định · '.$item[0];
   $port=(int)($config['api']['port']??0);
   if (empty($config['api']['active']) || !$port || !function_exists('curl_init')) return $options;
   $headers=['Content-Type: application/json'];
@@ -38,9 +53,16 @@ function vbotTvActionOptions(array $config): array {
       $keys=$protocol==='ir'?array_keys($device['ir']??[]):($data['caps'][$protocol]??[]);
       foreach ($keys as $key) $available[$key]=true;
     }
-    if (!empty($device['mac'])) $available['power_on']=true;
+    if (!empty($device['mac'])) $available['power_on']=$available['wake']=true;
     if (isset($available['power_off'])) $available['sleep']=true;
-    foreach (vbotTvPresets() as $key=>$item) {
+    foreach ($presets as $key=>$item) {
+      if ($item[1]==='open_app' && !in_array('android_tv',$device['protocols']??[],true)) {
+        $supported=false;
+        foreach ($device['protocols']??[] as $proto) {
+          if (in_array($item[2],$data['native_apps'][$proto]??[],true)) $supported=true;
+        }
+        if (!$supported) continue;
+      }
       if (isset($available[$item[1]])) $options['tv:'.$id.':'.$key]='TV · '.$label.' · '.$item[0];
     }
   }
@@ -74,14 +96,14 @@ function vbotActionRegistryStates(): array
   return $states;
 }
 
-function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=false): array
+function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=false, bool $withInputs=false): array
 {
   static $requestCache = [];
   $root = dirname(__DIR__, 2);
   $btStatusPath = '/run/vbot-bt-source-status.json';
   $btVoicePath = $root.'/resource/bluetooth/voice_commands.json';
   $cacheKey = hash('sha256', serialize([
-    $includeDeviceActions,
+    $includeDeviceActions, $withInputs,
     $Config['television']['active'] ?? false,
     $Config['api']['port'] ?? null,
     $Config['smart_config']['led']['led_type'] ?? '',
@@ -121,7 +143,7 @@ function vbotActionRegistryOptions(array $Config, bool $includeDeviceActions=fal
     }
   }
   if (!$includeDeviceActions) return $options;
-  $options+=vbotTvActionOptions($Config);
+  $options+=vbotTvActionOptions($Config,$withInputs);
   $btVoiceCfg = is_file($btVoicePath) && (@filesize($btVoicePath) ?: 0) <= 262144
     ? json_decode((string)@file_get_contents($btVoicePath), true) : [];
   $btSavedEntries = [];

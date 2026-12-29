@@ -195,8 +195,12 @@ include 'html_head.php';
 <hr/>Hướng Dẫn Cấu Hình Ban Đầu: <a href="https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M/edit" target="_blank">https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M</a>
               </div>
 
-              <div class="card mb-3" id="television"><div class="card-body">
-                <h5 class="card-title">VBot Smart TV · Cài đặt và điều khiển</h5>
+              <div class="card accordion mb-3" id="television">
+                <div class="card-body">
+                  <h5 class="card-title p-0 mb-0">
+                    <button type="button" class="accordion-button collapsed fw-bold" data-bs-toggle="collapse" data-bs-target="#collapse_television" aria-expanded="false" aria-controls="collapse_television">VBot Smart TV · Cài đặt và điều khiển</button>
+                  </h5>
+                  <div id="collapse_television" class="accordion-collapse collapse">
                 <ol>
                   <li>Đặt TV và loa trong cùng mạng LAN. Bật điều khiển từ xa trên TV. Trong <a href="Config.php#accordion_television">Cấu hình</a>, bật Television, lưu và khởi động lại VBot.</li>
                   <li>Qua SSH bằng tài khoản chạy VBot, kiểm tra thư viện bằng <code>bash ~/VBot_Offline/resource/television/install_television.sh --check</code>. Thay <code>--check</code> bằng <code>android_tv</code>, <code>lg_webos</code>, <code>samsung</code>, <code>google_cast</code> hoặc <code>discovery</code> để cài riêng khi thiếu.</li>
@@ -218,7 +222,9 @@ include 'html_head.php';
 {"action":"control","target":"tivi phòng khách","command":"sleep","value":30}
 {"action":"control","target":"tivi phòng khách","command":"sleep","value":0}</code></pre>
                 <p>Dùng <code>id</code> từ lệnh list hoặc <code>target</code> theo tên. <code>request_id</code> chỉ dùng đối chiếu phản hồi. Hẹn giờ tính bằng phút, 0 là hủy. Kiểm tra trạng thái trước khi gửi lại nếu mất phản hồi.</p>
-              </div></div>
+                  </div>
+                </div>
+              </div>
               <div class="card accordion mb-3 border-success" id="install-vbot-one-hub">
                 <div class="card-body">
                   <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_install_hub" aria-expanded="false" aria-controls="collapse_install_hub">

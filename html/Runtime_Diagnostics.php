@@ -60,8 +60,8 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       </div>
       <div class="table-responsive">
         <table class="table table-sm table-bordered align-middle mb-0">
-          <thead><tr><th class="text-nowrap">Ngày Giờ</th><th>Câu nói</th><th>Wake → STT</th><th>STT (gồm thu âm)</th><th>Xử lý / AI</th><th>TTS câu đầu</th><th>Sau STT</th><th>Wake → phát</th><th>Kiểu phát / trạng thái</th></tr></thead>
-          <tbody id="diag-latency-table"><tr><td colspan="9">Chưa có lượt hỏi đáp nào kể từ lúc khởi động</td></tr></tbody>
+          <thead><tr><th class="text-nowrap">Ngày Giờ</th><th>Câu nói</th><th>Wake → STT</th><th>STT (gồm thu âm)</th><th>Xử lý / AI</th><th>TTS câu đầu</th><th>Sau STT</th><th>Wake → phát</th><th>Kiểu phát / trạng thái</th><th>Phân tích thời gian</th></tr></thead>
+          <tbody id="diag-latency-table"><tr><td colspan="10">Chưa có lượt hỏi đáp nào kể từ lúc khởi động</td></tr></tbody>
         </table>
       </div>
     </div></div>
@@ -283,6 +283,20 @@ async function send(payload){
       a.href=URL.createObjectURL(new Blob([JSON.stringify(filtered(),null,2)],{type:'application/json'}));
       a.download='vbot-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
     };
+    function latencyDetail(item) {
+      const notes = [];
+      if (item.source === 'followup') notes.push('Hội thoại tiếp');
+      if (String(item.provider || '').includes(' → ')) notes.push('Đã chuyển AI dự phòng');
+      if (item.outcome === 'no_speech') notes.push('Không có lời nói');
+      const stages = [['Chuẩn bị mic', item.wake_ms], ['Thu âm và STT', item.stt_ms],
+        ['Xử lý / AI', item.process_ms], ['TTS câu đầu', item.tts_first_ms]]
+        .filter(([, ms]) => Number.isFinite(ms) && ms >= 0);
+      if (stages.length && Number.isFinite(item.response_ms)) {
+        const [label, ms] = stages.reduce((a,b) => a[1] >= b[1] ? a : b);
+        notes.push('Lâu nhất · ' + label + ' (' + fmtMs(ms) + ')');
+      }
+      return notes.join(' · ') || '--';
+    }
     const drawHistory=()=>table('diag-latency-table', filtered().map(item => [
       item.ts || '--',
       [item.text, item.stt_backend, item.provider].filter(Boolean).join(' · ') || '--',
@@ -293,7 +307,8 @@ async function send(payload){
       fmtMs(item.response_ms),
       fmtMs(item.wake_to_play_ms),
       item.tts_mode || ({no_speech:'Không nhận được lời nói',cancelled:'Đã hủy',timeout:'Hết thời gian',connection_error:'Lỗi kết nối',backend_error:'Lỗi STT'})[item.outcome] || item.outcome || '--',
-    ]), 9);
+      latencyDetail(item),
+    ]), 10);
     el('diag-query').oninput=el('diag-filter').onchange=drawHistory;drawHistory();
     table('diag-watchdog-table', Object.entries(watchdog.targets || {}).map(([name, item]) => [name, badge(Boolean(item.healthy), item.status || 'unknown'), item.checks, item.restart_count, item.last_error]), 5);
     table('diag-thread-table', ((data.threads || {}).important || []).map(item => [item.name, badge(Boolean(item.alive), yesNo(item.alive)), yesNo(item.daemon)]), 3);

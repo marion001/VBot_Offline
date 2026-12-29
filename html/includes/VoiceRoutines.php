@@ -15,8 +15,8 @@ function vbotRoutineAllowedStaticActions(): array {
 function vbotRoutineActions(array $config): array {
     require_once __DIR__.'/ActionRegistry.php';
     $allowed = array_flip(vbotRoutineAllowedStaticActions());
-    $actions = array_filter(vbotActionRegistryOptions($config, true), static function ($key) use ($allowed) {
-        return isset($allowed[$key]) || vbotTvActionValid($key)
+    $actions = array_filter(vbotActionRegistryOptions($config, true, true), static function ($key) use ($allowed) {
+        return isset($allowed[$key]) || strpos($key,'tv:')===0
             || preg_match('/^(?:playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12}|wol:[A-Za-z0-9_-]{1,64}|ir:[0-9a-f]{40}|tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|hass:[A-Za-z0-9_-]{1,220}|toggle:tuya:[A-Za-z0-9_-]{1,260}:(?:on|off)|toggle:hass:[A-Za-z0-9_-]{1,220}|led_effect:[a-z][a-z0-9_]{0,63}|bt_(?:connect|disconnect):[0-9A-Fa-f]{12})$/D', $key);
     }, ARRAY_FILTER_USE_KEY);
     return $actions + ['play_local_file'=>'Phát một bài nhạc Local cụ thể',
@@ -267,9 +267,22 @@ function vbotRoutinesValidate($data): array {
         }
         if (!vbotRoutineList($item['steps']??null) || count($item['steps'])<1 || count($item['steps'])>30)
             throw new InvalidArgumentException('Mỗi kịch bản cần 1 đến 30 bước');
+        $mode=$item['room_state']??'any';
+        if (!in_array($mode,['any','online','idle','playing','paused'],true) ||
+            ($mode!=='any' && (!is_string($item['room_name']??null) || trim($item['room_name'])==='' || mb_strlen($item['room_name'])>100)))
+            throw new InvalidArgumentException('Kiểm tra tên và trạng thái loa');
+        $batch=[];
         $wait=0;
         foreach ($item['steps'] as $step) {
             if (!is_array($step)) throw new InvalidArgumentException('Bước không hợp lệ');
+            $t=$step['type']??'';
+            $key=$t==='home_assistant'?'ha:'.($step['entity_id']??''):($t==='tuya_local'?'tuya:'.($step['device_id']??''):'');
+            if ($t==='action' && preg_match('/^tv:([a-f0-9]{32}):/', $step['action']??'', $match)) $key='tv:'.$match[1];
+            if (!is_bool($step['parallel']??false)) throw new InvalidArgumentException('Kiểm tra chế độ song song');
+            if (empty($step['parallel'])) $batch=[];
+            elseif (!$batch || count($batch)>=4 || !$key || isset($batch['']) || isset($batch[$key]))
+                throw new InvalidArgumentException('Chỉ chạy song song 2 đến 4 thiết bị HASS, Tuya hoặc TV có ID khác nhau');
+            $batch[$key]=true;
             switch ($step['type']??'') {
                 case 'wait': $wait+=vbotRoutineNumber($step['seconds']??null,0,120,'Thời gian chờ'); break;
                 case 'volume': vbotRoutineNumber($step['value']??null,0,100,'Âm lượng'); break;
@@ -277,7 +290,7 @@ function vbotRoutinesValidate($data): array {
                 case 'speak': vbotRoutineText($step['text']??null,'Thông báo',500); break;
                 case 'action':
                     if (isset($step['toggle_fallback']) && !in_array($step['toggle_fallback'],['error','on','off'],true)) throw new InvalidArgumentException('Invalid toggle fallback');
-                    $action=vbotRoutineText($step['action']??null,'Thao tác',100);
+                    $action=vbotRoutineText($step['action']??null,'Thao tác',is_string($step['action']??null) && strpos($step['action'],'tv:')===0?300:100);
                     if ($action!==$step['action'] || (!in_array($action,$actions,true)
                         && !(strpos($action,'tv:')===0 && vbotRoutineTvAction($action))
                         && !preg_match('/^(?:playlist:[A-Za-z0-9_-]{1,64}|radio:[0-9a-f]{12})$/D',$action)
