@@ -469,3 +469,30 @@ Trong Config.php, gán tên phòng riêng cho mỗi loa. Vào VBot Client, chọ
 - “Giảm âm lượng tất cả các loa một nửa” tính riêng theo mức hiện tại từng loa.
 - “Tắt tất cả loa trừ phòng ngủ” dừng phát nhạc, vẫn giữ nguồn điện.
 - “Hẹn 30 phút nữa tắt nhạc toàn nhà” nhận từ 1 đến 1440 phút. Lịch mất khi kết nối bị ngắt hoặc máy chủ khởi động lại. Nói “Hủy hẹn tắt nhạc toàn nhà” để hủy.
+
+## Liên phòng 1.7.5 (thử nghiệm)
+
+- Gọi VBot rồi nói “Gọi phòng khách”, “Gọi khu bếp” hoặc “Gọi loa chủ”. Đặt tên riêng cho từng loa.
+- Trong 25 giây, loa đích có thể nói “Nhận cuộc gọi” hoặc “Từ chối cuộc gọi” sau khi đánh thức. Client có hỗ trợ nút dùng nhấn ngắn nút đánh thức để nhận, nhấn giữ để từ chối. WebUI cũng có hai nút này.
+- Khi đã nhận, đánh thức và nói “Nói liên phòng”, sau đó nói tối đa 6 giây mỗi lượt. Hai bên nói luân phiên trong 2 phút. Nói “Kết thúc cuộc gọi” để ngắt sớm.
+- Mở phiên thủ công từ WebUI kết nối ngay. Chế độ không làm phiền theo giờ dùng giờ đêm của từng loa, kể cả qua nửa đêm.
+- Khi gọi bằng giọng nói tới loa có hỗ trợ trộn âm và đang phát bài VBot quản lý, VBot hạ âm lượng xuống tối đa 15% và thử trả lại khi kết thúc nếu vẫn cùng phiên, bài và mức âm lượng. Với loa bận không hỗ trợ, dừng nhạc trước khi gọi.
+- Lịch sử chỉ giữ 30 lượt gần nhất trong RAM máy chủ, không lưu âm thanh.
+
+## Dữ liệu lượt thoại từ máy chủ xuống client
+
+Từ khi có kết quả STT, gói data_processing và phản hồi cuối của cùng lượt dùng chung request_id. Các gói không có giọng nói, lỗi xử lý sau STT và Intercom có thể chỉ có phản hồi cuối.
+
+| Trường | Ý nghĩa |
+|---|---|
+| request_id | Mã riêng cho lượt thoại. Không dùng để xác nhận client_control. |
+| client_id | Mã phiên điều khiển loa, có thể đổi khi kết nối lại. Khác tham số đăng ký client gửi lên. |
+| user_text | Câu STT cuối cùng, rỗng nếu không nghe được. |
+| assistant_text | Câu trả lời, có thể rỗng hoặc null. |
+| intent | play_music, set_volume, adjust_volume, media_control, ai_chat, ai_tool, stt_to_tts, intercom, no_speech hoặc null. |
+| source | Giữ nguyên nguồn nội dung do trình phát cung cấp, có thể null. |
+| emotion | Cảm xúc từ luồng AI nếu có, còn lại null. |
+| language | Mã ngôn ngữ chính trong cấu hình, ví dụ vi. Không phải kết quả tự nhận dạng tiếng nói. |
+| processing_time_ms | Số mili giây tính từ lúc nhận kết quả STT đến lúc chuẩn bị gửi gói. Không gồm thời gian thu, STT và phát tại loa. |
+
+Giữ transcript_normed, response_text, tts_audio và các trường điều khiển cũ. Gói PCM nhị phân, bắt tay và client_control giữ nguyên. Client không nên lưu nội dung hội thoại vào log mặc định.

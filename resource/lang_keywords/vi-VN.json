@@ -530,6 +530,10 @@
       "negated_command": "Tôi không thực hiện lệnh điều khiển trong yêu cầu phủ định này.",
       "no_response": "Xin lỗi, tôi chưa nhận được dữ liệu phản hồi cho yêu cầu này.",
       "no_text": "Không có dữ liệu văn bản trả về.",
+      "client_command": "Gửi lệnh tới loa client.",
+      "client_disabled": "Kết nối loa client đang tắt.",
+      "client_volume_range": "Hãy chọn âm lượng từ 0 đến 100 phần trăm.",
+      "client_announce_failed": "Không tạo được thông báo. Hãy thử lại với tối đa 400 ký tự.",
       "request_replaced": "Yêu cầu đã được thay thế bởi yêu cầu mới hơn."
     },
     "home_assistant": {

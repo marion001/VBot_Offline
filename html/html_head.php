@@ -254,6 +254,12 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     * License: https://bootstrapmade.com/license/
     ======================================================== -->
   <style>
+    /* Bootstrap border-success for static and dynamically rendered switches. */
+    .form-switch input.form-check-input[type="checkbox"]:not(.is-invalid):not(.border-danger),
+    input[type="checkbox"][role="switch"]:not(.is-invalid):not(.border-danger) {
+      border-color: rgba(var(--bs-success-rgb, 25, 135, 84), var(--bs-border-opacity, 1)) !important;
+    }
+
     .overlay_loading {
       display: none;
       /* Ẩn overlay theo mặc định */

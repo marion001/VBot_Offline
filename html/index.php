@@ -1226,6 +1226,7 @@ include 'html_head.php';
     let multiroomPendingSpeakerChanges = {}; // Track checkbox changes
     let multiroomEventSource = null;
     let multiroomSSEReconnectTimer = null;
+    let multiroomRetryMs = 1000;
     let multiroomSSEWasDisconnected = false;
     let multiroomDiscoveryTimer = null;
     const multiroomDeviceLastSeen = {};
@@ -1356,19 +1357,26 @@ include 'html_head.php';
     function startMultiroomSSE() {
       stopMultiroomSSE();
       multiroomEventSource = new EventSource(multiroomApiUrl + '/events?interval=1');
+      const source = multiroomEventSource;
       multiroomEventSource.addEventListener('update', event => {
+        if (source !== multiroomEventSource) return;
         try {
           const data = JSON.parse(event.data);
-          if(data.success && data.multiroom) applyMultiroomSnapshot(data.multiroom, false);
+          if(data.success && data.multiroom) {
+            multiroomRetryMs = 1000;
+            applyMultiroomSnapshot(data.multiroom, false);
+          }
         } catch(error) {
           mrMessage('Dữ liệu SSE Multiroom không hợp lệ: ' + error.message, true);
         }
       });
       multiroomEventSource.addEventListener('error_status', event => {
+        if (source !== multiroomEventSource) return;
         try { mrMessage(JSON.parse(event.data).message || 'Lỗi cập nhật Multiroom', true); }
         catch(_error) { mrMessage('Lỗi cập nhật Multiroom', true); }
       });
       multiroomEventSource.onopen = function () {
+        if (source !== multiroomEventSource) return;
         setMultiroomAPIConnected(true);
         const message = document.getElementById('multiroom-ui-message');
         if(message && message.textContent === multiroomConnectionError) message.className = 'alert d-none';
@@ -1380,6 +1388,7 @@ include 'html_head.php';
         }
       };
       multiroomEventSource.onerror = function () {
+        if (source !== multiroomEventSource) return;
         setMultiroomAPIConnected(false);
         mrMessage(multiroomConnectionError, true);
         multiroomSSEWasDisconnected = true;
@@ -1391,7 +1400,8 @@ include 'html_head.php';
           multiroomSSEReconnectTimer = setTimeout(function () {
             multiroomSSEReconnectTimer = null;
             if(document.getElementById('multiroomModal')?.classList.contains('show')) startMultiroomSSE();
-          }, 1000);
+          }, multiroomRetryMs);
+          multiroomRetryMs = Math.min(30000, multiroomRetryMs * 2);
         }
       };
     }
@@ -2020,6 +2030,7 @@ include 'html_head.php';
 
     document.getElementById('multiroomModal')?.addEventListener('hidden.bs.modal', function () {
       stopMultiroomSSE();
+      multiroomRetryMs = 1000;
       stopMultiroomDiscoveryMonitor();
     });
     

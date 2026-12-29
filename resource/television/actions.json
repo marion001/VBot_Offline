@@ -29,5 +29,22 @@
   "vieon": ["Mở VieON", "open_app", "vieon"],
   "sleep30": ["Tắt sau 30 phút", "sleep", 30],
   "sleep60": ["Tắt sau 60 phút", "sleep", 60],
-  "cancel_sleep": ["Hủy hẹn tắt", "sleep", 0]
+  "cancel_sleep": ["Hủy hẹn tắt", "sleep", 0],
+  "input": ["Chọn nguồn vào", "input"],
+  "forward": ["Tua tiến", "forward"],
+  "rewind": ["Tua lùi", "rewind"],
+  "spotify": ["Mở Spotify", "open_app", "spotify"],
+  "prime": ["Mở Prime Video", "open_app", "prime video"],
+  "vtvgo": ["Mở VTV Go", "open_app", "vtv go"],
+  "volume": ["Đặt âm lượng (%)", "set_volume", null, [0, 100]],
+  "delta": ["Thay đổi âm lượng (±%)", "adjust_volume", null, [-100, 100]],
+  "channel": ["Chuyển kênh", "channel", null, [0, 9999]],
+  "digit": ["Gửi phím số", "digit", null, [0, 9]],
+  "seek": ["Tua (± giây)", "seek", null, [-3600, 3600]],
+  "timer": ["Hẹn tắt (phút)", "sleep", null, [1, 1440]],
+  "wake": ["Hẹn bật (phút)", "wake", null, [1, 1440]],
+  "video": ["Phát YouTube theo tên hoặc ID", "youtube", null, "text"],
+  "search": ["Tìm trên YouTube", "search", null, "text"],
+  "app": ["Mở ứng dụng theo tên", "open_app", null, "text"],
+  "cancel_wake": ["Hủy hẹn bật", "wake", 0]
 }

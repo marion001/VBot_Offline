@@ -1,10 +1,17 @@
 # VBot Assistant 🇻🇳
 
+[Nhóm loa, chuyển nhạc và thông báo qua VBot Client](README_Socket.md#client-168)
+
 VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi và TV Box Armbian, được tối ưu cho Raspberry Pi Zero 2 W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (microWakeWord v2, Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
-## Điều khiển loa theo phòng
+## VBot 1.6.8 · 29/12/2026
+
+- Thêm lệnh điều khiển [Smart TV (Beta)](resource/television/README.md) vào **Kịch bản giọng nói** và **Lịch tác vụ**. Chọn TV và thao tác mà thiết bị hỗ trợ, rồi lưu kịch bản hoặc đặt giờ chạy.
+- VBot phát tiếng báo nhanh hơn trong lần đánh thức đầu tiên sau khi khởi động. Bạn có thể xem thời gian xử lý từng bước trong **Chẩn đoán VBot**.
+
+### Điều khiển loa theo phòng
 
 - Trong Cấu hình, gán phòng và nhóm cho từng loa. Bạn có thể đặt cách trả lời AI theo phòng và giữ giọng đọc TTS đã chọn.
 - Mở VBot Client để quản lý bài yêu thích, hàng đợi, lịch phát, âm lượng ngày đêm và tùy chọn phát tiếp trên loa hỗ trợ tua. Xem [hướng dẫn loa Client](README_Socket.md).
@@ -16,38 +23,6 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 - Với ESP32-S3 và Phicomm R1, thay đổi âm lượng trên loa giữ nguyên tên và chức năng trong phiên WebSocket. Khi mất kết nối, kiểm tra lại loa trong danh sách trước khi gửi lệnh.
 - [Smart TV](resource/television/README.md) kiểm tra trạng thái nguồn và chặn gửi lặp khi TV đang phản hồi.
 - [VBot One Hub](resource/vbot_one_hub/README.md) kiểm tra gói và serial trước khi tạm dừng dịch vụ VBot để nạp. Khởi động lại vbot-one-hub-web.service sau khi cập nhật mã điều khiển.
-
-## VBot 1.6.4 · 27/12/2026-2
-
-- VBot xử lý các câu lệnh nối bằng “rồi”, “sau đó” hoặc dấu phẩy và bỏ qua lệnh bật, tắt giống nhau đứng liền nhau. Khi ngắt lời, VBot kiểm tra phiên hiện tại trước khi gửi lệnh tiếp theo cho TV.
-- Trong [Smart TV (Beta)](resource/television/README.md), chọn TV theo tên, phòng và IP. Mở **Khả năng điều khiển của TV** để xem các lệnh theo giao thức. Khi đổi IP, hãy quét lại và xác nhận đúng thiết bị trước khi lưu.
-- Mở **Runtime_Diagnostics.php** để xem 10 lượt hội thoại gần nhất, thời gian phản hồi và tỷ lệ thành công STT, TTS. **AI_Stats.php** có thống kê lần gọi AI và tìm kiếm bộ đệm.
-- Trong **Config.php**, tùy chọn Google Translate làm TTS dự phòng mặc định tắt. Khi bật, nội dung cần đọc có thể gửi tới Google nếu dịch vụ chính gặp lỗi.
-- Khi cập nhật thủ công, VBot thử tải lại tối đa hai lần nếu kết nối gián đoạn hoặc máy chủ trả HTTP 502, 503, 504. Kiểm tra kết quả trên **Update.php** trước khi chạy lại.
-
-## VBot 1.6.3 · 27/12/2026
-
-- [VBot Smart TV (Beta)](resource/television/README.md) cho phép quét TV trong mạng LAN, đặt tên theo phòng và điều khiển từ WebUI. Tính năng mặc định tắt.
-- Khi cuộc gọi LAN hoặc WebUI được chấp nhận, VBot bật tạm mic nếu đang tắt và khôi phục trạng thái khi cuộc gọi kết thúc. Nếu bật tự động nhận cuộc gọi, hãy kiểm tra lại danh sách thiết bị được phép.
-- Trang cập nhật giữ lựa chọn khi chuyển tab và hiển thị mô tả riêng cho chương trình và giao diện.
-
-- Mở **Cập nhật chương trình VBot** (`Update.php`) để kiểm tra hai phiên bản. Mặc định cả hai công tắc đều bật. Bạn có thể cập nhật riêng và quản lý các bản sao lưu trong từng thẻ.
-
-- Trong **Cấu hình → Home Assistant**, chọn Assist để thiết lập tác nhân, ngôn ngữ, thiết bị và hội thoại. Có thể tiếp tục dùng VBot để xử lý các lệnh nhà thông minh.
-- Khi cập nhật cả chương trình và WebUI, VBot kiểm tra bản sao lưu trước khi tự khôi phục nếu dịch vụ khởi động thất bại. Một phản hồi HTTP 503 riêng lẻ không kích hoạt khôi phục.
-- Nếu dùng Google Translate TTS trên Raspberry Pi 32-bit, mở **Lib_pip.php** để kiểm tra và cập nhật `gTTS` lên `2.5.4` và `requests` lên `2.32.5`, sau đó khởi động lại VBot.
-- Xem [cách kiểm tra sau khi cài Armbian](resource/install_vbot_armbian/README.md#kiểm-tra-sau-cài-đặt).
-
-## VBot 1.6.2 · 26/12/2026
-
-- Trong **Cấu hình → Home Assistant**, chọn VBot (mặc định) hoặc Assist. Khi dùng Assist, hãy giới hạn thiết bị được phép điều khiển trong Home Assistant vì bộ lọc thiết bị của VBot không áp dụng cho các câu lệnh chuyển tới Assist.
-- Lệnh Stop qua API hoặc MQTT hủy lượt thu âm đang diễn ra. VBot tiếp tục kiểm tra mic khi USB bị ngắt lâu.
-- WebUI hỗ trợ đo hai kênh mic, kiểm tra độ trễ loa–mic và cập nhật chương trình cùng giao diện sau một lần tải.
-- Xem [hướng dẫn Armbian](resource/install_vbot_armbian/README.md) và [VBot One Hub](resource/vbot_one_hub/README.md).
-
-## VBot 1.6.1 · 26/12/2026
-
-Bản cập nhật sửa lỗi gián đoạn đánh thức khi mất đầu ra nhật ký, điều khiển âm lượng AirPlay và khởi động Multiroom khi loa điều phối cũ ngoại tuyến. WebUI hỗ trợ chọn loa VBot One Hub trên TX3 Mini. [Bộ cài Armbian](resource/install_vbot_armbian/README.md) tự tải gói thư viện từ GitHub Releases.
 
 ## VBot 1.6.0 · 24/12/2026
 

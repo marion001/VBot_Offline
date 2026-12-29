@@ -2,7 +2,7 @@
 require_once __DIR__.'/ActionRegistry.php';
 
 function vbotSchedulerActionOptions(array $config): array {
-    $options = vbotActionRegistryOptions($config, true);
+    $options = vbotActionRegistryOptions($config, true, true);
     $path = dirname(__DIR__, 2).'/resource/voice_routines/voice_routines.json';
     if (!is_file($path)) $path = dirname(__DIR__, 2).'/resource/voice_routines.json';
     $data = is_file($path) && filesize($path) <= 1048576 ? json_decode((string)file_get_contents($path), true) : [];

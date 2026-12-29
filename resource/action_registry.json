@@ -3,6 +3,9 @@
   "actions": [
     {"id": "none", "label": "Không thực hiện"},
     {"id": "wakeup", "label": "Đánh thức VBot"},
+    {"id": "intercom_accept", "label": "Liên phòng · Nhận cuộc gọi trên loa chủ"},
+    {"id": "intercom_reject", "label": "Liên phòng · Từ chối cuộc gọi trên loa chủ"},
+    {"id": "intercom_master_end", "label": "Liên phòng · Kết thúc trên loa chủ"},
     {"id": "lan_call_toggle", "label": "Gọi LAN: Nhận hoặc kết thúc cuộc gọi"},
     {"id": "lan_call_end", "label": "Gọi LAN: Kết thúc / từ chối cuộc gọi"},
     {"id": "bt_connect", "label": "Bluetooth: Kết nối thiết bị mặc định (đã gán)"},

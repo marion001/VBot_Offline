@@ -2582,6 +2582,10 @@ include 'html_head.php';
                       </div>
                     </div>
                   </div>
+                  <div class="row mb-3">
+                    <div class="col-sm-3 col-form-label"><label for="memory_per_speaker">Tách bộ nhớ dài hạn theo ID Client</label><?= vbotConfigHelpIcon('Bật để lưu ghi nhớ riêng theo ID từng loa Client. Tắt để dùng bộ nhớ chung. Danh sách mua sắm vẫn dùng chung. Tùy chọn này không phân biệt từng người nói trên cùng một loa.') ?></div>
+                    <div class="col-sm-9"><div class="form-switch"><input class="form-check-input border-success" type="checkbox" id="memory_per_speaker" name="memory_per_speaker" <?= !empty($Config['memory_per_speaker']) ? 'checked' : '' ?>></div></div>
+                  </div>
                   <div class="row mb-3 align-items-center">
                     <label class="col-sm-3 col-form-label fw-semibold text-primary">AI Kho Tri Thức Knowledge (RAG Cục Bộ) <i class="bi bi-question-circle-fill" onclick="show_message('Bật/tắt khả năng AI tra cứu tài liệu riêng trong resource/ai_engine/knowledge/ qua công cụ search_knowledge (Catalog + FTS5 + Vector Semantic Hybrid). Quản lý, phân loại và tải tài liệu tại trang AI_Knowledge.php.')"></i>:</label>
                     <div class="col-sm-9">
@@ -3289,6 +3293,26 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       </div>
                     </div>
                   </div>
+                  <details class="mb-3" id="speaker-groups-settings"><summary class="fw-bold">Gán phòng và nhóm loa WebSocket<span onclick="event.preventDefault()"><?= vbotConfigHelpIcon('Lấy loa đang kết nối hoặc thêm đúng tên Client. Gán phòng cho từng loa, sau đó chọn thành viên cho nhóm để điều khiển nhiều loa cùng lúc. Ví dụ, nhóm Tầng một gồm Bếp và Phòng khách.') ?></span></summary>
+                    <p class="form-text">Dùng đúng tên client trong VBot Client. Đặt tên phòng riêng để tránh nhầm loa.</p>
+                    <div id="speakerEditor">
+                      <button type="button" class="btn btn-outline-primary btn-sm" id="speakerDiscover">Lấy loa đang kết nối</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" id="speakerAdd">Thêm loa</button>
+                      <div id="speakerFeedback" role="status" class="small my-2"></div>
+                      <div id="speakerRows"></div>
+                      <button type="button" id="speakerGroupAdd" class="btn btn-outline-primary btn-sm my-2">Thêm nhóm loa</button>
+                      <div id="speakerGroupRows"></div>
+                      <p class="form-text">Đặt tên từng nhóm và đánh dấu các loa thành viên. Lưu cấu hình và khởi động lại VBot để áp dụng.</p>
+                    </div>
+                    <script defer src="assets/js/speaker-rooms.js?v=168a"></script>
+                    <details><summary>Dữ liệu JSON nâng cao<span onclick="event.preventDefault()"><?= vbotConfigHelpIcon('Dành cho người muốn nhập trực tiếp tên loa, phòng và nhóm. Nếu đã dùng trình chỉnh sửa ở trên thì không cần nhập lại.') ?></span></summary>
+                    <?php foreach (['speaker_rooms'=>'Phòng của từng loa','speaker_groups'=>'Nhóm và danh sách loa'] as $mapKey=>$mapLabel) { ?>
+                      <label class="form-label" for="<?= $mapKey ?>"><?= $mapLabel ?></label><?= vbotConfigHelpIcon($mapKey === 'speaker_rooms' ? 'Mỗi tên Client WebSocket ánh xạ tới một tên phòng. Tên Client phải khớp với tên trong VBot Client.' : 'Mỗi tên nhóm ánh xạ tới một danh sách phòng đã gán. Ví dụ, Tầng một gồm Phòng khách và Bếp.') ?>
+                      <textarea class="form-control font-monospace mb-1" rows="3" id="<?= $mapKey ?>" name="<?= $mapKey ?>"><?= htmlspecialchars(json_encode((object)($Config[$mapKey]??[]),JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),ENT_QUOTES,'UTF-8') ?></textarea>
+                      <div class="form-text mb-3">Ví dụ <code><?= $mapKey==='speaker_rooms'?'{"Phicomm R1 VBot Client":"phòng ngủ","VBot Client Khu Bếp":"bếp"}':'{"tầng một":["phòng ngủ","bếp"]}' ?></code></div>
+                    <?php } ?>
+                    </details>
+                  </details>
 					<?php
 					echo select_field(
 						'streaming_server_connection_protocol',
@@ -3445,6 +3469,17 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                    </div>
                  </div>
                  <div class="alert alert-success" role="alert">
+                    <h5 class="card-title">Âm lượng nhạc và lời trả lời</h5>
+                    <?php foreach ([
+                      'listening_duck' => ['duck_percent', 'Mức nhạc nền khi tương tác (%)', 'Chọn 100 để tạm dừng nhạc nội bộ khi trò chuyện. Chọn 0 để nhạc chạy im lặng. Với mức 25, nhạc đang ở 80% sẽ giảm còn 20% nếu không có giới hạn khác. Khi kết thúc, VBot khôi phục mức nhạc. AirPlay và Bluetooth giữ cách xử lý riêng.'],
+                      'music_ceiling' => ['music_ceiling', 'Giới hạn âm lượng nhạc nội bộ (%)', 'Mức phát tối đa cho nhạc nội bộ của VBot. Ví dụ, đặt 60 thì nhạc ở 80% chỉ phát ở 60%, còn nhạc ở 40% vẫn giữ 40%. Không thay đổi âm lượng ALSA.'],
+                      'tts_ceiling' => ['tts_ceiling', 'Giới hạn âm lượng trả lời TTS (%)', 'Giới hạn độ lớn của giọng VBot khi đọc câu trả lời. Chọn 100 để theo âm lượng hiện tại hoặc 0 để tắt tiếng trả lời. Không thay đổi mức nhạc hay giọng đọc.'],
+                    ] as $field => [$key, $title, $help]): ?>
+                      <div class="row mb-3">
+                        <div class="col-sm-3 col-form-label"><label for="<?= $field ?>"><?= $title ?></label><?= vbotConfigHelpIcon($help) ?></div>
+                        <div class="col-sm-9"><input type="number" class="form-control border-success" min="0" max="100" required id="<?= $field ?>" name="<?= $field ?>" value="<?= (int)($Config['listening'][$key] ?? 100) ?>"></div>
+                      </div>
+                    <?php endforeach; ?>
 
                     <div class="card">
                       <div class="card-body">
@@ -6674,6 +6709,14 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                     <div class="card-body">
 
 
+                      <div class="row mb-3">
+                        <div class="col-sm-3 col-form-label"><label for="assistant_style">Cách xưng hô và phong cách trả lời AI</label><?= vbotConfigHelpIcon('Áp dụng khi phòng chưa có hướng dẫn riêng. Ví dụ, xưng em, gọi người dùng là anh và trả lời ngắn gọn. Giọng đọc được chọn trong cấu hình TTS.') ?></div>
+                        <div class="col-sm-9"><textarea class="form-control border-success" id="assistant_style" name="assistant_style" maxlength="500"><?= htmlspecialchars((string)($Config['assistant_profiles']['default']??''),ENT_QUOTES,'UTF-8') ?></textarea></div>
+                      </div>
+                      <div class="row mb-3">
+                        <div class="col-sm-3 col-form-label"><label for="assistant_rooms">Cách trả lời AI theo phòng</label><?= vbotConfigHelpIcon('Mỗi dòng ghi Tên phòng = cách trả lời. Tên phòng phải trùng với tên đã gán trong Streaming Audio Server. Ví dụ, Phòng ngủ = Trả lời ngắn gọn. Phòng khác vẫn dùng phong cách mặc định.') ?></div>
+                        <div class="col-sm-9"><textarea id="assistant_rooms" name="assistant_rooms" class="form-control border-success" maxlength="4000" placeholder="Phòng ngủ = Trả lời ngắn gọn"><?= htmlspecialchars(implode("\n",array_map(static function($k,$v){return $k.' = '.$v;},array_keys((array)($Config['assistant_profiles']['rooms']??[])),array_values((array)($Config['assistant_profiles']['rooms']??[])))),ENT_QUOTES,'UTF-8') ?></textarea></div>
+                      </div>
                       <div class="row mb-3 alert alert-primary" role="alert">
                         <label class="col-sm-3 col-form-label">Kích Hoạt Cache Trợ Lý <i class="bi bi-question-circle-fill" onclick="show_message('Khi được bật hệ thống sẽ lấy dữ liệu từ cache trước đó để trả lời nếu cấu hỏi tương đồng với dữ liệu')"></i>: </label>
                         <div class="col-sm-9">
@@ -7106,6 +7149,10 @@ Ghi Chú: <br/> - Nhấn giữ bất kỳ nút nhấn nào trong khoảng 20 gi�
                               </div>
                             </div>
                           </div>
+                          <div class="row mb-3">
+                            <div class="col-sm-3 col-form-label"><label for="ai_compat_only">Chỉ dùng OpenAI Compatible cho AI Engine</label><?= vbotConfigHelpIcon('Bật để AI Engine chỉ dùng máy chủ tương thích OpenAI, ví dụ Ollama trong mạng nội bộ. Hãy bật và cấu hình nguồn này trước. Nếu máy chủ không phản hồi, VBot sẽ không chuyển sang nhà cung cấp AI khác.') ?></div>
+                            <div class="col-sm-9"><div class="form-switch"><input class="form-check-input border-success" type="checkbox" id="ai_compat_only" name="ai_compat_only" <?= !empty($Config['ai_compat_only']) ? 'checked' : '' ?>></div></div>
+                          </div>
                           <?php
                             echo input_field('openai_compat_url', 'URL API (Chat Completions)', htmlspecialchars($oaiCompatUrl), '', 'text', '', '', '', 'Vd Ollama: http://192.168.1.10:11434/v1/chat/completions', 'border-success', '', '', '', '', '');
                             echo input_field('openai_compat_model_name', 'Tên Mô Hình (Model)', htmlspecialchars($oaiCompatModel), '', 'text', '', '', '', 'Vd: qwen2.5:7b, llama3.2, deepseek-chat...', 'border-success', '', '', '', '', '');
@@ -7462,40 +7509,6 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
       </div>
       </div>
 			
-            <div class="card"><div class="card-body">
-              <h5 class="card-title">Âm thanh và hội thoại theo loa</h5>
-              <?php foreach (['listening_duck'=>['duck_percent','Mức nhạc nền khi tương tác (%)'],'music_ceiling'=>['music_ceiling','Giới hạn âm lượng nhạc nội bộ (%)'],'tts_ceiling'=>['tts_ceiling','Giới hạn âm lượng trả lời TTS (%)']] as $field=>$item) { ?>
-              <div class="row mb-3"><label class="col-sm-3 col-form-label" for="<?= $field ?>"><?= $item[1] ?></label><div class="col-sm-9">
-                <input type="number" class="form-control border-success" min="0" max="100" required id="<?= $field ?>" name="<?= $field ?>" value="<?= (int)($Config['listening'][$item[0]]??100) ?>">
-              </div></div><?php } ?>
-              <p class="form-text">Mức nền 100 giữ cách tạm dừng hiện tại. Chọn 25 để nhạc VLC còn một phần tư âm lượng khi tương tác. Các nguồn ngoài giữ cơ chế cũ.</p>
-              <details class="mb-3" id="speaker-groups-settings"><summary class="fw-bold">Gán phòng và nhóm loa WebSocket</summary>
-                <p class="form-text">Dùng đúng tên client trong VBot Client. Đặt tên phòng riêng để tránh nhầm loa.</p>
-                <div id="speakerEditor">
-                  <button type="button" class="btn btn-outline-primary btn-sm" id="speakerDiscover">Lấy loa đang kết nối</button>
-                  <button type="button" class="btn btn-outline-secondary btn-sm" id="speakerAdd">Thêm loa</button>
-                  <div id="speakerFeedback" role="status" class="small my-2"></div>
-                  <div id="speakerRows"></div>
-                  <button type="button" id="speakerGroupAdd" class="btn btn-outline-primary btn-sm my-2">Thêm nhóm loa</button>
-                  <div id="speakerGroupRows"></div>
-                  <p class="form-text">Đặt tên từng nhóm và đánh dấu các loa thành viên. Lưu cấu hình và khởi động lại VBot để áp dụng.</p>
-                </div>
-                <script defer src="assets/js/speaker-rooms.js?v=168a"></script>
-                <details><summary>Dữ liệu JSON nâng cao</summary>
-                <?php foreach (['speaker_rooms'=>'Phòng của từng loa','speaker_groups'=>'Nhóm và danh sách loa'] as $mapKey=>$mapLabel) { ?>
-                  <label class="form-label" for="<?= $mapKey ?>"><?= $mapLabel ?></label>
-                  <textarea class="form-control font-monospace mb-1" rows="3" id="<?= $mapKey ?>" name="<?= $mapKey ?>"><?= htmlspecialchars(json_encode((object)($Config[$mapKey]??[]),JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),ENT_QUOTES,'UTF-8') ?></textarea>
-                  <div class="form-text mb-3">Ví dụ <code><?= $mapKey==='speaker_rooms'?'{"Phicomm R1 VBot Client":"phòng ngủ","VBot Client Khu Bếp":"bếp"}':'{"tầng một":["phòng ngủ","bếp"]}' ?></code></div>
-                <?php } ?>
-                </details>
-              </details>
-              <label class="form-label" for="assistant_style">Cách xưng hô và phong cách trả lời AI</label>
-              <textarea class="form-control mb-3" id="assistant_style" name="assistant_style" maxlength="500"><?= htmlspecialchars((string)($Config['assistant_profiles']['default']??''),ENT_QUOTES,'UTF-8') ?></textarea>
-              <label for="assistant_rooms">Cách trả lời AI theo phòng (mỗi dòng ghi Tên phòng = cách trả lời)</label>
-              <textarea id="assistant_rooms" name="assistant_rooms" class="form-control mb-3" maxlength="4000" placeholder="Phòng ngủ = Trả lời ngắn gọn"><?= htmlspecialchars(implode("\n",array_map(static function($k,$v){return $k.' = '.$v;},array_keys((array)($Config['assistant_profiles']['rooms']??[])),array_values((array)($Config['assistant_profiles']['rooms']??[])))),ENT_QUOTES,'UTF-8') ?></textarea>
-              <div class="form-check form-switch mb-2"><input class="form-check-input" id="memory_per_speaker" name="memory_per_speaker" type="checkbox" <?= !empty($Config['memory_per_speaker'])?'checked':'' ?>><label for="memory_per_speaker">Tách bộ nhớ dài hạn theo ID client. Danh sách mua sắm vẫn dùng chung.</label></div>
-              <div class="form-check form-switch"><input class="form-check-input" id="ai_compat_only" name="ai_compat_only" type="checkbox" <?= !empty($Config['ai_compat_only'])?'checked':'' ?>><label for="ai_compat_only">Chỉ dùng OpenAI Compatible cho AI Engine, tắt dự phòng chéo. Đặt URL Ollama nội bộ nếu muốn dùng mô hình trong LAN.</label></div>
-            </div></div>
             <div class="card accordion" id="accordion_button_schedule_lich">
               <div class="card-body">
                 <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_button_schedule_lich" aria-expanded="false" aria-controls="collapse_button_schedule_lich">

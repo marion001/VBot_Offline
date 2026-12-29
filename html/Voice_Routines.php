@@ -39,6 +39,9 @@ if (!empty($Config['contact_info']['user_login']['active'])) {
       </div>
       <div id="routineSearchEmpty" class="alert alert-info mt-2 mb-0" role="status" hidden>Không tìm thấy kịch bản phù hợp.</div>
     </div>
+    <?php if (!empty($Config['television']['active'])): ?>
+    <p class="form-text">Để điều khiển <a href="Television.php">Smart TV</a>, thêm bước Thao tác, tìm “TV” hoặc tên phòng rồi chọn lệnh. Tách bước bật TV và mở ứng dụng bằng một bước chờ để TV khởi động.</p>
+    <?php endif; ?>
     <div id="routineCards"></div>
     <div class="card"><div class="card-body pt-3">
       <h2 class="h5">Trạng thái chạy kịch bản</h2>
@@ -107,6 +110,7 @@ document.getElementById('main').addEventListener('click',event=>{
 </script>
 <link rel="stylesheet" href="assets/css/searchable-select.css?v=<?php echo $Cache_UI_Ver; ?>-search-menu-2">
 <script src="assets/js/searchable-select.js?v=<?php echo $Cache_UI_Ver; ?>-search-menu-4"></script>
-<script src="assets/js/voice-routines.js?v=<?php echo $Cache_UI_Ver; ?>-events-1"></script>
+<?php require __DIR__.'/includes/TvActionFields.php'; ?>
+<script src="assets/js/voice-routines.js?v=<?php echo $Cache_UI_Ver; ?>-177"></script>
 <script src="assets/js/voice-routines-backup.js?v=<?php echo $Cache_UI_Ver; ?>"></script>
 </body></html>
