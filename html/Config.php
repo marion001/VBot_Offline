@@ -310,6 +310,52 @@ if ($Config['backup_upgrade']['config_json']['active'] === true) {
 
 $read_stt_token_google_cloud = null;
 
+// Keep partial snapshots separate from the full Config.json restore list.
+$componentLabels = ['television'=>'Smart TV','rp2040'=>'VBot One Hub','speaker_rooms'=>'Phòng loa',
+  'speaker_groups'=>'Nhóm loa','listening'=>'Nghe khi phát nhạc','voice_routines'=>'Kịch bản giọng nói'];
+$componentDir = rtrim($directoryPath_Backup_Config, '/\\').'/components';
+function vbotComponentSnapshot($dir,$section,$value) {
+  if (!is_array($value) || is_link($dir) || (!is_dir($dir) && !@mkdir($dir,0700))) return false;
+  $json = json_encode([$section=>$value], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+  if ($json===false || strlen($json)>2097152) return false;
+  $path = $dir.'/'.$section.'_'.date('Ymd_His').'_'.bin2hex(random_bytes(12)).'.json';
+  $fh = @fopen($path,'xb');
+  if (!$fh) return false;
+  $ok = @chmod($path,0600) && fwrite($fh,$json)===strlen($json);
+  fclose($fh);
+  if (!$ok) @unlink($path);
+  return $ok;
+}
+if (isset($_POST['component_action'])) {
+  $section = (string)($_POST['component_key']??'');
+  $base = vbotConfigReadObject($Config_filePath,$rawConfig);
+  if (!isset($componentLabels[$section]) || !is_array($base[$section]??null) || is_link($componentDir)) {
+    $messages[] = 'Thành phần chưa có cấu hình hợp lệ.';
+  } elseif ($_POST['component_action']==='save') {
+    $messages[]=vbotComponentSnapshot($componentDir,$section,$base[$section])
+      ? 'Đã sao lưu riêng thành phần đã chọn.' : 'Không thể tạo bản sao thành phần.';
+  } elseif ($_POST['component_action']==='restore') {
+    $file=(string)($_POST['component_file']??'');
+    $path=$componentDir.'/'.$file;
+    $part=null;
+    if (preg_match('/^'.$section.'_[0-9]{8}_[0-9]{6}_[a-f0-9]{24}\.json$/D',$file)
+        && !is_link($path) && is_file($path) && filesize($path)<=2097152) {
+      $part=json_decode((string)@file_get_contents($path),true);
+    }
+    $next=$base;
+    if (is_array($part[$section]??null)) $next[$section]=$part[$section];
+    if (!is_array($part[$section]??null) || array_keys($part)!==[$section]) {
+      $messages[]='Bản sao không khớp thành phần đã chọn.';
+    } elseif (!vbotRejectRestoreGpioConflicts($next,'bản sao thành phần')
+        && vbotComponentSnapshot($componentDir,$section,$base[$section])
+        && vbotConfigWriteChanges($Config_filePath,$base,$next,$savedComponent,function($current) use ($base){return $current===$base;})) {
+      $Config=$VBot_Config_Load_Snapshot=$savedComponent;
+      $messages[]='Đã sao lưu trạng thái trước và khôi phục thành phần. Khởi động lại VBot để áp dụng.';
+    } else {
+      $messages[]='Chưa khôi phục được thành phần. Kiểm tra cấu hình và quyền, rồi tải lại trang.';
+    }
+  }
+}
 //Khôi phục dữ liệu File Config.json
 if (isset($_POST['start_recovery_config_json'])) {
   $data_recovery_type = $_POST['start_recovery_config_json'];
@@ -884,6 +930,7 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 	if (isset($_POST['stt_select'])) {
 		$stt = $_POST['stt_select'];
 		$Config['smart_config']['smart_wakeup']['speak_to_text']['stt_select'] = $stt;
+        $Config['smart_config']['smart_wakeup']['speak_to_text']['fallback_default_on_timeout'] = isset($_POST['fallback_default_on_timeout']);
 		if ($stt === 'stt_ggcloud') {
 			$Config['smart_config']['smart_wakeup']['speak_to_text']['stt_ggcloud']['language_code'] = $_POST['stt_ggcloud_language_code'];
 		} elseif ($stt === 'stt_ggcloud_v2') {
@@ -1643,6 +1690,23 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 
   #Cập nhật lịch, lời nhắc, thông báo
   if (isset($_POST['voice_routines_setting_present'])) {
+    $Config['voice_routines']['mqtt_events'] = isset($_POST['routine_mqtt']);
+    if (isset($_POST['listening_duck'],$_POST['music_ceiling'])) {
+        $Config['listening']['duck_percent']=max(0,min(100,(int)$_POST['listening_duck']));
+        $Config['listening']['music_ceiling']=max(0,min(100,(int)$_POST['music_ceiling']));
+        $Config['listening']['tts_ceiling']=max(0,min(100,(int)($_POST['tts_ceiling']??100)));
+        $Config['memory_per_speaker']=isset($_POST['memory_per_speaker']);
+        $Config['ai_compat_only']=isset($_POST['ai_compat_only']);
+        if (isset($_POST['assistant_rooms'])) {
+            $styles = [];
+            foreach (explode("\n",(string)$_POST['assistant_rooms']) as $line) {
+                $pair = explode("=", $line, 2);
+                if (count($pair) === 2 && trim($pair[0]) !== '' && trim($pair[1]) !== '') $styles[trim($pair[0])] = trim($pair[1]);
+            }
+            $Config['assistant_profiles']['rooms']=(object)$styles;
+        }
+        $Config['assistant_profiles']['default']=trim((string)($_POST['assistant_style']??''));
+    }
     $Config['voice_routines']['active'] = isset($_POST['voice_routines_active']) ? true : false;
     $Config['voice_routines']['minimum_threshold'] = max(0.1,min(1.0,floatval($_POST['voice_routines_minimum_threshold']??($Config['voice_routines']['minimum_threshold']??0.90))));
   }
@@ -1675,6 +1739,22 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
   if ($oldXiaozhiOtaUrl !== $newXiaozhiOtaUrl) {
     // Bắt buộc lần khởi động sau lấy lại endpoint/token từ OTA mới.
     $Config['xiaozhi']['system_options']['network']['ota_config_source'] = '';
+  }
+  foreach (['speaker_groups','speaker_rooms'] as $mapKey) {
+    if (!isset($_POST[$mapKey])) continue;
+    $rawMap=$_POST[$mapKey];
+    $map=is_string($rawMap) && strlen($rawMap)<=16384 ? json_decode($rawMap) : null;
+    $valid=is_object($map) && count((array)$map)<=64;
+    if ($valid) foreach ($map as $name=>$entry) {
+      if (trim((string)$name)==='' || strlen((string)$name)>320) { $valid=false; break; }
+      $values=$mapKey==='speaker_groups'?$entry:[$entry];
+      if (!is_array($values) || !$values || count($values)>32) { $valid=false; break; }
+      foreach ($values as $v) {
+        if (!is_string($v) || trim($v)==='' || strlen($v)>320) { $valid=false; break 2; }
+      }
+    }
+    if ($valid) $Config[$mapKey]=$map;
+    else $messages[]='- Dữ liệu '.$mapKey.' không hợp lệ. Đã giữ cấu hình cũ.';
   }
   $speakerLocationError=vbotSpeakerLocationUpdate($Config,$_POST);
   if ($speakerLocationError!==null) $messages[]='- '.$speakerLocationError;
@@ -4012,6 +4092,11 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                           </center>
                           <div class="col-sm-9">
                             <div class="form-check">
+                              <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" id="sttBackup" name="fallback_default_on_timeout" type="checkbox" <?= !empty($Config['smart_config']['smart_wakeup']['speak_to_text']['fallback_default_on_timeout'])?'checked':'' ?>>
+                                <label for="sttBackup">Dùng STT mặc định nếu Google Cloud hết thời gian chờ</label>
+                                <div class="form-text">Khi bật, VBot gửi lại bản ghi của lượt nói hiện tại tới dịch vụ STT mặc định một lần qua WSS. Không mở lại mic.</div>
+                              </div>
                               <input class="form-check-input border-success" type="radio" name="stt_select" id="stt_default" value="stt_default" <?php echo $Config['smart_config']['smart_wakeup']['speak_to_text']['stt_select'] === 'stt_default' ? 'checked' : ''; ?>>
                               <label class="form-check-label" for="stt_default">STT Mặc Định VBot (Free)</label>
                             </div>
@@ -7358,6 +7443,10 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
       <div id="collapse_button_voice_routines" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#collapse_button_voice_routines">
 				<div class="alert alert-primary" role="alert">
                 <input type="hidden" name="voice_routines_setting_present" value="1">
+                <div class="form-check form-switch mb-3">
+                  <input type="checkbox" class="form-check-input" name="routine_mqtt" id="routine_mqtt" <?= !empty($Config['voice_routines']['mqtt_events'])?'checked':'' ?>>
+                  <label for="routine_mqtt">Nhận sự kiện MQTT để chạy kịch bản. Chỉ bật trên broker có kiểm soát quyền gửi.</label>
+                </div>
                 <div class="row mb-3">
                   <label class="col-sm-3 col-form-label" for="voice_routines_active">Kích hoạt:</label>
                   <div class="col-sm-9"><div class="form-switch">
@@ -7373,6 +7462,40 @@ echo input_field('internal_ir_rx_gpio','GPIO thu IR (BCM)',($Config['internal_ir
       </div>
       </div>
 			
+            <div class="card"><div class="card-body">
+              <h5 class="card-title">Âm thanh và hội thoại theo loa</h5>
+              <?php foreach (['listening_duck'=>['duck_percent','Mức nhạc nền khi tương tác (%)'],'music_ceiling'=>['music_ceiling','Giới hạn âm lượng nhạc nội bộ (%)'],'tts_ceiling'=>['tts_ceiling','Giới hạn âm lượng trả lời TTS (%)']] as $field=>$item) { ?>
+              <div class="row mb-3"><label class="col-sm-3 col-form-label" for="<?= $field ?>"><?= $item[1] ?></label><div class="col-sm-9">
+                <input type="number" class="form-control border-success" min="0" max="100" required id="<?= $field ?>" name="<?= $field ?>" value="<?= (int)($Config['listening'][$item[0]]??100) ?>">
+              </div></div><?php } ?>
+              <p class="form-text">Mức nền 100 giữ cách tạm dừng hiện tại. Chọn 25 để nhạc VLC còn một phần tư âm lượng khi tương tác. Các nguồn ngoài giữ cơ chế cũ.</p>
+              <details class="mb-3" id="speaker-groups-settings"><summary class="fw-bold">Gán phòng và nhóm loa WebSocket</summary>
+                <p class="form-text">Dùng đúng tên client trong VBot Client. Đặt tên phòng riêng để tránh nhầm loa.</p>
+                <div id="speakerEditor">
+                  <button type="button" class="btn btn-outline-primary btn-sm" id="speakerDiscover">Lấy loa đang kết nối</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="speakerAdd">Thêm loa</button>
+                  <div id="speakerFeedback" role="status" class="small my-2"></div>
+                  <div id="speakerRows"></div>
+                  <button type="button" id="speakerGroupAdd" class="btn btn-outline-primary btn-sm my-2">Thêm nhóm loa</button>
+                  <div id="speakerGroupRows"></div>
+                  <p class="form-text">Đặt tên từng nhóm và đánh dấu các loa thành viên. Lưu cấu hình và khởi động lại VBot để áp dụng.</p>
+                </div>
+                <script defer src="assets/js/speaker-rooms.js?v=168a"></script>
+                <details><summary>Dữ liệu JSON nâng cao</summary>
+                <?php foreach (['speaker_rooms'=>'Phòng của từng loa','speaker_groups'=>'Nhóm và danh sách loa'] as $mapKey=>$mapLabel) { ?>
+                  <label class="form-label" for="<?= $mapKey ?>"><?= $mapLabel ?></label>
+                  <textarea class="form-control font-monospace mb-1" rows="3" id="<?= $mapKey ?>" name="<?= $mapKey ?>"><?= htmlspecialchars(json_encode((object)($Config[$mapKey]??[]),JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),ENT_QUOTES,'UTF-8') ?></textarea>
+                  <div class="form-text mb-3">Ví dụ <code><?= $mapKey==='speaker_rooms'?'{"Phicomm R1 VBot Client":"phòng ngủ","VBot Client Khu Bếp":"bếp"}':'{"tầng một":["phòng ngủ","bếp"]}' ?></code></div>
+                <?php } ?>
+                </details>
+              </details>
+              <label class="form-label" for="assistant_style">Cách xưng hô và phong cách trả lời AI</label>
+              <textarea class="form-control mb-3" id="assistant_style" name="assistant_style" maxlength="500"><?= htmlspecialchars((string)($Config['assistant_profiles']['default']??''),ENT_QUOTES,'UTF-8') ?></textarea>
+              <label for="assistant_rooms">Cách trả lời AI theo phòng (mỗi dòng ghi Tên phòng = cách trả lời)</label>
+              <textarea id="assistant_rooms" name="assistant_rooms" class="form-control mb-3" maxlength="4000" placeholder="Phòng ngủ = Trả lời ngắn gọn"><?= htmlspecialchars(implode("\n",array_map(static function($k,$v){return $k.' = '.$v;},array_keys((array)($Config['assistant_profiles']['rooms']??[])),array_values((array)($Config['assistant_profiles']['rooms']??[])))),ENT_QUOTES,'UTF-8') ?></textarea>
+              <div class="form-check form-switch mb-2"><input class="form-check-input" id="memory_per_speaker" name="memory_per_speaker" type="checkbox" <?= !empty($Config['memory_per_speaker'])?'checked':'' ?>><label for="memory_per_speaker">Tách bộ nhớ dài hạn theo ID client. Danh sách mua sắm vẫn dùng chung.</label></div>
+              <div class="form-check form-switch"><input class="form-check-input" id="ai_compat_only" name="ai_compat_only" type="checkbox" <?= !empty($Config['ai_compat_only'])?'checked':'' ?>><label for="ai_compat_only">Chỉ dùng OpenAI Compatible cho AI Engine, tắt dự phòng chéo. Đặt URL Ollama nội bộ nếu muốn dùng mô hình trong LAN.</label></div>
+            </div></div>
             <div class="card accordion" id="accordion_button_schedule_lich">
               <div class="card-body">
                 <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_button_schedule_lich" aria-expanded="false" aria-controls="collapse_button_schedule_lich">
@@ -8135,6 +8258,20 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
 			
             <div class="card">
               <div class="card-body">
+                <h5 class="card-title">Sao lưu và khôi phục từng thành phần</h5>
+                <div class="row g-2 mb-3">
+                  <div class="col-md-4"><select name="component_key" class="form-select" aria-label="Thành phần">
+                  <?php foreach($componentLabels as $ck=>$ct): if (!isset($Config[$ck])) continue; ?>
+                    <option value="<?= $ck ?>" <?= ($_POST['component_key']??'')===$ck?'selected':'' ?>><?= $ct ?></option>
+                  <?php endforeach; ?></select></div>
+                  <div class="col-md-8"><button type="submit" name="component_action" value="save" class="btn btn-outline-primary" formnovalidate>Sao lưu phần đã lưu trên máy</button></div>
+                  <div class="col-md-8"><select name="component_file" class="form-select" aria-label="Bản sao thành phần">
+                    <option value="">Chọn bản sao đúng thành phần</option>
+                    <?php foreach(array_reverse(glob($componentDir.'/*.json')?:[]) as $cf): ?>
+                    <option><?= htmlspecialchars(basename($cf),ENT_QUOTES,'UTF-8') ?></option>
+                    <?php endforeach; ?></select></div>
+                  <div class="col-md-4"><button type="submit" name="component_action" value="restore" formnovalidate class="btn btn-outline-danger" onclick="return confirm('Khôi phục riêng thành phần này từ bản sao đã chọn?')">Khôi phục thành phần</button></div>
+                </div>
                 <h5 class="card-title">Khôi Phục Config.json <i class="bi bi-question-circle-fill" onclick="show_message('Khôi Phục Config.json từ tệp sao lưu trên hệ thống')"></i>:</h5>
                 <div class="alert alert-success" role="alert"> <div class="row mb-3">
                   <label class="col-sm-3 col-form-label"><b>Tải Lên Tệp Và Khôi Phục:</b></label>

@@ -33,6 +33,9 @@ $panelSection = $webTab ? 'interface' : 'program';
 </div>
 <p id="updateScope" class="text-muted" aria-live="polite"></p>
 <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+  <?php $vbotFreeSpace = @disk_free_space(dirname(__DIR__, 2)); if ($vbotFreeSpace !== false && $vbotFreeSpace < 1024*1024*1024): ?>
+    <div class="alert alert-warning w-100" role="alert">Chỉ còn <?= (int)($vbotFreeSpace/1048576) ?> MiB trống. Nên giải phóng ít nhất 1 GiB cho gói tải, giải nén và sao lưu trước khi cập nhật.</div>
+  <?php endif; ?>
   <button type="button" id="checkReleases" class="btn btn-outline-primary rounded-pill"><i class="bi bi-search"></i> Kiểm tra cập nhật</button>
   <button type="submit" id="installSelected" name="vbot_install" value="1" formaction="Update.php" class="btn btn-success rounded-pill"><i class="bi bi-download"></i> Cập nhật ngay</button>
 </div>

@@ -52,6 +52,12 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
         <h5 class="card-title mb-0 p-0"><i class="bi bi-stopwatch-fill text-info me-1"></i>Lịch sử câu lệnh và thời gian phản hồi (10 lượt gần nhất)</h5>
         <span id="diag-latency-avg" class="badge bg-info text-dark">Chưa có lượt hỏi đáp</span>
       </div>
+      <details class="mb-3" open><summary>Trung tâm thông báo</summary><ul id="diag-alerts" class="mb-1 text-break" role="status"></ul></details>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <input type="search" id="diag-query" class="form-control w-auto" aria-label="Tìm câu lệnh" placeholder="Tìm câu lệnh, nguồn STT…">
+        <select id="diag-filter" class="form-select w-auto" aria-label="Lọc phản hồi"><option value="">Tất cả</option><option value="yes">Có phản hồi</option><option value="no">Chưa có phản hồi</option></select>
+        <button type="button" id="diag-export" class="btn btn-outline-primary">Xuất JSON đã lọc</button>
+      </div>
       <div class="table-responsive">
         <table class="table table-sm table-bordered align-middle mb-0">
           <thead><tr><th class="text-nowrap">Ngày Giờ</th><th>Câu nói</th><th>Wake → STT</th><th>STT (gồm thu âm)</th><th>Xử lý / AI</th><th>TTS câu đầu</th><th>Sau STT</th><th>Wake → phát</th><th>Kiểu phát / trạng thái</th></tr></thead>
@@ -81,6 +87,42 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       <pre id="diag-json" class="border rounded p-3 mb-0" style="max-height:460px;overflow:auto;white-space:pre-wrap">--</pre>
     </div></div>
   </section>
+<section class="card card-body pt-3">
+<h5 class="card-title">Bộ nhớ hội thoại AI theo loa</h5>
+<button type="button" class="btn btn-outline-primary align-self-start" id="memoryRefresh">Xem hội thoại còn hiệu lực</button>
+<div id="memoryRows" aria-live="polite"></div>
+</section>
+<script>
+(()=>{
+async function send(payload){
+ const res=await fetch('includes/php_ajax/Client_Control.php',{method:'POST',headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN},body:new URLSearchParams({payload:JSON.stringify(payload)}),signal:AbortSignal.timeout(15000)});
+ const result=await res.json();
+ if(!result.success)throw Error(result.message||'Không đọc được dữ liệu.');
+ return result.rows||[];
+}
+
+ const box=document.getElementById('memoryRows'),btn=document.getElementById('memoryRefresh');
+ let timer;
+ async function refresh(id){
+   btn.disabled=true; box.replaceChildren(); clearTimeout(timer);
+   try{
+     const rows=await send({action:id?'memory_clear':'memory_list',id});
+     if(!rows.length)box.textContent='Chưa có hội thoại.';
+     for(const row of rows){
+       const block=document.createElement('details'),title=document.createElement('summary'),del=document.createElement('button');
+       title.textContent=row.name+' · còn '+row.remaining+' giây';
+       block.className='my-2';block.append(title);
+       row.turns.forEach((x,i)=>{const p=document.createElement('p');p.textContent=(i%2?'VBot · ':'Bạn · ')+x;block.append(p);});
+       del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='Xóa hội thoại';
+       del.onclick=()=>{if(confirm('Xóa hội thoại AI này?'))refresh(row.id);};
+       block.append(del);box.append(block);
+     }
+     timer=setTimeout(()=>box.replaceChildren(),Math.min(60,...rows.map(r=>r.remaining+1))*1000);
+   }catch(e){box.textContent=e.message;}finally{btn.disabled=false;}
+ }
+ btn.onclick=()=>refresh();
+})();
+</script>
 </main>
 <?php include 'html_footer.php'; ?>
 <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
@@ -156,7 +198,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     const watchdog = data.watchdog || {};
     lines('diag-audio', [['Nguồn', output.source || audio.source], ['Trạng thái', output.playback_state], ['Mic owner', audio.mic_capture_owner], ['Âm lượng', output.volume === undefined ? '--' : `${output.volume}%`], ['Mute', yesNo(output.muted)], ['Có tiếng', yesNo(output.audible)], ['Local', local.paused ? 'Tạm dừng' : yesNo(local.playing)], ['AirPlay', yesNo(airplay.playing)], ['Bluetooth', yesNo(bluetooth.playing)]]);
     lines('diag-led', [['Hiệu ứng', led.effect], ['Độ sáng', led.brightness], ['Mic bật', yesNo(led.mic_enabled)], ['LED bật', yesNo(led.enabled)]]);
-    const wsStatus = ws.porcupine_retry_s ? 'Chờ Porcupine · thử lại sau ' + ws.porcupine_retry_s + ' giây'
+    const wsStatus = ws.loop_stalled ? 'Vòng lặp chưa phản hồi trong '+ws.loop_age_s+' giây' : ws.porcupine_retry_s ? 'Chờ Porcupine · thử lại sau ' + ws.porcupine_retry_s + ' giây'
       : ws.server_ready ? 'Sẵn sàng' : ws.server_running ? 'Đang khởi tạo' : 'Đã dừng';
     lines('diag-connections', [['MQTT', mqtt.enabled === false ? 'Đã tắt' : mqtt.connected ? 'Đã kết nối' : mqtt.worker_alive ? 'Đang kết nối' : 'Mất kết nối'], ['WebSocket', wsStatus], ['WS clients', ws.connected_clients], ['SSE clients', connections.sse_clients]]);
     lines('diag-watchdog', [['Đang chạy', yesNo(watchdog.running)], ['Chu kỳ', `${show(watchdog.interval_seconds)} giây`], ['Cooldown', `${show(watchdog.restart_cooldown_seconds)} giây`]]);
@@ -192,7 +234,8 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       ...['stt','tts'].flatMap(key => {
         const item=audio[key]||{};
         const reason={connection_error:'Mất kết nối',timeout:'Hết thời gian chờ',backend_error:'Lỗi dịch vụ',config_error:'Cấu hình chưa hợp lệ',no_audio:'Không có âm thanh',circuit_open:'Tạm ngừng sau nhiều lần lỗi'}[item.status];
-        return reason ? [[key.toUpperCase()+' · '+(item.backend||'Lần gần nhất'),reason]] : [];
+        const fallback=/dự phòng|fallback/i.test(item.detail||'');
+        return [[key.toUpperCase()+' · Lần gần nhất', [fallback?'⚠ Dùng dự phòng':'',item.backend||'--',reason,item.updated_at].filter(Boolean).join(' · ')]];
       }),
       ['Micro (Dual-Mic)', dmState],
       ['DOA / Coherence / Gain R→L', dm.dual_mic_enabled ? `${Number(dm.doa_deg || 0).toFixed(1)}° / ${Number(dm.coherence || 0).toFixed(2)} / ${Number(dm.gain_ratio_db || 0).toFixed(2)} dB` : '--'],
@@ -204,14 +247,43 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     ]);
     const vl = data.voice_latency || {};
     const vlHist = Array.isArray(vl.history) ? vl.history : [];
+    const fmtMs = v => (v === null || v === undefined) ? '--' : `${v} ms`;
+    const times=vlHist.map(x=>x.response_ms).filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b);
+    const pct=p=>times[Math.ceil(times.length*p)-1];
     const avgEl = el('diag-latency-avg');
     if (avgEl) {
       avgEl.textContent = vl.avg_response_ms !== null && vl.avg_response_ms !== undefined
         ? `Trung bình ${vl.avg_response_ms} ms · Chậm nhất ${vl.max_response_ms ?? '--'} ms (${vl.responses ?? vlHist.length} phản hồi / ${vlHist.length} lượt)`
         : vlHist.length ? 'Chưa có lượt phát phản hồi' : 'Chưa có lượt hỏi đáp';
+      if(times.length)avgEl.textContent+=' · '+times.length+' mẫu gần nhất · Trung vị '+fmtMs(pct(.5))+' · P95 '+fmtMs(pct(.95));
     }
-    const fmtMs = v => (v === null || v === undefined) ? '--' : `${v} ms`;
-    table('diag-latency-table', vlHist.map(item => [
+
+    const warnings=[];
+    if(ws.loop_stalled)warnings.push(wsStatus);
+    if(ws.control_timeouts)warnings.push('WebSocket · '+ws.control_timeouts+' lượt quá hạn trong các phiên đang kết nối');
+    if(mqtt.enabled&& !mqtt.connected)warnings.push('MQTT chưa kết nối');
+    for(const [name,item] of Object.entries(watchdog.targets||{}))if(item.healthy===false)warnings.push(name+' · '+(item.status||'Chưa sẵn sàng'));
+    for(const kind of ['stt','tts']){
+      const item=audio[kind]||{};
+      if(/dự phòng|fallback/i.test(item.detail||''))warnings.push(kind.toUpperCase()+' đang dùng dự phòng');
+      if(['timeout','connection_error','backend_error','config_error'].includes(item.status))warnings.push(kind.toUpperCase()+' · '+item.status);
+    }
+    const notices=el('diag-alerts');
+    const messages=warnings.length?warnings:['Không có cảnh báo mới.'];
+    if(notices.dataset.key!==JSON.stringify(messages)){
+      notices.dataset.key=JSON.stringify(messages);
+      notices.replaceChildren(...messages.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));
+    }
+    const filtered=()=>vlHist.filter(item=>{
+      const query=el('diag-query').value.trim().toLowerCase(),mode=el('diag-filter').value;
+      return (!mode||mode===(Number.isFinite(item.response_ms)?'yes':'no'))&&[item.text,item.ts,item.provider,item.stt_backend,item.outcome].join(' ').toLowerCase().includes(query);
+    });
+    el('diag-export').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(filtered(),null,2)],{type:'application/json'}));
+      a.download='vbot-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    };
+    const drawHistory=()=>table('diag-latency-table', filtered().map(item => [
       item.ts || '--',
       [item.text, item.stt_backend, item.provider].filter(Boolean).join(' · ') || '--',
       fmtMs(item.wake_ms),
@@ -222,6 +294,7 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
       fmtMs(item.wake_to_play_ms),
       item.tts_mode || ({no_speech:'Không nhận được lời nói',cancelled:'Đã hủy',timeout:'Hết thời gian',connection_error:'Lỗi kết nối',backend_error:'Lỗi STT'})[item.outcome] || item.outcome || '--',
     ]), 9);
+    el('diag-query').oninput=el('diag-filter').onchange=drawHistory;drawHistory();
     table('diag-watchdog-table', Object.entries(watchdog.targets || {}).map(([name, item]) => [name, badge(Boolean(item.healthy), item.status || 'unknown'), item.checks, item.restart_count, item.last_error]), 5);
     table('diag-thread-table', ((data.threads || {}).important || []).map(item => [item.name, badge(Boolean(item.alive), yesNo(item.alive)), yesNo(item.daemon)]), 3);
     table('diag-queue-table', Object.entries(data.queues || {}).map(([name, item]) => [name, item && item.size, item && item.capacity]), 3);

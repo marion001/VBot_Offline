@@ -37,7 +37,7 @@ CAPS = {
                           "digit","channel","input","hdmi","forward","rewind"),
     "google_cast": ("volume_up","volume_down","set_volume","adjust_volume","mute","play","pause","stop","youtube","status","play_url","seek"),
     "samsung": KEYS + ("open_app","status","channel_up","channel_down","channel","digit","input","forward","rewind"),
-    "lg_webos": KEYS + ("open_app","status","set_volume","youtube","channel_up","channel_down","hdmi","forward","rewind"),
+    "lg_webos": KEYS + ("open_app","status","set_volume","youtube","channel_up","channel_down","channel","digit","hdmi","forward","rewind"),
     "dlna": ("play","pause","stop","play_url","status"),
     "sony": ("volume_up","volume_down","power_on","power_off","status","set_volume","mute"),
     "ir": (),

@@ -238,6 +238,12 @@ class Remote:
             if action == "open_app":
                 await c.launch_app(value)
                 return
+            if action in ("digit","channel"):
+                for digit in str(value):
+                    await c.button(digit)
+                if action=="channel":
+                    await c.button("ENTER")
+                return
             if action == "hdmi":
                 await c.set_input("HDMI_" + str(value))
                 return
@@ -263,7 +269,7 @@ class Remote:
             if action == "status":
                 if not c.connection or not c.connection.connected:
                     raise ConnectionError("TV disconnected")
-                info = await asyncio.to_thread(c.rest_device_info)
+                info = await asyncio.wait_for(asyncio.to_thread(c.rest_device_info), 4)
                 state = str((info.get("device") or {}).get("PowerState", "")).lower()
                 power = {"on":True,"off":False,"standby":False}.get(state)
                 result = {"connected":True, "power":power}

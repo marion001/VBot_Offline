@@ -38,8 +38,11 @@ def recover_failed(unit):
 
 def rust_libraries(root, bits):
     result = {}
-    for folder, name in (("tools", "libvbot_dbus_rs.so"), ("vbot_one_hub", "libvbot_hw_rs.so")):
-        binary = root / "resource" / folder / "bin" / ("arm64" if bits == 64 else "") / name
+    for folder, name in (("tools", "libvbot_dbus_rs.so"), ("vbot_one_hub", "libvbot_hw_rs.so"),
+                         ("microwakeword","libvbot_mww_rs.so"),("multiroom_audio","libvbot_multiroom_sender_rs.so"),
+                         ("equalizer","libvbot_eq.so"),("ai_engine","libvbot_kb_rs.so")):
+        subdir={"microwakeword":"lib","equalizer":""}.get(folder,"bin")
+        binary = root / "resource" / folder / subdir / ("arm64" if bits == 64 else "") / name
         try:
             with binary.open("rb") as stream:
                 header = stream.read(20)
@@ -48,6 +51,9 @@ def rust_libraries(root, bits):
                         or header[16:20] != bytes([3, 0, expected[1], 0])):
                     result[name] = "invalid"
                 else:
+                    if folder not in ("tools","vbot_one_hub"):
+                        result[name]="ok"
+                        continue
                     symbols = (("vbot_dbus_call_scalar_alloc",) if folder == "tools" else
                                ("vbot_hw_abi_version", "vbot_hub_create", "vbot_hub_destroy", "vbot_hub_exchange"))
                     data = stream.read(4194304)

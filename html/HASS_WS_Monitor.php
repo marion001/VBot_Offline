@@ -85,6 +85,58 @@ if ($isDiagPost) {
       </div>
     </div>
   </section>
+<section class="card card-body pt-3">
+<h5 class="card-title">Điều khiển nhanh Home Assistant</h5>
+<input class="form-control" id="haFind" type="search" placeholder="Tìm theo tên hoặc mã thiết bị" aria-label="Tìm thiết bị">
+<div id="haNotice" role="status"></div><div id="haQuick"></div>
+</section>
+<script>
+(()=>{
+async function send(payload){
+ const res=await fetch('includes/php_ajax/Client_Control.php',{method:'POST',headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN},body:new URLSearchParams({payload:JSON.stringify(payload)}),signal:AbortSignal.timeout(15000)});
+ const result=await res.json();
+ if(!result.success)throw Error(result.message||'Không đọc được dữ liệu.');
+ return result.rows||[];
+}
+
+ const list=document.getElementById('haQuick'),msg=document.getElementById('haNotice'),find=document.getElementById('haFind');
+ let rows=[],busy=false,stars=new Set(),last='';
+ try{stars=new Set(JSON.parse(localStorage.getItem('vbot.hass.stars')||'[]'));}catch{}
+ function draw(){
+   const counts=new Map(),q=find.value.trim().toLowerCase();
+   for(const r of rows)counts.set(r.name,(counts.get(r.name)||0)+1);
+   list.replaceChildren();
+   for(const r of rows.filter(r=>(r.name+' '+r.id).toLowerCase().includes(q)).sort((a,b)=>Number(stars.has(b.id))-Number(stars.has(a.id))).slice(0,50)){
+     const div=document.createElement('div'),star=document.createElement('button'),toggle=document.createElement('button');
+     div.className='d-flex align-items-center gap-2 border-bottom py-2 flex-wrap';
+     star.type=toggle.type='button';star.className='btn btn-outline-secondary';star.textContent=stars.has(r.id)?'★':'☆';star.title='Yêu thích';
+     star.onclick=()=>{if(!stars.delete(r.id))stars.add(r.id);draw();try{localStorage.setItem('vbot.hass.stars',JSON.stringify([...stars]));}catch{}};
+     toggle.disabled=!['on','off'].includes(r.state);
+     toggle.className='btn ms-auto '+(toggle.disabled?'btn-outline-danger':'btn-outline-primary');
+     toggle.textContent=toggle.disabled?'Mất kết nối':r.state==='on'?'Đang bật · Tắt':'Đang tắt · Bật';
+     toggle.onclick=()=>load(r);
+     div.append(star,r.name+' · '+r.id+(counts.get(r.name)>1?' · Trùng tên, hãy thêm tên phòng':''),toggle);
+     list.append(div);
+   }
+ }
+ async function load(r){
+   if(busy)return;
+   busy=true;
+   try{
+     if(r){
+       const start=performance.now();
+       await send({action:'hass_switch',id:r.id,value:r.state==='on'?'off':'on'});
+       last=r.name+' · '+Math.round(performance.now()-start)+' ms';
+     }
+     const next=await send({action:'hass_live'});
+     if(JSON.stringify(next)!==JSON.stringify(rows)){rows=next;draw();}
+     msg.textContent=rows.length+' thiết bị · '+rows.filter(x=>!['on','off'].includes(x.state)).length+' chưa sẵn sàng · Tối đa 50 kết quả · '+last;
+   }catch(e){msg.textContent=e.message;rows=[];draw();}finally{busy=false;}
+ }
+ find.oninput=draw;
+ document.addEventListener('hassRefresh',()=>load());
+})();
+</script>
 </main>
 <?php include 'html_footer.php'; ?>
 <?php include 'html_js.php'; ?>
@@ -161,6 +213,7 @@ if ($isDiagPost) {
   };
 
   const loadDiag = async () => {
+    document.dispatchEvent(new Event('hassRefresh'));
     btnEl.disabled = true;
     try {
       const form = new FormData();
