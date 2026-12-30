@@ -6,34 +6,9 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
-## VBot 1.6.9 · 30/12/2026-1
+## VBot One Hub - USB
 
-- VBot ghi nhớ thiết bị vừa điều khiển riêng cho từng loa. Mặc định, mỗi phiên ghi nhớ tối đa 6 lượt tiếp nối trong 90 giây và xóa ngữ cảnh khi đổi chủ đề. Bạn có thể điều chỉnh trong **Cấu hình**.
-- Khi dùng VBot xử lý Home Assistant, hãy thử nói “Bật điều hòa phòng ngủ”, sau đó nói “Đặt 26 độ” hoặc “À thôi, để 25 độ”. Nếu đã bật lịch tác vụ, bạn có thể nói “Hẹn tắt sau 30 phút”.
-- Nói “Quên thiết bị” để xóa ngữ cảnh hiện tại hoặc mở **Chẩn đoán VBot** để xem và xóa từng phiên.
-- Mỗi loa Client theo dõi hàng đợi nhạc riêng. Khi một loa tìm bài chậm, các loa khác vẫn có thể chuyển bài.
-
-## VBot 1.6.8 · 29/12/2026
-
-- Thêm lệnh điều khiển [Smart TV (Beta)](resource/television/README.md) vào **Kịch bản giọng nói** và **Lịch tác vụ**. Chọn TV và thao tác mà thiết bị hỗ trợ, rồi lưu kịch bản hoặc đặt giờ chạy.
-- VBot phát tiếng báo nhanh hơn trong lần đánh thức đầu tiên sau khi khởi động. Bạn có thể xem thời gian xử lý từng bước trong **Chẩn đoán VBot**.
-
-### Điều khiển loa theo phòng
-
-- Trong Cấu hình, gán phòng và nhóm cho từng loa. Bạn có thể đặt cách trả lời AI theo phòng và giữ giọng đọc TTS đã chọn.
-- Mở VBot Client để quản lý bài yêu thích, hàng đợi, lịch phát, âm lượng ngày đêm và tùy chọn phát tiếp trên loa hỗ trợ tua. Xem [hướng dẫn loa Client](README_Socket.md).
-- Trong Chẩn đoán VBot, bạn có thể xem và xóa hội thoại AI còn hiệu lực. Trang theo dõi Home Assistant hỗ trợ đánh dấu thiết bị yêu thích và điều khiển nhanh.
-
-## VBot 1.6.5 · 28/12/2026
-
-- Trong VBot Client, chọn loa theo tên rồi mở **Phát nhóm và chuyển bài**. Nhập tên bài để phát trên nhiều loa hoặc chọn một loa đang nghỉ để nhận bài đang phát. Loa đích phát từ đầu. Các loa có thể lệch nhịp. Cần client hỗ trợ điều khiển và bật phát nhạc.
-- Với ESP32-S3 và Phicomm R1, thay đổi âm lượng trên loa giữ nguyên tên và chức năng trong phiên WebSocket. Khi mất kết nối, kiểm tra lại loa trong danh sách trước khi gửi lệnh.
-- [Smart TV](resource/television/README.md) kiểm tra trạng thái nguồn và chặn gửi lặp khi TV đang phản hồi.
-- [VBot One Hub](resource/vbot_one_hub/README.md) kiểm tra gói và serial trước khi tạm dừng dịch vụ VBot để nạp. Khởi động lại vbot-one-hub-web.service sau khi cập nhật mã điều khiển.
-
-## VBot 1.6.0 · 24/12/2026
-
-Bản này tích hợp **[VBot One Hub - USB](resource/vbot_one_hub/README.md)** cho Raspberry Pi và TV Box Armbian. Hub là phụ kiện tùy chọn. Bạn có thể giữ mic hoặc loa đang dùng và chỉ chuyển những chức năng cần thiết sang Hub.
+VBot hỗ trợ **[VBot One Hub - USB](resource/vbot_one_hub/README.md)** cho Raspberry Pi và TV Box Armbian. Hub là phụ kiện tùy chọn. Bạn có thể giữ mic hoặc loa đang dùng và chỉ chuyển những chức năng cần thiết sang Hub.
 
 | Chức năng | Cách sử dụng |
 |---|---|
