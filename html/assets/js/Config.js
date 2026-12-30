@@ -786,6 +786,7 @@ function selectDevice_MIC(id) {
 //Chọn Speaker để đẩy vào value của thẻ Tên thiết bị (alsamixer):
 function selectDevice_Alsamixer(name) {
     const hubPCM = {
+        ...(window.vbotUsbMixers || {}),
         VBot_One_Hub_Microphone: ['alsa_capture', 'vbot_hub_microphone'],
         VBot_One_Hub_Speaker: ['alsa_playback', 'vbot_hub_speaker']
     };
@@ -810,7 +811,7 @@ function selectDevice_Alsamixer(name) {
         return;
     }
     const playback = document.getElementById('alsa_playback');
-    if (playback && playback.value === 'vbot_hub_speaker') {
+    if (playback && playback.value.startsWith('vbot_')) {
         playback.value = '';
         playback.dispatchEvent(new Event('change', { bubbles: true }));
     }

@@ -1208,8 +1208,8 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
     $hub['buttons'] = $buttonType === 'rp2040' && !empty($Config['smart_config']['button_active']['active']);
     $hub['ir'] = ($_POST['ir_source'] ?? 'gpio') === 'rp2040';
     unset($hub['audio']);
-    $hub['active'] = isset($_POST['hub_active']) || vbotNamedHubAudio($Config) || $hub['buttons'] || $hub['ir']
-      || ($_POST['led_type_select'] ?? '') === 'VBot One Hub';
+    $hub['active'] = isset($_POST['hub_active']) || vbotNamedHubAudio($Config) || $hub['buttons'] || ($hub['ir'] && (isset($_POST['internal_ir_tx_active']) || isset($_POST['internal_ir_rx_active'])))
+      || (!empty($Config['smart_config']['led']['active']) && ($_POST['led_type_select'] ?? '') === 'VBot One Hub');
     $target = $_POST['hub_led_target'] ?? 'external';
     $hub['led_target'] = in_array($target, ['external','onboard','both'], true) ? $target : 'external';
     $Config['rp2040'] = $hub;
@@ -2394,6 +2394,15 @@ include 'html_head.php';
         border-radius: 0 0.375rem 0.375rem 0;
       }
     }
+    #tvSettingsStatus,
+    #heading_vbot_one_hub > span {
+      font: inherit;
+      white-space: nowrap;
+    }
+    #heading_vbot_one_hub {
+      flex-wrap: wrap;
+      row-gap: .25rem;
+    }
   </style>
 </head>
 
@@ -3434,7 +3443,7 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                 <div id="collapse_vbot_one_hub" class="accordion-collapse collapse" aria-labelledby="heading_vbot_one_hub" data-bs-parent="#accordion_vbot_one_hub">
                   <input type="hidden" name="hub_options" value="1">
                   <?= switch_field('hub_active', 'Kết nối VBot One Hub - USB', !empty($hub['active']),
-                    'Khi bạn chọn Hub cho nút nhấn, IR, LED hoặc âm thanh qua ALSA Mixer, VBot sẽ tự bật kết nối USB khi lưu.', 'aria-describedby="hub-usb-functions"') ?>
+                    'Khi lưu, VBot tự bật USB nếu mic hoặc loa dùng Hub, hoặc nếu bạn bật nút nhấn, LED hay IR (thu hoặc phát) trên Hub. Khi tắt cả thu và phát IR, bạn vẫn có thể giữ nguồn IR là Hub.', 'aria-describedby="hub-usb-functions"') ?>
                   <div class="row mb-3">
                     <div class="col-sm-9 offset-sm-3 small text-body-secondary" id="hub-usb-functions">
                       <p class="mb-1">Khi bật kết nối USB, VBot có thể thực hiện các chức năng sau tùy theo cấu hình.</p>
@@ -3859,9 +3868,9 @@ echo input_field('lan_pjsip_render_clock_ppm','Bù clock tham chiếu cuộc g�
                       ?>
                       <div class="row mb-3">
                         <div class="col-sm-9 offset-sm-3 form-text">
-                          <div><code>VBot_DAC_Speaker</code> chỉnh âm lượng loa I2S. <code>VBot_One_Hub_Speaker</code> chỉnh âm lượng loa One Hub. Với card khác, chọn tên điều khiển tương ứng.</div>
-                          <div>Gõ tên ở đây chỉ đổi bộ điều khiển âm lượng. Nếu bạn chọn <code>VBot_One_Hub_Speaker</code> trong kết quả <strong>Tìm Kiếm</strong>, VBot sẽ chọn luôn loa Hub ở mục <strong>Thiết bị phát (loa)</strong>.</div>
-                          <div>Khi chuyển từ loa Hub về <strong>Theo cấu hình ALSA hệ thống</strong>, VBot khôi phục tên điều khiển đã dùng trước đó.</div>
+                          <div>Chọn <strong>ALSA Mixer</strong> cho ReSpeaker Lite hoặc One Hub để dùng bộ điều chỉnh âm lượng riêng. Chọn <strong>Trực tiếp</strong> sẽ bỏ qua mixer mềm của thiết bị USB.</div>
+                          <div>Trong kết quả <strong>Tìm Kiếm</strong>, chọn mixer USB đã nhận diện để liên kết đúng đường mic hoặc loa. Gõ tên thủ công chỉ đổi bộ điều khiển âm lượng.</div>
+                          <div>Khi chuyển về <strong>Theo cấu hình ALSA hệ thống</strong>, VBot khôi phục tên mixer đã dùng trước đó.</div>
                         </div>
                       </div>
                       <?php
@@ -8478,7 +8487,7 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
       return true;
     }
   </script>
-  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-assist4"></script>
+  <script src="assets/js/Config.js?v=<?php echo $Cache_UI_Ver; ?>-assist4-usb1"></script>
 <script>
 document.getElementById('hass-refresh-registry').addEventListener('click', async function() {
  this.disabled=true; const status=document.getElementById('hass-refresh-status'); status.textContent='Đang đọc lại dữ liệu từ Home Assistant…';

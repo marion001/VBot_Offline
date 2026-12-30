@@ -2,7 +2,7 @@
     "version": "1.6.9",
     "projectName": "WebUI VBot Offline",
     "description": "Tùy chỉnh ghi nhớ thiết bị, quản lý phiên hội thoại và theo dõi kết nối từng loa Client.",
-    "releaseDate": "30/12/2026-1",
+    "releaseDate": "30/12/2026-2",
     "changes": [
         {
             "type": "feature",

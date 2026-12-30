@@ -155,6 +155,12 @@ include 'html_head.php';
           </div>
         </div>
       </div>
+              <div class="alert alert-success" role="alert">
+                Link Tải Xuống IMG: <a href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank">https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ</a>
+<hr/>Hướng Dẫn Flash Chương Trình Vào Thẻ Nhớ: <a href="https://docs.google.com/document/d/1hCE1206JfP0bvoL7BKOAPvLkTM5JrrfS/edit" target="_blank">https://docs.google.com/document/d/1hCE1206JfP0bvoL7BKOAPvLkTM5JrrfS</a>
+<hr/>Hướng Dẫn Tháo Lắp Mạch VBot AIO: <a href="https://docs.google.com/document/d/1X_xGqGQt0HfPNDXM6c_joUwHxwr-mGiS/edit" target="_blank">https://docs.google.com/document/d/1X_xGqGQt0HfPNDXM6c_joUwHxwr-mGiS</a>
+<hr/>Hướng Dẫn Cấu Hình Ban Đầu: <a href="https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M/edit" target="_blank">https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M</a>
+              </div>
       <div class="row">
         <div id="accordion">
           <div class="card accordion" id="faq-client-groups">
@@ -174,32 +180,9 @@ include 'html_head.php';
               </div>
             </div>
           </div>
-          <div class="card">
-            <br />
-            <!-- 
-            <div class="card accordion" id="accordion_button_media_player_source">
-            <div class="card-body">
-            <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_button_media_player_source" aria-expanded="false" aria-controls="collapse_button_media_player_source">
-            Tets  Drop Down:</h5>
-            <div id="collapse_button_media_player_source" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#collapse_button_media_player_source">
-            hihi Vũ Tuyển
-            </div>
-            </div>
-            </div>
-            -->
-            <div class="card-body">
-              <div class="alert alert-success" role="alert">
-                Link Tải Xuống IMG: <a href="https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ" target="_blank">https://drive.google.com/drive/folders/1rB3P8rev2byxgRsXS7mAdkKRj7j0M4xZ</a>
-<hr/>Hướng Dẫn Flash Chương Trình Vào Thẻ Nhớ: <a href="https://docs.google.com/document/d/1hCE1206JfP0bvoL7BKOAPvLkTM5JrrfS/edit" target="_blank">https://docs.google.com/document/d/1hCE1206JfP0bvoL7BKOAPvLkTM5JrrfS</a>
-<hr/>Hướng Dẫn Tháo Lắp Mạch VBot AIO: <a href="https://docs.google.com/document/d/1X_xGqGQt0HfPNDXM6c_joUwHxwr-mGiS/edit" target="_blank">https://docs.google.com/document/d/1X_xGqGQt0HfPNDXM6c_joUwHxwr-mGiS</a>
-<hr/>Hướng Dẫn Cấu Hình Ban Đầu: <a href="https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M/edit" target="_blank">https://docs.google.com/document/d/1Dc0OvvrF0cLz5gsKXaaSCFvK7AUqY75M</a>
-              </div>
-
               <div class="card accordion mb-3" id="television">
                 <div class="card-body">
-                  <h5 class="card-title p-0 mb-0">
-                    <button type="button" class="accordion-button collapsed fw-bold" data-bs-toggle="collapse" data-bs-target="#collapse_television" aria-expanded="false" aria-controls="collapse_television">VBot Smart TV · Cài đặt và điều khiển</button>
-                  </h5>
+                  <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_television" aria-expanded="false" aria-controls="collapse_television">VBot Smart TV · Cài đặt và điều khiển</h5>
                   <div id="collapse_television" class="accordion-collapse collapse">
                 <ol>
                   <li>Đặt TV và loa trong cùng mạng LAN. Bật điều khiển từ xa trên TV. Trong <a href="Config.php#accordion_television">Cấu hình</a>, bật Television, lưu và khởi động lại VBot.</li>
@@ -222,6 +205,24 @@ include 'html_head.php';
 {"action":"control","target":"tivi phòng khách","command":"sleep","value":30}
 {"action":"control","target":"tivi phòng khách","command":"sleep","value":0}</code></pre>
                 <p>Dùng <code>id</code> từ lệnh list hoặc <code>target</code> theo tên. <code>request_id</code> chỉ dùng đối chiếu phản hồi. Hẹn giờ tính bằng phút, 0 là hủy. Kiểm tra trạng thái trước khi gửi lại nếu mất phản hồi.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="card accordion mb-3 border-success" id="install-respeaker-lite">
+                <div class="card-body">
+                  <h5 class="card-title accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_respeaker_lite" aria-expanded="false" aria-controls="collapse_respeaker_lite">
+                    Cài đặt ReSpeaker Lite USB Microphone trên Raspberry Pi và Armbian
+                  </h5>
+                  <div id="collapse_respeaker_lite" class="accordion-collapse collapse">
+                    <p>Cắm một ReSpeaker Lite vào cổng USB dữ liệu. Chạy <code>lsusb</code> qua SSH và kiểm tra mã <code>2886:0019</code>.</p>
+                    <p><strong>1. Cài và kiểm tra</strong> bằng tài khoản chạy VBot. Bộ cài tự cài <code>alsa-utils</code> nếu thiếu, chỉ thêm tệp riêng trong <code>/etc/alsa/conf.d/</code> và giữ nguyên cấu hình ALSA cũ.</p>
+                    <pre class="bg-light border rounded p-3"><code>cd ~/VBot_Offline/resource/respeaker_lite
+sudo bash install_respeaker_lite.sh --install
+bash install_respeaker_lite.sh --verify</code></pre>
+                    <p>Nếu thiếu mixer do mic hoặc loa đang bận, dừng ứng dụng đang dùng thiết bị rồi chạy lại hai lệnh cài và kiểm tra.</p>
+                    <p><strong>2. Chọn thiết bị</strong> trong <a href="Config.php">Cấu hình</a>. Tải lại trang, chọn <strong>ReSpeaker Lite • ALSA Mixer (Khuyên dùng)</strong> ở Thiết bị thu âm (mic). VBot sẽ bỏ qua ID Mic. Nếu muốn dùng cả loa Lite, chọn cùng mục ở Thiết bị phát (loa). Bạn có thể giữ loa hiện tại. Lưu và khởi động lại VBot.</p>
+                    <p><strong>3. Gỡ khi cần.</strong> Chuyển mic và loa sang thiết bị khác, lưu và khởi động lại VBot trước khi chạy lệnh sau. Bộ gỡ giữ nguyên tệp nếu phát hiện nội dung đã sửa.</p>
+                    <pre class="bg-light border rounded p-3"><code>sudo bash ~/VBot_Offline/resource/respeaker_lite/install_respeaker_lite.sh --remove</code></pre>
                   </div>
                 </div>
               </div>
@@ -3325,7 +3326,8 @@ systemctl --user start VBot_Offline.service</code></pre>
               </div>
             </div>
 
-          </div>
+        </div>
+      </div>
     </section>
   </main>
   <!-- ======= Footer ======= -->

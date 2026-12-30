@@ -79,6 +79,7 @@ if (isset($_GET['scan_mic'])) {
 }
 
 if (isset($_GET['scan_alsamixer'])) {
+    require_once __DIR__.'/../AudioDevices.php';
     $CMD = <<<'SH'
 amixer scontents 2>/dev/null
 for card in /proc/asound/card[0-9]*; do
@@ -91,6 +92,13 @@ for card in /proc/asound/card[0-9]*; do
     done
 done
 SH;
+    $usbMixers = [];
+    foreach (['capture','playback'] as $dir) {
+        foreach (vbotUsbProfiles($dir) as $item) {
+            $usbMixers[$item['mixer']] = true;
+            $CMD .= "\namixer -c ".escapeshellarg($item['card']).' sget '.escapeshellarg($item['mixer']).' 2>/dev/null || :';
+        }
+    }
     // PHP retains CRLF inside nowdocs on Windows checkouts.
     $CMD = str_replace(["\r\n", "\r"], "\n", $CMD);
     $response = [
@@ -126,6 +134,10 @@ SH;
     $seenHub = [];
     foreach ($control_blocks as $block) {
         $name = $block[1];
+        if (isset($usbMixers[$name])) {
+            if (isset($seenHub[$name])) continue;
+            $seenHub[$name] = true;
+        }
         if (in_array($name, ['VBot_One_Hub_Speaker', 'VBot_One_Hub_Microphone'], true)) {
             if (!$hubPresent || isset($seenHub[$name])) continue;
             $seenHub[$name] = true;

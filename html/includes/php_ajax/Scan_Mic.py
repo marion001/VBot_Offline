@@ -20,17 +20,41 @@ def connected_hubs(root=Path("/proc/asound")):
             continue  # Card removed during enumeration.
     return count
 
+def connected_lites(root=Path("/proc/asound")):
+    ids = []
+    for card in root.glob("card[0-9]*"):
+        try:
+            if ((card / "usbid").read_text().strip().lower() == "2886:0019"
+                    and "Capture:" in (card / "stream0").read_text(errors="replace")):
+                ids.append((card / "id").read_text().strip())
+        except OSError:
+            continue
+    return ids
+
+
 def microphone_choices(devices):
     hubs = connected_hubs()
+    lites = connected_lites()
     # PvRecorder uses the original index even when ALSA exposes empty hints.
     for index, device in enumerate(devices or ()):
         name = (device or "").strip()
+        if (name.startswith("VBot ") and name.endswith(" USB Speaker")) or (
+                name.startswith("vbot_") and name.endswith("_speaker")):
+            continue
         if not name or name in (
             "VBot One Hub USB Speaker",
             "Discard all samples (playback) or generate zero samples (capture)",
         ):
             continue
-        if name == "VBot One Hub, USB Audio":
+        if name in ("VBot ReSpeaker Lite USB Microphone", "vbot_respeaker_lite_microphone"):
+            if len(lites) != 1:
+                continue
+            name = "VBot ReSpeaker Lite USB Microphone • ALSA Mixer (Khuyên dùng)"
+        elif name == "ReSpeaker Lite, USB Audio":
+            if not lites:
+                continue
+            name = "ReSpeaker Lite • Mic trực tiếp (PvRecorder)"
+        elif name == "VBot One Hub, USB Audio":
             if not hubs:
                 continue
             name = "VBot One Hub - USB • Mic trực tiếp (PvRecorder)"
