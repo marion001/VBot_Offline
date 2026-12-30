@@ -303,7 +303,7 @@ if ($Config['contact_info']['user_login']['active']) {
             </fieldset>
           </fieldset>
         </div></section>
-        <script defer src="assets/js/socket-clients.js?v=175c"></script>
+        <script defer src="assets/js/socket-clients.js?v=169d"></script>
         <div class="vbot-client-toolbar" id="vbot-client-toolbar" aria-label="Tìm kiếm và lọc VBot Client">
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-lg">

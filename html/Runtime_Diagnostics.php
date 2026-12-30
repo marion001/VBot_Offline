@@ -88,6 +88,12 @@ $diagnosticsUrl = 'includes/php_ajax/Check_Connection.php?runtime_diagnostics=1'
     </div></div>
   </section>
 <section class="card card-body pt-3">
+<h5 class="card-title" id="deviceMemory">Ngữ cảnh thiết bị theo phiên</h5>
+<p class="form-text">Chỉ lưu trong RAM. Xóa tại đây không xóa lịch sử AI hay thay đổi trạng thái thiết bị.</p>
+<button type="button" class="btn btn-outline-primary align-self-start" id="dcRefresh">Xem ngữ cảnh thiết bị</button>
+<div id="dcRows" aria-live="polite"></div>
+</section>
+<section class="card card-body pt-3">
 <h5 class="card-title">Bộ nhớ hội thoại AI theo loa</h5>
 <button type="button" class="btn btn-outline-primary align-self-start" id="memoryRefresh">Xem hội thoại còn hiệu lực</button>
 <div id="memoryRows" aria-live="polite"></div>
@@ -121,6 +127,27 @@ async function send(payload){
    }catch(e){box.textContent=e.message;}finally{btn.disabled=false;}
  }
  btn.onclick=()=>refresh();
+ const dcBox=document.getElementById('dcRows'),dcButton=document.getElementById('dcRefresh');
+ let dcTimer;
+ async function deviceMemory(id){
+   dcButton.disabled=true;
+   clearTimeout(dcTimer);
+   dcBox.replaceChildren();
+   try{
+     const rows=await send({action:id?'device_context_clear':'device_context_list',id});
+     if(!rows.length)dcBox.textContent='Chưa có ngữ cảnh thiết bị.';
+     for(const row of rows){
+       const line=document.createElement('div'), del=document.createElement('button');
+       line.className='d-flex flex-wrap gap-2 align-items-center mt-2';
+       line.textContent=[row.source,row.kind,row.name,row.count+' lệnh tiếp nối','còn '+row.remaining+' giây'].join(' · ');
+       del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='Xóa';
+       del.onclick=()=>deviceMemory(row.id);
+       line.append(del);dcBox.append(line);
+     }
+     if(rows.length)dcTimer=setTimeout(()=>dcBox.replaceChildren(),Math.min(...rows.map(r=>r.remaining+1))*1000);
+   }catch(e){dcBox.textContent=e.message;}finally{dcButton.disabled=false;}
+ }
+ dcButton.onclick=()=>deviceMemory();
 })();
 </script>
 </main>

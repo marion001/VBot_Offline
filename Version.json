@@ -2,26 +2,22 @@
     "projectName":  "Program VBot Offline",
     "author":  "Vũ Tuyển",
     "status":  "stable",
-    "releaseDate":  "29/12/2026",
-    "version":  "1.6.8",
-    "description":  "Điều khiển TV theo lịch hoặc kịch bản giọng nói, quản lý nhạc theo phòng và giảm độ trễ tiếng báo đánh thức sau khi khởi động.",
+    "version":  "1.6.9",
+    "releaseDate":  "30/12/2026-1",
+    "description":  "Ghi nhớ thiết bị theo từng loa và xử lý hàng đợi nhạc độc lập giữa các phòng.",
     "changes":  [
                     {
                         "type":  "feature",
-                        "description":  "Điều khiển nhạc theo phòng, chuyển bài giữa các loa và hẹn giờ dừng nhạc."
+                        "description":  "VBot ghi nhớ thiết bị vừa điều khiển theo từng phiên. Nói “Quên thiết bị” để xóa ngữ cảnh hiện tại."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Chạy lệnh TV từ lịch tác vụ và kịch bản giọng nói."
+                        "description":  "Khi VBot xử lý Home Assistant, bạn có thể sửa nhiệt độ bằng câu “À thôi, để 25 độ” hoặc nói “Hẹn tắt sau 30 phút” khi đã bật lịch tác vụ."
                     },
                     {
                         "type":  "feature",
-                        "description":  "Rút ngắn thời gian chờ tiếng báo trong lần đánh thức đầu tiên sau khi khởi động."
-                    },
-                    {
-                        "type":  "feature",
-                        "description":  "Giữ lựa chọn tiếp tục chạy VBot khi Porcupine không khởi tạo được."
+                        "description":  "Mỗi loa theo dõi hàng đợi riêng. VBot bỏ qua kết quả tìm bài cũ khi loa đã xác nhận lệnh dừng hoặc phát bài khác."
                     }
                 ],
-    "previousVersion":  "1.6.5"
+    "previousVersion":  "1.6.8"
 }

@@ -970,6 +970,12 @@
             }
         },
         "smart_wakeup": {
+            "device_context": {
+                "active": true,
+                "timeout_sec": 90,
+                "max_turns": 6,
+                "clear_on_topic_change": true
+            },
             "speak_to_text": {
                 "stt_select": "stt_default",
                 "duration_recording": 6,

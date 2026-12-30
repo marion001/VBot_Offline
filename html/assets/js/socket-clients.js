@@ -90,7 +90,7 @@
      el('section').classList.toggle('border-primary',r.id===target.value);
      img.hidden=!/^https:\/\//i.test(r.cover||'');
      if(!img.hidden&&img.src!==r.cover){img.onerror=()=>img.hidden=true;img.src=r.cover;}
-     const info=[r.busy?'Đang bận':({idle:'Sẵn sàng',playing:'Đang phát',paused:'Tạm dừng'})[r.playback]||'Đã kết nối',r.title,r.source];
+     const info=[r.stale?'Trạng thái cũ'+(Number.isFinite(r.state_age_s)?' · '+r.state_age_s+' giây trước':''):r.busy?'Đang bận':({idle:'Sẵn sàng',playing:'Đang phát',paused:'Tạm dừng'})[r.playback]||'Đã kết nối',r.title,r.source];
      if(r.playback!=='idle'&&Number.isFinite(r.position_ms))info.push(clock(r.position_ms)+(r.duration_ms?' / '+clock(r.duration_ms):''));
      const resume=el('.sc-resume');
      if(!resume.disabled)resume.checked=!!r.resume_enabled;
@@ -305,12 +305,30 @@
  get('ToMaster').onclick=()=>send('transfer','@master');
  get('FromMaster').onclick=()=>send('transfer',target.value,'@master');
  get('Move').onclick=()=>selected().length===1?send('transfer',selected()[0]):(get('Result').textContent='Chọn đúng một loa đích.');
+ let selectionLost=false;
+ function refreshClients(data){
+   const id=target.value;
+   if(data.success)weekly(data);
+   rows=data.clients;
+   if(id)selectionLost=!rows.some(r=>r.id===id);
+   if(selectionLost){
+     dirty=false;
+     get('Others').replaceChildren();
+   }
+   const labels=rows.map(r=>(rooms[r.name]?rooms[r.name]+' · ':'')+r.name+' · '+r.id.slice(0,5));
+   if(target.options.length!==rows.length||rows.some((r,i)=>target.options[i].value!==r.id||target.options[i].text!==labels[i])){
+     target.replaceChildren(...rows.map((r,i)=>new Option(labels[i],r.id)));
+   }
+   if(selectionLost)target.selectedIndex=-1;
+   else if(id)target.value=id;
+ }
  async function send(action='list',value,source){
    if(busy)return;
    busy=true;controls.disabled=target.disabled=get('Refresh').disabled=true;
    const id=target.value;
+   const ctrl=new AbortController(), limit=setTimeout(()=>ctrl.abort(),action==='list'?8000:45000);
    try{
-     const response=await fetch('includes/php_ajax/Client_Control.php',{method:'POST',
+     const response=await fetch('includes/php_ajax/Client_Control.php',{method:'POST',signal:ctrl.signal,
        headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN},body:new URLSearchParams({payload:JSON.stringify({action,id:source||id,value,others:selected(),operation_id:operation()})})});
      const data=await response.json();
      if(['transfer','group_play'].includes(action)){
@@ -319,18 +337,14 @@
      }
      if(!data.success)throw Error(data.message||'Không nhận được phản hồi.');
      if(action==='list'){
-       weekly(data);rows=data.clients;
-       target.replaceChildren(...rows.map(r=>new Option((rooms[r.name]?rooms[r.name]+' · ':'')+r.name+' · '+r.id.slice(0,5),r.id)));
-       if(rows.some(r=>r.id===id))target.value=id;
-       else if(id)target.selectedIndex=-1;
-       if(target.value!==id)dirty=false;
+       refreshClients(data);
      }else{
        Object.assign(rows.find(r=>r.id===id),{volume:data.volume,playback:data.playback,hardware_volume:data.hardware_volume});
        if(action==='volume')dirty=false;
      }
      busy=false;show();
    }catch(e){status.textContent=e.message;}
-   finally{busy=false;target.disabled=get('Refresh').disabled=false;const r=rows.find(x=>x.id===target.value);controls.disabled=!r?.control||!!r.busy;}
+   finally{clearTimeout(limit);busy=false;target.disabled=get('Refresh').disabled=false;const r=rows.find(x=>x.id===target.value);controls.disabled=!r?.control||!!r.busy;}
  }
  target.onchange=()=>{get('Others').replaceChildren();get('Result').textContent='';dirty=false;show();};
  get('Refresh').onclick=()=>send();
@@ -359,17 +373,22 @@
        for(const frame of messages){
          if(!frame.startsWith('data: ')||busy)continue;
          const data=JSON.parse(frame.slice(6));
-         if(!data.success){status.textContent=data.message;controls.disabled=true;continue;}
-         const id=target.value;
-         weekly(data);rows=data.clients;
-         if(document.activeElement!==target)target.replaceChildren(...rows.map(r=>new Option((rooms[r.name]?rooms[r.name]+' · ':'')+r.name+' · '+r.id.slice(0,5),r.id)));
-         if(id && document.activeElement!==target)target.value=id;
+         if(ctrl!==stream||ctrl.signal.aborted)return;
+         if(!data.success){
+           refreshClients({clients:[]});show();
+           status.textContent=data.message||'Đang kết nối lại…';
+           continue;
+         }
+         refreshClients(data);
          show();
        }
      }
    }catch(e){
-     if(!ctrl.signal.aborted){status.textContent='Đang kết nối lại…';retry=5000;await send();}
-   }finally{if(!ctrl.signal.aborted)timer=setTimeout(monitor,retry);}
+     if(!ctrl.signal.aborted&&ctrl===stream){
+       if(!busy){refreshClients({clients:[]});show();}
+       status.textContent='Đang kết nối lại…';retry=5000;await send();
+     }
+   }finally{if(!ctrl.signal.aborted&&ctrl===stream)timer=setTimeout(monitor,retry);}
  }
  get('Level').oninput=()=>get('SetRoom').textContent='Đặt '+get('Level').value+'%';
  async function roomAction(say){
