@@ -1,4 +1,20 @@
-# Nhật ký cài VBot trên Tanix TX3 Mini
+# Cài VBot trên Tanix TX3 Mini
+
+## Cách 1. Dùng IMG đã cài sẵn VBot
+
+[Tải IMG VBot cài sẵn cho TX3 Mini-A trên Google Drive](https://drive.google.com/drive/u/6/folders/19PimUCDxv2qlCrxbiJWDCTmVemAgGJDI)
+
+Bản IMG này được tạo trên **TX3 Mini-A** (Amlogic **S905W**, RAM **2 GB**). Kiểm tra model trên tem máy trước khi ghi thẻ. Nếu Box khác phiên bản phần cứng, hãy chọn ảnh Armbian và DTB phù hợp với bo mạch.
+
+1. Tải bản IMG về máy tính. Nếu tệp được nén, giải nén để lấy tệp `.img`.
+2. Sao lưu dữ liệu trên thẻ microSD. Dùng balenaEtcher chọn tệp `.img`, chọn đúng thẻ và ghi ảnh. **Thao tác này xóa dữ liệu trên thẻ đã chọn.**
+3. Khi ghi và xác minh xong, ngắt nguồn Box, lắp thẻ, cắm dây LAN rồi cấp nguồn để khởi động từ thẻ.
+4. Tìm địa chỉ IP của Box trong danh sách thiết bị trên router. Mở `http://<IP-của-Box>/` để vào WebUI và kiểm tra cấu hình mic, loa.
+5. Nếu muốn chuyển sang Wi-Fi, mở **Wi-Fi** trong WebUI, kết nối mạng và kiểm tra truy cập bằng IP Wi-Fi trước khi rút dây LAN.
+
+**Đến đây là hoàn tất.** Bản IMG đã có VBot, bạn có thể bỏ qua các lệnh cài đặt bên dưới.
+
+## Cách 2. Cài thủ công trên Armbian
 
 Thiết bị thử nghiệm là Tanix TX3 Mini dùng Amlogic S905W. Ảnh đã khởi động và qua kiểm tra tương thích là `Armbian_27.02.0_amlogic_s905w_bookworm_6.18.68_server_2026.12.16.img.gz`, với DTB `meson-gxl-s905w-tx3-mini.dtb`. Linux báo model `Oranth Tanix TX3 Mini`.
 
