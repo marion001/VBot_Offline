@@ -1264,6 +1264,8 @@ if (isset($_POST['vbot_chatbox'])) {
         'type' => 3,
         'data' => 'main_processing',
         'action' => 'chatbot',
+        'session_id' => is_string($_POST['session_id'] ?? null) && preg_match('/^webui-[0-9-]{7,48}$/D', $_POST['session_id'])
+            ? $_POST['session_id'] : null,
         'value' => $text
     ]);
     curl_setopt_array($curl, array(

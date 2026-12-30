@@ -6,6 +6,13 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+## VBot 1.6.9 · 30/12/2026-1
+
+- VBot ghi nhớ thiết bị vừa điều khiển riêng cho từng loa. Mặc định, mỗi phiên ghi nhớ tối đa 6 lượt tiếp nối trong 90 giây và xóa ngữ cảnh khi đổi chủ đề. Bạn có thể điều chỉnh trong **Cấu hình**.
+- Khi dùng VBot xử lý Home Assistant, hãy thử nói “Bật điều hòa phòng ngủ”, sau đó nói “Đặt 26 độ” hoặc “À thôi, để 25 độ”. Nếu đã bật lịch tác vụ, bạn có thể nói “Hẹn tắt sau 30 phút”.
+- Nói “Quên thiết bị” để xóa ngữ cảnh hiện tại hoặc mở **Chẩn đoán VBot** để xem và xóa từng phiên.
+- Mỗi loa Client theo dõi hàng đợi nhạc riêng. Khi một loa tìm bài chậm, các loa khác vẫn có thể chuyển bài.
+
 ## VBot 1.6.8 · 29/12/2026
 
 - Thêm lệnh điều khiển [Smart TV (Beta)](resource/television/README.md) vào **Kịch bản giọng nói** và **Lịch tác vụ**. Chọn TV và thao tác mà thiết bị hỗ trợ, rồi lưu kịch bản hoặc đặt giờ chạy.

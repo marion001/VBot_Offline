@@ -1,25 +1,25 @@
 {
-    "version": "1.6.8",
+    "version": "1.6.9",
     "projectName": "WebUI VBot Offline",
-    "description": "Bổ sung điều khiển Smart TV trong lịch tác vụ và kịch bản giọng nói, quản lý từng loa theo phòng và theo dõi thời gian phản hồi.",
-    "releaseDate": "29/12/2026",
+    "description": "Tùy chỉnh ghi nhớ thiết bị, quản lý phiên hội thoại và theo dõi kết nối từng loa Client.",
+    "releaseDate": "30/12/2026-1",
     "changes": [
         {
             "type": "feature",
-            "description": "Chọn TV và thao tác điều khiển trong Lịch tác vụ và Kịch bản giọng nói."
+            "description": "Trong Cấu hình, đặt thời gian ghi nhớ, số lượt tiếp nối và tùy chọn xóa ngữ cảnh khi đổi chủ đề."
         },
         {
             "type": "feature",
-            "description": "Theo dõi kết nối, tiến trình phát và bộ nhớ của từng loa WebSocket khi thiết bị hỗ trợ."
+            "description": "Trong Chẩn đoán VBot, xem thời gian còn lại và xóa từng phiên ghi nhớ thiết bị."
         },
         {
             "type": "feature",
-            "description": "Xem thời gian xử lý hội thoại và xóa ngữ cảnh AI còn hiệu lực trong Chẩn đoán VBot."
+            "description": "ChatBot tách phiên theo trang đang mở. Trang VBot Client hiển thị độ cũ của trạng thái loa khi mất cập nhật."
         }
     ],
     "author": "Vũ Tuyển",
     "code_by": "Vũ Tuyển",
     "designed_by": "BootstrapMade",
     "status": "stable",
-    "previousVersion": "1.6.5"
+    "previousVersion": "1.6.8"
 }

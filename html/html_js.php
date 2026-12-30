@@ -1720,6 +1720,8 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php', 'Update.php'],
             "type": 3,
             "data": "main_processing",
             "action": "chatbot",
+            "session_id": window.vbotChatSession || (window.vbotChatSession = 'webui-' +
+                Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')),
             "value": message
         });
         var xhr = vbotCreateXhr();
@@ -1823,6 +1825,7 @@ if (in_array($webui_page_name, ['_Program.php', '_Dashboard.php', 'Update.php'],
         else {
             const requestBody = new URLSearchParams();
             requestBody.set('vbot_chatbox', '1');
+            requestBody.set('session_id', window.vbotChatSession);
             requestBody.set('ip_port', selectedValue_api_chatbox);
             requestBody.set('text', message);
             requestBody.set('csrf_token', window.VBOT_CSRF_TOKEN || '');

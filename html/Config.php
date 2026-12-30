@@ -940,6 +940,14 @@ if (isset($_POST['all_config_save']) && $configGpioConflicts === []) {
 
   #Cập nhật Chế Độ Hội Thoại/Trò Chuyện Liên Tục conversation_mode:
   $Config['smart_config']['smart_wakeup']['conversation_mode'] = isset($_POST['conversation_mode']) ? true : false;
+  if (isset($_POST['device_context_present'])) {
+    $Config['smart_config']['smart_wakeup']['device_context'] = [
+      'active' => isset($_POST['dc_active']),
+      'timeout_sec' => max(1, min(3600, (int)($_POST['dc_timeout_sec'] ?? 90))),
+      'max_turns' => max(1, min(30, (int)($_POST['dc_max_turns'] ?? 6))),
+      'clear_on_topic_change' => isset($_POST['dc_clear_on_topic_change']),
+    ];
+  }
   if (isset($_POST['smart_followup_present'])) {
     $sfMode = isset($_POST['smart_followup_mode']) ? trim((string)$_POST['smart_followup_mode']) : 'smart';
     if (!in_array($sfMode, ['smart', 'question_only', 'always'], true)) {
@@ -8087,6 +8095,39 @@ if (!empty($excludeFilesFolder_web_interface_upgrade)) {
                     </div>
                   </div>
                 </div>
+                <?php
+                  $dc = $Config['smart_config']['smart_wakeup']['device_context'] ?? [];
+                ?>
+                <section class="card border-primary mt-2 mb-0">
+                  <div class="card-body py-3">
+                    <h6 class="card-title text-primary"><i class="bi bi-clock-history me-1"></i> Ghi nhớ thiết bị theo loa và phiên</h6>
+                    <input type="hidden" name="device_context_present" value="1">
+                    <?php foreach ([
+                      ['active','Ghi nhớ thiết bị',true,'Sau khi bật điều hòa, bạn có thể nói Đặt 26 độ. Mỗi loa và mỗi phiên có ngữ cảnh riêng. Tùy chọn này không tự mở mic.'],
+                      ['timeout_sec','Thời gian ghi nhớ (giây)',90,'Từ 1 đến 3600 giây. Giới hạn riêng của Home Assistant và TV vẫn được áp dụng nếu ngắn hơn.',3600],
+                      ['max_turns','Số lệnh tiếp nối tối đa',6,'Từ 1 đến 30 lệnh cho cùng thiết bị. Sau đó hãy nhắc lại tên thiết bị.',30],
+                      ['clear_on_topic_change','Quên khi đổi chủ đề',true,'Xóa mục tiêu trước khi tiếp tục chủ đề khác. Nếu tắt, ngữ cảnh vẫn hết hạn theo thời gian và số lượt.']
+                    ] as $dcItem):
+                      [$k,$title,$default,$tip] = $dcItem;
+                      $v = $dc[$k] ?? $default;
+                    ?>
+                    <div class="row mb-2 align-items-center">
+                      <label class="col-sm-3 col-form-label" for="dc_<?= $k ?>"><?= $title ?>
+                        <button type="button" class="btn btn-link p-0" aria-label="Giải thích <?= $title ?>" onclick="event.preventDefault();show_message(this.title)" title="<?= htmlspecialchars($tip, ENT_QUOTES) ?>"><i class="bi bi-question-circle-fill"></i></button>
+                      </label>
+                      <div class="col-sm-9">
+                        <?php if (is_bool($default)): ?>
+                        <div class="form-switch"><input type="checkbox" role="switch" class="form-check-input border-success" name="dc_<?= $k ?>" id="dc_<?= $k ?>" <?= $v ? 'checked' : '' ?>></div>
+                        <?php else: ?>
+                        <input class="form-control border-success" type="number" min="1" max="<?= $dcItem[4] ?>" required name="dc_<?= $k ?>" id="dc_<?= $k ?>" value="<?= (int)$v ?>">
+                        <?php endif; ?>
+                      </div>
+                    </div>
+                    <?php endforeach; ?>
+                    <div class="form-text">Nói “Quên thiết bị” để xóa mục tiêu hiện tại. Với IR nội bộ, nói “Lặp lại lệnh hồng ngoại”. Assist quản lý hội thoại riêng. Lưu và khởi động lại VBot để áp dụng.</div>
+                    <a class="btn btn-outline-primary btn-sm mt-2" href="Runtime_Diagnostics.php#deviceMemory">Xem và xóa ngữ cảnh thiết bị</a>
+                  </div>
+                </section>
                 <?php
                   $sf_cfg = $Config['smart_config']['smart_wakeup']['smart_followup'] ?? [];
                   $sf_active = array_key_exists('active', $sf_cfg) ? !empty($sf_cfg['active']) : true;
