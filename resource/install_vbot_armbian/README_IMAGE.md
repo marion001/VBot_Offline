@@ -1,5 +1,7 @@
 # Chuẩn bị IMG cho Magicsee N5 và TX3 Mini
 
+> Nếu bạn dùng **TX3 Mini-A** (Amlogic **S905W**, RAM **2 GB**), có thể tải bản đã cài sẵn VBot. [Tải IMG VBot cài sẵn cho TX3 Mini-A trên Google Drive](https://drive.google.com/drive/u/6/folders/19PimUCDxv2qlCrxbiJWDCTmVemAgGJDI) · [Hướng dẫn ghi thẻ và kết nối lần đầu](README_TX3_MINI_INSTALL.md)
+
 Dùng trên máy Linux với **bản sao IMG riêng** của từng Box đã tắt sạch. Giữ bản gốc để phục hồi. Công cụ chuẩn bị phân vùng root có sẵn trong IMG, không đọc thẻ đang chạy và không tự tạo ảnh đĩa. Hồ sơ hiện tại dành cho Armbian arm64, Python 3.11, 61 module và tài khoản pi. Không dùng IMG của Box này cho Box kia.
 
 ## 1. Kiểm thử trên Box trước khi sao chép

@@ -1,5 +1,7 @@
 # Hướng dẫn cài VBot trên TV Box chạy Armbian
 
+> Nếu bạn dùng **TX3 Mini-A** (Amlogic **S905W**, RAM **2 GB**), có thể tải bản đã cài sẵn VBot. [Tải IMG VBot cài sẵn cho TX3 Mini-A trên Google Drive](https://drive.google.com/drive/u/6/folders/19PimUCDxv2qlCrxbiJWDCTmVemAgGJDI) · [Hướng dẫn ghi thẻ và kết nối lần đầu](README_TX3_MINI_INSTALL.md)
+
 ## Kiểm tra sau cài đặt
 
 Cả ba bộ cài hỗ trợ các lệnh sau. Thay tên tệp bằng bộ cài đã dùng trên Box.

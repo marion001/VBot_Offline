@@ -1351,4 +1351,5 @@ VBot Assistant hướng tới một nền tảng loa thông minh tiếng Việt 
 VBot đã được cài và chạy thực tế trên **Magicsee N5**, chip **Amlogic S905X**, **RAM 2 GB**, **ROM 16 GB**, chạy **Armbian Bookworm ARM64**. Máy thử chạy VBot bằng Python hệ thống và dùng ReSpeaker USB cho âm thanh.
 
 - **Magicsee N5** có bộ cài riêng để cấu hình dịch vụ, thư viện, Bluetooth và WebUI. [Hướng dẫn cài Magicsee N5](resource/install_vbot_armbian/install_vbot_armbian_bookworm_aarch64.MD)
+- **TX3 Mini-A** (Amlogic **S905W**, RAM **2 GB**) có bản IMG đã cài VBot. [Tải IMG VBot cài sẵn cho TX3 Mini-A trên Google Drive](https://drive.google.com/drive/u/6/folders/19PimUCDxv2qlCrxbiJWDCTmVemAgGJDI) · [Hướng dẫn ghi thẻ và cấu hình lần đầu](resource/install_vbot_armbian/README_TX3_MINI_INSTALL.md)
 - **TV Box khác** cần chọn ảnh Armbian và DTB theo đúng bo mạch, rồi cài VBot theo kiến trúc và phiên bản Python của ảnh. [Hướng dẫn từng bước cho TV Box Armbian](resource/install_vbot_armbian/README.md)
