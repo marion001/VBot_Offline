@@ -5,7 +5,6 @@
     "designed_by":  "BootstrapMade",
     "status":  "stable",
     "version":  "1.6.9",
-    "releaseDate":  "30/12/2026-1",
     "description":  "Tùy chỉnh ghi nhớ thiết bị, quản lý phiên hội thoại và theo dõi kết nối từng loa Client.",
     "changes":  [
                     {
@@ -21,5 +20,6 @@
                         "description":  "ChatBot tách phiên theo trang đang mở. Trang VBot Client hiển thị độ cũ của trạng thái loa khi mất cập nhật."
                     }
                 ],
-    "previousVersion":  "1.6.8"
+    "previousVersion":  "1.6.8",
+    "releaseDate":  "30/12/2026-2"
 }

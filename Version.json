@@ -3,7 +3,6 @@
     "author":  "Vũ Tuyển",
     "status":  "stable",
     "version":  "1.6.9",
-    "releaseDate":  "30/12/2026-1",
     "description":  "Ghi nhớ thiết bị theo từng loa và xử lý hàng đợi nhạc độc lập giữa các phòng.",
     "changes":  [
                     {
@@ -19,5 +18,6 @@
                         "description":  "Mỗi loa theo dõi hàng đợi riêng. VBot bỏ qua kết quả tìm bài cũ khi loa đã xác nhận lệnh dừng hoặc phát bài khác."
                     }
                 ],
-    "previousVersion":  "1.6.8"
+    "previousVersion":  "1.6.8",
+    "releaseDate":  "30/12/2026-2"
 }

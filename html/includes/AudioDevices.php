@@ -1,4 +1,38 @@
 <?php
+function vbotUsbProfiles($direction, $proc='/proc/asound', $directory='/etc/alsa/conf.d') {
+    $usb = $items = [];
+    foreach (glob($proc.'/card[0-9]*/usbid') ?: [] as $path) {
+        $usb[trim((string)@file_get_contents($path))][] = dirname($path);
+    }
+    $suffix = $direction === 'capture' ? '_microphone' : '_speaker';
+    foreach (glob($directory.'/95-vbot-*.conf') ?: [] as $path) {
+        $text = str_replace("\r", '', (string)@file_get_contents($path));
+        if (!preg_match('/^# VBot (.+) USB ([0-9a-f]{4}:[0-9a-f]{4})\n/', $text, $head)
+            || count($usb[$head[2]] ?? []) !== 1) continue;
+        $dir = $usb[$head[2]][0];
+        $id = trim((string)@file_get_contents($dir.'/id'));
+        if (!preg_match('/^[a-zA-Z0-9_-]{1,32}$/D',$id) || $id === 'Loopback') continue;
+        $index = (int)substr(basename($dir),4);
+        if (!preg_match('/^0*'.$index.'-0+:.*:\s*'.$direction.'\s+[1-9]/m', (string)@file_get_contents($proc.'/pcm'))) continue;
+        preg_match_all('/^pcm\.(vbot_[a-z0-9_]+'.$suffix.') \{\n([\s\S]*?)^\}/m', $text, $blocks, PREG_SET_ORDER);
+        foreach ($blocks as $block) {
+            if ($block[1] === 'vbot_hub'.$suffix || strpos($block[2],'type softvol') === false
+                || (strpos($block[2],'slave.pcm "plughw:'.$id.',0"') === false
+                    && !($direction === 'capture' && strpos($block[2],"type plug\n") !== false
+                        && strpos($block[2],'slave.pcm "hw:'.$id.',0"') !== false))
+                || strpos($block[2],'card "'.$id.'"') === false
+                || !preg_match('/name "(VBot_[A-Za-z0-9_]+)"/', $block[2], $name)) continue;
+            $items[$block[1]] = ['card'=>$id, 'label'=>$head[1], 'mixer'=>$name[1]];
+        }
+    }
+    return $items;
+}
+
+function vbotSpeakerMixers() {
+    return ['vbot_hub_speaker'=>'VBot_One_Hub_Speaker'] +
+        array_map(static function ($item) { return $item['mixer']; }, vbotUsbProfiles('playback'));
+}
+
 function vbotAudioChoices($direction) {
     $choices = [];
     $hubs = [];
@@ -19,6 +53,12 @@ function vbotAudioChoices($direction) {
         $pcm = $capture ? 'vbot_hub_microphone' : 'vbot_hub_speaker';
         $choices[$pcm] = 'VBot One Hub - USB • '.($capture ? 'Mic' : 'Loa').' qua ALSA Mixer ('.$pcm.')';
         $choices[$hubs[0]] .= ' • Trực tiếp';
+    }
+    foreach (vbotUsbProfiles($direction) as $key=>$item) {
+        $direct = $item['card'].',0';
+        if (!isset($choices[$direct])) continue;
+        $choices[$direct] .= ' • Trực tiếp';
+        $choices[$key] = $item['label'].' • ALSA Mixer (Khuyên dùng)';
     }
     return $choices;
 }
@@ -44,7 +84,12 @@ function vbotAudioPresetMap() {
     }
     foreach (['capture','playback'] as $dir) {
         $routes = [];
+        $profiles = vbotUsbProfiles($dir);
         foreach (vbotAudioChoices($dir) as $key=>$name) {
+            if (isset($profiles[$key])) {
+                $routes[$key]=$cards[$profiles[$key]['card']] ?? 'usb_audio';
+                continue;
+            }
             $routes[$key] = strpos($key,'vbot_hub_')===0 ? 'vbot_one_hub' : ($cards[explode(',',$key)[0]] ?? 'generic');
         }
         $routes[''] = vbotAudioBoardId('/os_image_created.txt') ?? 'generic';
@@ -75,11 +120,15 @@ function vbotSaveSpeakerMixer(&$config, $post) {
     $system = &$config['smart_config']['speaker']['system'];
     $old = $system['alsamixer_name'] ?? '';
     $name = $post['alsamixer_name'] ?? $old;
-    if (($devices['playback'] ?? '') === 'vbot_hub_speaker') {
+    $selected = $devices['playback'] ?? '';
+    $mixers = vbotSpeakerMixers();
+    if (isset($mixers[$selected])) {
         if (!isset($devices['previous_mixer'])) $devices['previous_mixer'] = $old;
-        $name = 'VBot_One_Hub_Speaker';
+        $name = $mixers[$selected];
+    } elseif (strpos($selected, 'vbot_') === 0) {
+        $name = $old;
     } elseif (isset($devices['previous_mixer'])) {
-        if ($name === 'VBot_One_Hub_Speaker') $name = $devices['previous_mixer'];
+        if ($name === $old || in_array($name, $mixers, true)) $name = $devices['previous_mixer'];
         unset($devices['previous_mixer']);
     }
     if ($devices || isset($config['smart_config']['audio_devices'])) {
@@ -103,7 +152,7 @@ function vbotAudioSelect($config, $direction) {
     $current = $config['smart_config']['audio_devices'][$direction] ?? '';
     $choices = ['' => $capture ? 'Dùng Cấu Hình ID Mic bên dưới' : 'Theo cấu hình ALSA hệ thống'] + vbotAudioChoices($direction);
     if (!$capture && !$normal) {
-        $choices = array_intersect_key($choices, ['' => true, 'vbot_hub_speaker' => true]);
+        $choices = array_intersect_key($choices, ['' => true] + vbotSpeakerMixers());
     }
     $offline = !isset($choices[$current]);
     if ($offline) $choices[$current] = $current.' • Đã ngắt kết nối';
@@ -118,6 +167,14 @@ function vbotAudioSelect($config, $direction) {
     foreach ($choices as $id => $name) $options[$escape($id)] = $escape($name);
     $selected = $escape($current);
     echo select_field($key, $label, $options, $selected, $offline ? [$selected] : [], $help);
+    $targets = [];
+    foreach (vbotUsbProfiles($direction) as $pcm => $item) {
+        if (isset($choices[$pcm])) $targets[$item['mixer']] = [$key,$pcm];
+    }
+    if ($targets) {
+        echo '<script>window.vbotUsbMixers = Object.assign(window.vbotUsbMixers || {},'
+            .json_encode($targets, JSON_HEX_TAG).');</script>';
+    }
     if ($capture) return;
     $previous = $config['smart_config']['audio_devices']['previous_mixer'] ?? '';
     ?>
@@ -129,9 +186,10 @@ function vbotAudioSelect($config, $direction) {
         const auto = document.querySelector('input[type="checkbox"][name="hub_audio"]');
         if (!speaker || !mixer) return;
         let previous = <?= json_encode($previous, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-        let wasHub = speaker.value === 'vbot_hub_speaker';
+        const mixers = <?= json_encode(vbotSpeakerMixers(), JSON_HEX_TAG) ?>;
+        let wasHub = speaker.value.startsWith('vbot_');
         function sync() {
-            const play = speaker.value === 'vbot_hub_speaker';
+            const play = Object.prototype.hasOwnProperty.call(mixers, speaker.value);
             const named = play || (mic && mic.value === 'vbot_hub_microphone');
             if (auto) {
                 if (named) auto.checked = false;
@@ -139,10 +197,10 @@ function vbotAudioSelect($config, $direction) {
             }
             if (play) {
                 if (!wasHub) previous = mixer.value;
-                mixer.value = 'VBot_One_Hub_Speaker';
-            } else if (wasHub) mixer.value = previous;
+                mixer.value = mixers[speaker.value];
+            } else if (wasHub && !speaker.value.startsWith('vbot_')) mixer.value = previous;
             mixer.readOnly = play;
-            wasHub = play;
+            wasHub = play || speaker.value.startsWith('vbot_');
         }
         if (mic) mic.addEventListener('change', sync);
         speaker.addEventListener('change', sync);
