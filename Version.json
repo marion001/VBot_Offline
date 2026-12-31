@@ -1,23 +1,23 @@
 {
-    "version": "1.6.9",
+    "version": "1.6.10",
     "projectName": "Program VBot Offline",
-    "description": "Ghi nhớ thiết bị theo từng loa và xử lý hàng đợi nhạc độc lập giữa các phòng.",
-    "releaseDate": "30/12/2026-2",
+    "description": "Hỗ trợ VBot Client trên Amazon Echo 2 và điều khiển âm thanh theo từng loa.",
+    "releaseDate": "31/12/2026",
     "changes": [
         {
             "type": "feature",
-            "description": "VBot ghi nhớ thiết bị vừa điều khiển theo từng phiên. Nói “Quên thiết bị” để xóa ngữ cảnh hiện tại."
+            "description": "Nhận văn bản Google STT từ Echo qua WebSocket và tiếp tục hội thoại theo cấu hình của loa."
         },
         {
             "type": "feature",
-            "description": "Khi VBot xử lý Home Assistant, bạn có thể sửa nhiệt độ bằng câu “À thôi, để 25 độ” hoặc nói “Hẹn tắt sau 30 phút” khi đã bật lịch tác vụ."
+            "description": "Chuyển lệnh âm lượng, phát và dừng nhạc về đúng Echo đã gửi yêu cầu."
         },
         {
             "type": "feature",
-            "description": "Mỗi loa theo dõi hàng đợi riêng. VBot bỏ qua kết quả tìm bài cũ khi loa đã xác nhận lệnh dừng hoặc phát bài khác."
+            "description": "Đồng bộ hàng đợi và vị trí phát với Echo. Chuyển đổi nguồn âm thanh sang MP3 khi cần."
         }
     ],
     "author": "Vũ Tuyển",
     "status": "stable",
-    "previousVersion": "1.6.8"
+    "previousVersion": "1.6.9"
 }

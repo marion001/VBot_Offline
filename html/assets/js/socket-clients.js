@@ -92,6 +92,22 @@
      if(!img.hidden&&img.src!==r.cover){img.onerror=()=>img.hidden=true;img.src=r.cover;}
      const info=[r.stale?'Trạng thái cũ'+(Number.isFinite(r.state_age_s)?' · '+r.state_age_s+' giây trước':''):r.busy?'Đang bận':({idle:'Sẵn sàng',playing:'Đang phát',paused:'Tạm dừng'})[r.playback]||'Đã kết nối',r.title,r.source];
      if(r.playback!=='idle'&&Number.isFinite(r.position_ms))info.push(clock(r.position_ms)+(r.duration_ms?' / '+clock(r.duration_ms):''));
+     let echo=el('.sc-echo');
+     if(!echo){
+       echo=document.createElement('div');echo.className='sc-echo d-flex flex-wrap gap-2 my-2';
+       c.firstElementChild.append(echo);
+     }
+     echo.replaceChildren();
+     if(r.build?.startsWith('echo-')&&typeof r.mic_enabled==='boolean'){
+       for(const [label,field,op] of [['Mic','mic_enabled','echo_mic'],['Hội thoại','conversation_mode','echo_conversation']]){
+         if(typeof r[field]!=='boolean')continue;
+         const btn=document.createElement('button');
+         btn.type='button';btn.className='btn btn-sm border-success '+(r[field]?'btn-success':'btn-outline-success');
+         btn.textContent=label+(r[field]?' đang bật':' đang tắt');
+         btn.setAttribute('aria-pressed',String(r[field]));btn.disabled=!!r.busy||!!r.stale;
+         btn.onclick=()=>send(op,!r[field],r.id);echo.append(btn)
+       }
+     }
      const resume=el('.sc-resume');
      if(!resume.disabled)resume.checked=!!r.resume_enabled;
      resume.disabled=!r.media||busy;
@@ -339,7 +355,12 @@
      if(action==='list'){
        refreshClients(data);
      }else{
-       Object.assign(rows.find(r=>r.id===id),{volume:data.volume,playback:data.playback,hardware_volume:data.hardware_volume});
+       const row=rows.find(r=>r.id===(source||id));
+       if(row){
+         Object.assign(row,{volume:data.volume,playback:data.playback,hardware_volume:data.hardware_volume});
+         for(const k of ['mic_enabled','conversation_mode'])if(typeof data[k]==='boolean')row[k]=data[k];
+       }
+       if(action==='echo_conversation')setTimeout(()=>send(),4500);
        if(action==='volume')dirty=false;
      }
      busy=false;show();
