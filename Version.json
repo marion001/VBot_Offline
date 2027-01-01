@@ -2,22 +2,22 @@
     "projectName":  "Program VBot Offline",
     "author":  "Vũ Tuyển",
     "status":  "stable",
-    "version":  "1.6.10",
-    "releaseDate":  "31/12/2026",
-    "description":  "Hỗ trợ VBot Client trên Amazon Echo 2 và điều khiển âm thanh theo từng loa.",
+    "version":  "1.6.11",
+    "releaseDate":  "01/01/2027",
+    "description":  "VBot Server hỗ trợ giao thức mới của Amazon Echo Build 7 và nhận diện tính năng theo từng loa.",
     "changes":  [
                     {
                         "type":  "feature",
-                        "description":  "Nhận văn bản Google STT từ Echo qua WebSocket và tiếp tục hội thoại theo cấu hình của loa."
+                        "description":  "Máy chủ đọc danh sách tính năng khi loa kết nối WebSocket. Echo có thể đổi phiên bản và tiếp tục dùng các lệnh đã hỗ trợ."
                     },
                     {
-                        "type":  "feature",
-                        "description":  "Chuyển lệnh âm lượng, phát và dừng nhạc về đúng Echo đã gửi yêu cầu."
+                        "type":  "improvement",
+                        "description":  "Cho phép bật hoặc tắt mic bằng giọng nói trên Echo Build 7 ngay cả khi đã tắt phát nhạc trên loa."
                     },
                     {
-                        "type":  "feature",
-                        "description":  "Đồng bộ hàng đợi và vị trí phát với Echo. Chuyển đổi nguồn âm thanh sang MP3 khi cần."
+                        "type":  "improvement",
+                        "description":  "Xóa trạng thái xác nhận lệnh và thông tin tính năng của phiên cũ khi loa kết nối lại."
                     }
                 ],
-    "previousVersion":  "1.6.9"
+    "previousVersion":  "1.6.10"
 }

@@ -4,18 +4,18 @@
     "code_by":  "Vũ Tuyển",
     "designed_by":  "BootstrapMade",
     "status":  "stable",
-    "version":  "1.6.10",
-    "releaseDate":  "31/12/2026",
-    "description":  "Quản lý mic và chế độ hội thoại của Amazon Echo 2 trên trang VBot Client.",
+    "version":  "1.6.11",
+    "releaseDate":  "01/01/2027",
+    "description":  "Đồng bộ phiên bản WebUI với VBot Server 1.6.11 cho Amazon Echo Build 7.",
     "changes":  [
                     {
-                        "type":  "feature",
-                        "description":  "Hiển thị nút Mic và Hội thoại trên thẻ Echo khi loa hỗ trợ điều khiển từ xa."
+                        "type":  "improvement",
+                        "description":  "Trang VBot Client dùng phản hồi của máy chủ để hiển thị trạng thái mic và hội thoại. Bản này cập nhật phần xử lý trên máy chủ, giữ nguyên giao diện."
                     },
                     {
-                        "type":  "feature",
-                        "description":  "Cập nhật trạng thái theo phản hồi của loa và kiểm tra lại kết nối sau khi đổi chế độ hội thoại."
+                        "type":  "improvement",
+                        "description":  "Cập nhật chương trình VBot lên 1.6.11 trước khi cài Echo Build 7. Nếu chỉ cập nhật WebUI, máy chủ vẫn dùng giao thức cũ."
                     }
                 ],
-    "previousVersion":  "1.6.9"
+    "previousVersion":  "1.6.10"
 }
