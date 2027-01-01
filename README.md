@@ -4,7 +4,13 @@
 
 VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Raspberry Pi và TV Box Armbian, được tối ưu cho Raspberry Pi Zero 2 W. Dự án thuần Việt dùng để điều khiển nhà thông minh trong mạng nội bộ gia đình (Local), kết hợp nhận diện từ khóa đánh thức (microWakeWord v2, Picovoice, Snowboy), xử lý âm thanh số WebRTC 2.1 (khử vọng AEC3 khi phát nhạc, giảm nhiễu NS, cân bằng âm lượng AGC), Speech-to-Text (STT), xử lý lệnh, trợ lý AI đa mô hình & thị giác máy tính (Vision), Kho Tri Thức AI Cục Bộ, Text-to-Speech (TTS), phát media (Local, Spotify Connect, AirPlay, Bluetooth, DLNA, Multiroom), gọi điện nội bộ LAN (PJSIP), Apple HomeKit, Home Assistant, Local Tuya, Wake-on-LAN, MQTT, WebSocket client và giao diện quản trị WebUI.
 
-🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
+🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1 / Amazon Echo), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
+
+## VBot 1.6.11 · 01/01/2027
+
+**Cập nhật VBot Server trước khi cài [Amazon Echo Build 7](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot).** Trong **Cập nhật chương trình VBot**, chọn cả chương trình và WebUI. Khởi động lại VBot nếu bạn đã tắt tự khởi động lại sau cập nhật.
+
+Khi Echo kết nối, máy chủ đọc các tính năng loa hỗ trợ để xử lý lệnh mic, hàng đợi nhạc và hội thoại. Bạn vẫn có thể điều khiển mic bằng giọng nói khi tắt chức năng phát nhạc trên Echo. Để điều khiển Echo từ Home Assistant qua MQTT, xem [VBot Assistant Custom Component](https://github.com/marion001/VBot_Offline_Custom_Component).
 
 ## VBot One Hub - USB
 
@@ -89,7 +95,8 @@ Xem [hướng dẫn HomeKit trong README này](#liên-kết-apple-homekit) hoặ
 ## Mục lục
 - 🌐 Trang Chủ Chính Thức VBot Assistant: [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline)
 - Tài Liệu OS IMG Liên Quan Tới VBot: [IMG 32-bit (Google Drive)](https://drive.google.com/drive/folders/1jWw_3d6rJrusFO_wNk0uONZyoBSliOIq?usp=drive_link) · [IMG 64-bit (Google Drive)](https://drive.google.com/drive/folders/19ZibaZHXT6KJZ7FHu4W3i6C8VB9-EL5a?usp=drive_link)
-- [Cài VBot Client Cho ESP, PhicommR1](https://github.com/marion001/VBot_Client_Offline)
+- [Cài VBot Client cho ESP32 và Phicomm R1](https://github.com/marion001/VBot_Client_Offline)
+- [Cài VBot Client cho Amazon Echo](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot)
 - [Liên Kết Dữ Liệu VBot Vào Home Assistant (HASS), Assist Qua Custom Component](https://github.com/marion001/VBot_Offline_Custom_Component)
 - [Tính năng chính](#tính-năng-chính)
 - [Phần cứng và nền tảng](#phần-cứng-và-nền-tảng)
