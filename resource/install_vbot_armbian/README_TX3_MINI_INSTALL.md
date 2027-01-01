@@ -63,6 +63,28 @@ sudo bash INSTALL_VBot_Armbian_TX3Mini.sh --install --media-archive /duong/dan/n
 
 Script chỉ lấy các thành phần userspace trong danh sách cho phép từ archive. ALSA dùng cấu hình ReSpeaker 16 kHz khi thấy `ArrayUAC10` và chưa có cấu hình riêng. Với thiết bị khác, chọn đầu thu và đầu phát ở WebUI. Script dùng DTB gốc của TX3 Mini để tạo DTB thử cho Bluetooth. Bản cấu hình boot gốc nằm ở `/boot/uEnv.txt.tx3-stock`. Khi root ext4 nằm ở phân vùng 2 trên cùng thiết bị MMC với `/boot` và thiếu dung lượng, bộ cài lưu bảng phân vùng trước khi mở rộng root.
 
+## Cài lại trên TX3 Mini đã có VBot
+
+Nếu TX3 Mini đã cài VBot bằng bộ cài này và cần chạy lại các bước cấu hình bo mạch, âm thanh và dịch vụ, hãy dùng `--resume`. Khi máy đã có dấu hoàn tất, `--install` sẽ báo `TX3 Mini installation already completed` rồi thoát.
+
+Sao lưu cấu hình trước khi chạy. Đăng nhập bằng `root` và dán cả khối dưới đây từ bất kỳ thư mục nào. Nếu đã tải đúng tệp vào `/var/tmp`, bạn có thể bỏ qua dòng `curl`.
+
+```bash
+curl -fL --retry 3 -o /var/tmp/INSTALL_VBot_Armbian_TX3Mini.sh https://raw.githubusercontent.com/marion001/VBot_Offline/main-arm64/resource/install_vbot_armbian/INSTALL_VBot_Armbian_TX3Mini.sh &&
+install -m 0755 /var/tmp/INSTALL_VBot_Armbian_TX3Mini.sh /home/pi/VBot_Offline/INSTALL_VBot_Armbian_TX3Mini.sh &&
+bash /home/pi/VBot_Offline/INSTALL_VBot_Armbian_TX3Mini.sh --resume
+```
+
+- Nếu lần cài đầu bị ngắt khi cài thư viện và còn tệp `/var/lib/vbot-armbian/pending-dependencies`, thay `--resume` bằng `--install` để tiếp tục cài thư viện.
+- Nếu trước đây cài bản cơ bản, thêm `--basic` sau `--resume` để giữ chế độ đó.
+- Nếu thấy `Resume requires the existing managed VBot runtime`, kiểm tra lại bản cài, danh sách thư viện và dịch vụ VBot của tài khoản `pi`. Giữ nguyên thư mục dự án để kiểm tra.
+
+Khi bộ cài báo hoàn tất, khởi động lại Box. Sau đó đăng nhập bằng `pi` và kiểm tra kết quả.
+
+```bash
+bash /home/pi/VBot_Offline/INSTALL_VBot_Armbian_TX3Mini.sh --verify
+```
+
 ## Môi trường đã xác nhận
 
 | Hạng mục | Kết quả |
