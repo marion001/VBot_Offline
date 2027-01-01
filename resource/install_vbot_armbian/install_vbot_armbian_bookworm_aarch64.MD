@@ -20,6 +20,19 @@ Bộ cài kiểm tra SHA-256 của n5.tar, DTB và firmware, cùng cú pháp cá
 
 Khi đóng gói lại, giữ thư mục `Magicsee_N5/` và các script ở gốc ZIP hoặc trong `Armbian_Backup/`. Bạn có thể cập nhật script và README tại cùng URL. Bộ cài dùng ETag của GitHub để nhận biết gói mới. Chỉ dùng ZIP từ nguồn tin cậy vì các script bên trong có thể chạy với quyền root.
 
+## Cài lại trên Magicsee N5 đã có VBot
+
+Nếu thấy `Existing project at /home/pi/VBot_Offline. Run from it.`, bộ cài đã tìm thấy dự án cũ. Bộ cài kiểm tra vị trí tệp `.sh`, nên chỉ đổi thư mục làm việc bằng `cd` vẫn chưa đủ.
+
+Sau khi tải bộ cài vào `/var/tmp` như hướng dẫn trên, đăng nhập bằng `root` và chạy cả hai dòng sau. Lệnh đầu sao chép bộ cài vào thư mục dự án. Lệnh sau chỉ chạy khi sao chép thành công.
+
+```bash
+install -m 0755 /var/tmp/install_vbot_armbian_bookworm_aarch64.sh /home/pi/VBot_Offline/install_vbot_armbian_bookworm_aarch64.sh &&
+bash /home/pi/VBot_Offline/install_vbot_armbian_bookworm_aarch64.sh --install
+```
+
+Giữ nguyên thư mục `/home/pi/VBot_Offline`. Hãy sao lưu cấu hình trước khi cài lại vì bộ cài có thể thay đổi dịch vụ và cấu hình khởi động. Chỉ dùng lệnh này cho **Magicsee N5**.
+
 ## Chuẩn bị thẻ mới
 
 1. Flash IMG chuẩn đã cài sẵn VBot Assistant: [TV-Box_Magicsee-N5-S905X_Armbian-Bookworm-arm64](https://drive.google.com/drive/folders/1ZsLbqqSrFqSji5pN8aTRlaIhpqUukthy?usp=drive_link) Trong đây có chứa IMG Debian 12 Bookworm ARM64 Server khớp phiên bản và kernel của Box Magicsee-N5 đã thử
