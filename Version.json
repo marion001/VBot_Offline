@@ -3,7 +3,6 @@
     "author":  "Vũ Tuyển",
     "status":  "stable",
     "version":  "1.6.11",
-    "releaseDate":  "01/01/2027",
     "description":  "VBot Server hỗ trợ giao thức mới của Amazon Echo Build 7 và nhận diện tính năng theo từng loa.",
     "changes":  [
                     {
@@ -19,5 +18,6 @@
                         "description":  "Xóa trạng thái xác nhận lệnh và thông tin tính năng của phiên cũ khi loa kết nối lại."
                     }
                 ],
-    "previousVersion":  "1.6.10"
+    "previousVersion":  "1.6.10",
+    "releaseDate":  "01/01/2027-1"
 }
