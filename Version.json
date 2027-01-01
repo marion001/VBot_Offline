@@ -2,7 +2,7 @@
     "version": "1.6.11",
     "projectName": "Program VBot Offline",
     "description": "VBot Server hỗ trợ giao thức mới của Amazon Echo Build 7 và nhận diện tính năng theo từng loa.",
-    "releaseDate": "01/01/2027",
+    "releaseDate": "01/01/2027-1",
     "changes": [
         {
             "type": "feature",
