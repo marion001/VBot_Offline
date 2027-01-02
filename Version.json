@@ -3,8 +3,14 @@
     "author":  "Vũ Tuyển",
     "status":  "stable",
     "version":  "1.6.11",
-    "description":  "VBot Server hỗ trợ giao thức mới của Amazon Echo Build 7 và nhận diện tính năng theo từng loa.",
+    "previousVersion":  "1.6.10",
+    "releaseDate":  "02/01/2027-3",
+    "description":  "VBot Server bổ sung IPv4 vào danh sách loa Multiroom cho Echo Build 29.",
     "changes":  [
+                    {
+                        "type":  "improvement",
+                        "description":  "API GET /multiroom?discover=1 trả thêm ip_address khi có IPv4. Echo Build 29 có thể hỏi máy chủ khi không tìm thấy loa nhận qua mDNS."
+                    },
                     {
                         "type":  "feature",
                         "description":  "Máy chủ đọc danh sách tính năng khi loa kết nối WebSocket. Echo có thể đổi phiên bản và tiếp tục dùng các lệnh đã hỗ trợ."
@@ -17,7 +23,5 @@
                         "type":  "improvement",
                         "description":  "Xóa trạng thái xác nhận lệnh và thông tin tính năng của phiên cũ khi loa kết nối lại."
                     }
-                ],
-    "previousVersion":  "1.6.10",
-    "releaseDate":  "02/01/2027-1"
+                ]
 }

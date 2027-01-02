@@ -5,8 +5,14 @@
     "designed_by":  "BootstrapMade",
     "status":  "stable",
     "version":  "1.6.11",
-    "description":  "Đồng bộ phiên bản WebUI với VBot Server 1.6.11 cho Amazon Echo Build 7.",
+    "previousVersion":  "1.6.10",
+    "releaseDate":  "02/01/2027-2",
+    "description":  "Đồng bộ thông tin phát hành với VBot Server 1.6.11 ngày 02/01/2027-2.",
     "changes":  [
+                    {
+                        "type":  "improvement",
+                        "description":  "Để dùng danh sách loa Multiroom từ máy chủ trên Echo Build 29, hãy cập nhật cả chương trình VBot Server. Chỉ cập nhật WebUI sẽ không bổ sung IPv4 cho API."
+                    },
                     {
                         "type":  "improvement",
                         "description":  "Trang VBot Client dùng phản hồi của máy chủ để hiển thị trạng thái mic và hội thoại. Bản này cập nhật phần xử lý trên máy chủ, giữ nguyên giao diện."
@@ -15,7 +21,5 @@
                         "type":  "improvement",
                         "description":  "Cập nhật chương trình VBot lên 1.6.11 trước khi cài Echo Build 7. Nếu chỉ cập nhật WebUI, máy chủ vẫn dùng giao thức cũ."
                     }
-                ],
-    "previousVersion":  "1.6.10",
-    "releaseDate":  "02/01/2027-1"
+                ]
 }
