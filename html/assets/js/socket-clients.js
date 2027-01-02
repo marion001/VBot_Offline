@@ -77,7 +77,7 @@
            const data=await response.json();
            if(!data.success)throw Error(data.message);
            await send();
-         }catch(error){input.checked=!input.checked;status.textContent=error.message;}
+         }catch(error){window.reportClientError?.('auto_resume',error);input.checked=!input.checked;status.textContent=error.message;}
          finally{input.disabled=false;}
        };
        move.onclick=()=>send('transfer',r.id);
@@ -171,8 +171,8 @@
      const resp=await fetch('includes/php_ajax/Client_Control.php',headers({...data,operation_id:operation()}));
      const value=await resp.json();
      get('TimerNotice').textContent=value.message;
-     if(value.success)weekly(value);
-   }catch(e){get('TimerNotice').textContent='Chưa xác nhận lịch tuần.';}
+     if(value.success)weekly(value);else window.reportClientError?.('weekly','rejected','',resp.status);
+   }catch(e){window.reportClientError?.('weekly',e);get('TimerNotice').textContent='Chưa xác nhận lịch tuần.';}
    finally{button.disabled=false;}
  }
  get('Weekly').onclick=e=>saveWeek(e.currentTarget,{action:'weekly_save',volume:get('AlarmVolume').value===''?null:get('AlarmVolume').valueAsNumber,mode:get('AlarmMode').value,room:get('Room').value,
@@ -224,6 +224,7 @@
    try{
      const res=await fetch('includes/php_ajax/Client_Control.php',headers({...payload,id,operation_id:operation()}));
      const reply=await res.json();
+     if(!reply.success)window.reportClientError?.('queue','rejected','',res.status);
      get('QueueNote').textContent=reply.message;
      if(reply.success&&Array.isArray(reply.queue)){
        const row=rows.find(r=>r.id===id);if(row){
@@ -233,7 +234,7 @@
        }
        renderQueue();
      }
-   }catch(e){get('QueueNote').textContent='Chưa xác nhận được thao tác.';}
+   }catch(e){window.reportClientError?.('queue',e);get('QueueNote').textContent='Chưa xác nhận được thao tác.';}
    finally{busy=false;target.disabled=false;show();}
  }
  get('Enqueue').onclick=()=>queueAction(target.value,{action:'queue_add',value:get('Song').value.trim()});
@@ -257,7 +258,7 @@
      const data=await res.json();
      if(!data.success)throw Error(data.message||'Chưa xác nhận được lệnh.');
      intercomState(data.intercom,data.callHistory);
-   }catch(e){get('CallError').textContent=e.message;}
+   }catch(e){window.reportClientError?.('intercom',e);get('CallError').textContent=e.message;}
  }
  get('Call').onclick=()=>intercom('intercom_start');
  get('Accept').onclick=()=>intercom('intercom_accept');
@@ -348,6 +349,7 @@
        headers:{'X-CSRF-Token':window.VBOT_CSRF_TOKEN},body:new URLSearchParams({payload:JSON.stringify({action,id:source||id,value,others:selected(),operation_id:operation()})})});
      const data=await response.json();
      if(['transfer','group_play'].includes(action)){
+       if(!data.success)window.reportClientError?.('group','rejected','',response.status);
        get('Result').textContent=data.message;
        setTimeout(()=>send(),800);return;
      }
@@ -364,7 +366,7 @@
        if(action==='volume')dirty=false;
      }
      busy=false;show();
-   }catch(e){status.textContent=e.message;}
+   }catch(e){window.reportClientError?.('control',e);status.textContent=e.message;}
    finally{clearTimeout(limit);busy=false;target.disabled=get('Refresh').disabled=false;const r=rows.find(x=>x.id===target.value);controls.disabled=!r?.control||!!r.busy;}
  }
  target.onchange=()=>{get('Others').replaceChildren();get('Result').textContent='';dirty=false;show();};
@@ -396,6 +398,7 @@
          const data=JSON.parse(frame.slice(6));
          if(ctrl!==stream||ctrl.signal.aborted)return;
          if(!data.success){
+           window.reportClientError?.('stream','rejected');
            refreshClients({clients:[]});show();
            status.textContent=data.message||'Đang kết nối lại…';
            continue;
@@ -406,6 +409,7 @@
      }
    }catch(e){
      if(!ctrl.signal.aborted&&ctrl===stream){
+       window.reportClientError?.('stream',e);
        if(!busy){refreshClients({clients:[]});show();}
        status.textContent='Đang kết nối lại…';retry=5000;await send();
      }
@@ -422,8 +426,9 @@
    try{
      const res=await fetch('includes/php_ajax/Client_Control.php',headers(payload,ctrl.signal));
      const data=await res.json();
+     if(!data.success)window.reportClientError?.('group','rejected','',res.status);
      notice.textContent=data.message||'Chưa xác nhận được lệnh.';
-   }catch(e){notice.textContent='Chưa có xác nhận. Kiểm tra loa trước khi gửi lại.';}
+   }catch(e){window.reportClientError?.('group',e);notice.textContent='Chưa có xác nhận. Kiểm tra loa trước khi gửi lại.';}
    finally{clearTimeout(timeout);get('Say').disabled=get('SetRoom').disabled=false;}
  }
  get('Schedule').onclick=async e=>{
@@ -436,8 +441,10 @@
    e.target.disabled=true;
    try{
      const res=await fetch('includes/php_ajax/Client_Control.php',headers({action:'room_control',operation_id:operation(),command,room,minutes,fade:get('Fade').checked,value:command==='schedule_play'?song:minutes}));
-     notice.textContent=(await res.json()).message;
-   }catch(error){notice.textContent='Chưa xác nhận được lịch hẹn.';}
+     const reply=await res.json();
+     if(!reply.success)window.reportClientError?.('room','rejected','',res.status);
+     notice.textContent=reply.message;
+   }catch(error){window.reportClientError?.('room',error);notice.textContent='Chưa xác nhận được lịch hẹn.';}
    finally{e.target.disabled=false;}
  };
  get('Say').onclick=()=>roomAction(true);

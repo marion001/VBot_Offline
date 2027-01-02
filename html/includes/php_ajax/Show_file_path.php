@@ -277,6 +277,15 @@ if (isset($_GET['read_file_path']) && isset($_GET['file']) && !empty($_GET['file
   // A fresh installation has no discovery cache until the first LAN scan.
   $networkDir = $directory_path.'/includes/other_data/VBot_Server_Data';
   $networkFile = $networkDir.'/VBot_Devices_Network.json';
+  // A new installation may have no saved clients yet. Never treat an unreadable file as empty.
+  if ($file_path === false) {
+    require_once dirname(__DIR__).'/Client_Data_Helpers.php';
+    $clientFile = vbotClientDataFilePath($Config, $directory_path);
+    if ($_GET['file'] === $clientFile) {
+      $networkFile = $clientFile;
+      $networkDir = dirname($clientFile);
+    }
+  }
   if ($file_path === false && $_GET['file'] === $networkFile && !is_link($networkDir) && !is_link($networkFile)) {
     $parent = is_dir($networkDir) ? $networkDir : dirname($networkDir);
     $entries = @scandir($parent);

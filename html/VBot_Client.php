@@ -6,6 +6,8 @@
 #Facebook: https://www.facebook.com/TWFyaW9uMDAx
 #Email: VBot.Assistant@gmail.com
 
+$clientLogRequest = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['vbot_client_error']);
+if ($clientLogRequest && !defined('VBOT_JSON_API')) define('VBOT_JSON_API', true);
 include 'Configuration.php';
 require_once __DIR__.'/includes/Client_Data_Helpers.php';
 $vbotClientDataPath = vbotClientDataFilePath($Config, $directory_path);
@@ -23,6 +25,37 @@ if ($Config['contact_info']['user_login']['active']) {
         header('Location: Login.php');
         exit;
     }
+}
+// Configuration.php validates the POST CSRF token and selects Vbot_error.log.
+if ($clientLogRequest) {
+    if (!empty($Config['contact_info']['user_login']['active']) && !vbotWebSessionValid()) {
+        http_response_code(401);
+        exit;
+    }
+    $operation = $_POST['vbot_client_error'];
+    $reason = $_POST['reason'] ?? '';
+    $allowed = ['version','scan','load','save','refresh','ping','details','delete','firmware','littlefs','javascript','stream','control','auto_resume','weekly','queue','intercom','group','room'];
+    $messages = [
+        'html'=>'Nhận HTML thay vì JSON (Unexpected token <)',
+        'json'=>'Dữ liệu JSON không hợp lệ', 'url'=>'URL phiên bản không hợp lệ',
+        'missing'=>'Version.json thiếu build_date', 'limit'=>'GitHub giới hạn lượt kiểm tra',
+        'timeout'=>'Hết thời gian chờ', 'network'=>'Lỗi kết nối mạng',
+        'http'=>'Phản hồi HTTP lỗi', 'rejected'=>'Thao tác không thành công',
+        'offline'=>'Thiết bị ngoại tuyến', 'runtime'=>'Lỗi JavaScript chưa xử lý',
+        'promise'=>'Tác vụ bất đồng bộ thất bại'
+    ];
+    if (!in_array($operation, $allowed, true) || !is_string($reason) || !isset($messages[$reason])) {
+        http_response_code(400);
+        exit;
+    }
+    $ip = filter_var($_POST['ip'] ?? '', FILTER_VALIDATE_IP) ?: '-';
+    $status = filter_var($_POST['status'] ?? '', FILTER_VALIDATE_INT, ['options'=>['min_range'=>100,'max_range'=>599]]);
+    $line = filter_var($_POST['line'] ?? '', FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>999999]]);
+    $entry = '[VBot_Client.php] ['.$operation.'] IP='.$ip.($status ? ' HTTP='.$status : '')
+        .($line ? ' line='.$line : '').' '.$messages[$reason];
+    error_log($entry);
+    http_response_code(204);
+    exit;
 }
 ?>
 
@@ -303,7 +336,7 @@ if ($Config['contact_info']['user_login']['active']) {
             </fieldset>
           </fieldset>
         </div></section>
-        <script defer src="assets/js/socket-clients.js?v=169d"></script>
+        <script defer src="assets/js/socket-clients.js?v=169e"></script>
         <div class="vbot-client-toolbar" id="vbot-client-toolbar" aria-label="Tìm kiếm và lọc VBot Client">
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-lg">
@@ -383,6 +416,47 @@ if ($Config['contact_info']['user_login']['active']) {
     <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
 
     <script>
+        // Only send fixed reason codes. Never include raw exceptions, URLs, credentials or device JSON.
+        const clientErrorTimes = new Map();
+        function reportClientError(operation, error, ip = '', status = 0, line = 0) {
+            const token = window.VBOT_CSRF_TOKEN;
+            if (!token) return;
+            status = status || error?.httpStatus || 0;
+            let reason = typeof error === 'string' ? error : error?.clientReason;
+            const message = String(error?.message || '');
+            if (!reason) {
+                if (error?.name === 'AbortError') reason = 'timeout';
+                else if (/Unexpected token.*<|HTML/i.test(message)) reason = 'html';
+                else if (error instanceof SyntaxError || /JSON/i.test(message)) reason = 'json';
+                else if (/ngoại tuyến/i.test(message)) reason = 'offline';
+                else if (error instanceof TypeError) reason = 'network';
+                else reason = 'rejected';
+            }
+            const key = [operation, reason, ip, status, line].join('|');
+            const now = Date.now();
+            if (now - (clientErrorTimes.get(key) || 0) < 30000) return;
+            if (clientErrorTimes.size >= 256) clientErrorTimes.clear();
+            clientErrorTimes.set(key, now);
+            const body = new URLSearchParams({vbot_client_error: operation, reason, ip, status, line, csrf_token: token});
+            try {
+                if (navigator.sendBeacon?.('VBot_Client.php', body)) return;
+            } catch {}
+            fetch('VBot_Client.php', {method:'POST', body, keepalive:true, redirect:'error'}).catch(()=>{});
+        }
+        window.addEventListener('error', e => reportClientError('javascript', 'runtime', '', 0, e.lineno));
+        window.addEventListener('unhandledrejection', () => reportClientError('javascript', 'promise'));
+
+        async function clientJson(response) {
+            try {
+                const data = await response.json();
+                if (!response.ok) throw Object.assign(Error('HTTP ' + response.status), {clientReason:'http'});
+                return data;
+            } catch (error) {
+                error.httpStatus = response.status;
+                throw error;
+            }
+        }
+
         function vbotParseApiResponse(xhr) {
             try {
                 return JSON.parse(xhr.responseText);
@@ -410,15 +484,16 @@ if ($Config['contact_info']['user_login']['active']) {
                     try {
                         result = JSON.parse(responseText);
                     } catch (error) {
-                        throw new Error('Server trả về dữ liệu không phải JSON (HTTP ' + response.status + ')');
+                        throw Object.assign(Error('Server trả về dữ liệu không phải JSON (HTTP ' + response.status + ')'), {httpStatus:response.status,clientReason:/^\s*</.test(responseText)?'html':'json'});
                     }
                     if (!response.ok) {
-                        throw new Error(result.message || ('HTTP ' + response.status));
+                        throw Object.assign(Error(result.message || ('HTTP ' + response.status)), {httpStatus:response.status,clientReason:'http'});
                     }
                     return result;
                 })
                 .then(result => {
                     if (!result.success) {
+                        reportClientError('save', 'rejected', '', 0);
                         show_message('Lỗi khi lưu dữ liệu: ' + result.message);
                     } else {
                         showMessagePHP(result.message, 5);
@@ -426,7 +501,9 @@ if ($Config['contact_info']['user_login']['active']) {
                     return result;
                 })
                 .catch(error => {
+                    reportClientError('save', error, '', 0);
                     show_message('Lỗi kết nối khi lưu dữ liệu: ' + error);
+                    return {success:false, message:'Không lưu được dữ liệu Client.'};
                 });
         }
 
@@ -434,17 +511,15 @@ if ($Config['contact_info']['user_login']['active']) {
         function loadFromServer() {
             const url = 'includes/php_ajax/Show_file_path.php?read_file_path&file=<?php echo rawurlencode($vbotClientDataPath); ?>';
             return vbotFetchWithTimeout(url)
+                .then(clientJson)
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Không thể tải dữ liệu');
-                    }
-                    return response.json();
+                    if (!response?.success || !Array.isArray(response.data)) throw Error('Không đọc được danh sách Client.');
+                    return response.data;
                 })
-                // Truy cập vào "data", trả về mảng rỗng nếu không có
-                .then(response => response.data || [])
                 .catch(error => {
+                    reportClientError('load', error, '', 0);
                     showMessagePHP('Không thể tải dữ liệu từ server', 5);
-                    return [];
+                    throw error;
                 });
         }
 
@@ -477,13 +552,16 @@ if ($Config['contact_info']['user_login']['active']) {
                                     document.getElementById('vbot_Client_Scan_devices').innerHTML = 'Không tìm thấy thiết bị VBot Client nào';
                                 }
                             } else {
+                                reportClientError('scan', 'rejected', '', xhr.status);
                                 show_message('Lỗi: <font color="red">' + (response.message || response.messager || response.error || 'Không rõ lỗi') + '</font>');
                             }
                         } catch (error) {
+                            reportClientError('scan', error, '', xhr.status);
                             document.getElementById('vbot_Client_Scan_devices').innerHTML = 'Lỗi xử lý dữ liệu.';
                         }
                     } else {
                         const response = vbotParseApiResponse(xhr);
+                        reportClientError('scan', 'http', '', xhr.status);
                         show_message((response && (response.message || response.messager || response.error)) || ('Lỗi HTTP: ' + xhr.status));
                     }
                 }
@@ -556,19 +634,28 @@ if ($Config['contact_info']['user_login']['active']) {
         async function checkClientVersion(device, cell) {
             // Echo manages OTA in its own WebUI. An empty fetch URL reloads this PHP page.
             const url = clientVersionUrl(device.VBOT_CHECK_API_VERSION) || clientVersionUrl(device.update?.version_url);
-            if (!cell || !url) return;
+            const ip = device.ip_address || device.ip || '';
+            if (!cell || !url) {
+                if (!url && (device.VBOT_CHECK_API_VERSION || device.update?.version_url)) reportClientError('version', 'url', ip);
+                return;
+            }
+            let status = 0, reason = '';
             const current = String(device.version || '').trim();
             const firmware = clientVersionUrl(device.firmware_url) || clientVersionUrl(device.update?.bin_url);
             try {
                 const response = await vbotFetchWithTimeout(url, {credentials: 'omit'});
+                status = response.status;
                 const raw = await response.text();
                 if (!response.ok) {
+                    reason = 'http';
                     if (response.status === 429 || (response.status === 403 && /API rate limit exceeded/i.test(raw))) {
+                        reason = 'limit';
                         throw Error('GitHub đã giới hạn lượt kiểm tra. Vui lòng thử lại sau.');
                     }
                     throw Error('HTTP ' + response.status);
                 }
                 if (/^\s*</.test(raw)) throw Error('Máy chủ trả về HTML. Kiểm tra đường dẫn Version.json.');
+                reason = 'json';
                 let meta;
                 try {
                     meta = JSON.parse(raw);
@@ -578,8 +665,10 @@ if ($Config['contact_info']['user_login']['active']) {
                     }
                 } catch { throw Error('Dữ liệu phiên bản không phải JSON hợp lệ.'); }
                 const latest = String(meta?.build_date || '').trim();
+                reason = 'missing';
                 if (!latest) throw Error('Thiếu trường build_date trong Version.json.');
                 if (!cell.isConnected) return;
+                reason = 'runtime';
                 const label = document.createElement('span');
                 if (compareVersions(current, latest)) {
                     label.className = 'latest-version';
@@ -599,6 +688,7 @@ if ($Config['contact_info']['user_login']['active']) {
                 button.insertAdjacentHTML('beforeend', '<i class="bi bi-arrow-up-circle"></i>');
                 cell.append(document.createElement('br'), button);
             } catch (error) {
+                reportClientError('version', reason || error, ip, status);
                 if (!cell.isConnected) return;
                 const warning = document.createElement('small');
                 warning.className = 'd-block text-warning';
@@ -712,18 +802,18 @@ if ($Config['contact_info']['user_login']['active']) {
                         body: formData,
                         signal: controller.signal
                     });
-                if (!responseObject.ok) throw new Error('Không thể kết nối tới server PHP');
-                const response = await responseObject.json();
+                const response = await clientJson(responseObject);
                 if (!response.success) throw new Error(response.error || 'Tải lại dữ liệu thất bại');
                 const devices = await loadFromServer();
                 const deviceIndex = devices.findIndex(d => (d.ip_address || d.ip) === ip_address);
                 if (deviceIndex !== -1) devices[deviceIndex] = response;
                 else devices.push(response);
-                await saveToServer(devices);
+                if (!(await saveToServer(devices)).success) return null;
                 displayDeviceData(devices);
                 showMessageText('Đã tải lại dữ liệu cho ' + ip_address, 5);
                 return response;
             } catch (error) {
+                reportClientError('refresh', error, ip_address, 0);
                 const message = error && error.name === 'AbortError'
                     ? 'Client ' + ip_address + ' không phản hồi trong 12 giây'
                     : 'Lỗi: ' + error.message;
@@ -742,7 +832,8 @@ if ($Config['contact_info']['user_login']['active']) {
                 return;
             }
             loading('show');
-            saveToServer([]).then(() => {
+            saveToServer([]).then(result => {
+                if (!result.success) { loading("hide"); return; }
                 showMessagePHP('Đã xóa dữ liệu được tìm kiếm trước đó', 5);
                 document.getElementById('vbot_Client_Scan_devices').innerHTML = '<center>Không có dữ liệu lưu trữ</center>';
                 loading('hide');
@@ -834,6 +925,7 @@ if ($Config['contact_info']['user_login']['active']) {
             var bypassTimeout = 90000;
             var bypassTimer = setTimeout(function() {
                 loading('hide');
+                reportClientError('firmware', 'timeout', ip_address, 0);
                 show_message("Gián Đoạn, hết thời gian chờ nhận phản hồi bỏ qua xác thực OTA khi nâng cấp Firmware, Bạn cần nâng cấp thủ công");
             }, bypassTimeout);
             bypass_upgrade_firmware(ip_address, function(result) {
@@ -843,6 +935,7 @@ if ($Config['contact_info']['user_login']['active']) {
                 var elapsedTime = Date.now() - startTime;
                 if (elapsedTime >= totalTimeout) {
                     loading('hide');
+                    reportClientError('firmware', 'timeout', ip_address, 0);
                     show_message("Gián Đoạn, hết thời gian chờ nhận phản hồi khi nâng cấp Firmware, Bạn cần nâng cấp thủ công");
                     return;
                 }
@@ -858,6 +951,7 @@ if ($Config['contact_info']['user_login']['active']) {
                     var xhrTimeout = setTimeout(function() {
                         xhr.abort();
                         loading('hide');
+                        reportClientError('firmware', 'timeout', ip_address, xhr.status);
                         show_message("Gián Đoạn, hết thời gian chờ nhận phản hồi khi nâng cấp Firmware, Bạn cần nâng cấp thủ công");
                     }, remainingTime);
                     xhr.onload = function() {
@@ -895,20 +989,24 @@ if ($Config['contact_info']['user_login']['active']) {
 															showMessagePHP("Đã nâng cấp Firmware và giao diện cấu hình trong LittleFS thành công", 5);
 															loading_data_client(ip_address, 5000);
 														} else {
+															reportClientError('littlefs', 'rejected', ip_address, xhrLittlefs.status);
 															show_message("Nâng cấp Firmware thành công, nhưng nâng cấp LittleFS thất bại: " + dataLittlefs.message);
 														}
 													} else {
 														var littlefsError = vbotParseApiResponse(xhrLittlefs);
+														reportClientError('littlefs', 'rejected', ip_address, xhrLittlefs.status);
 														show_message((littlefsError && littlefsError.message) || ("Nâng cấp Firmware thành công, nhưng nâng cấp giao diện trong LittleFS lỗi HTTP: " + xhrLittlefs.status));
 													}
 												};
 												xhrLittlefs.onerror = function() {
 													loading('hide');
+													reportClientError('littlefs', 'network', ip_address, xhrLittlefs.status);
 													show_message("Nâng cấp Firmware thành công nhưng lỗi mạng khi nâng cấp giao diện trong LittleFS");
 												};
 												xhrLittlefs.send('start_upgrade_littlefs=1&ip=' + encodeURIComponent(ip_address) + '&url_littlefs=' + encodeURIComponent(url_littlefs));
 											} else {
 												loading('hide');
+												reportClientError('littlefs', 'rejected', ip_address, 0);
 												show_message("Nâng cấp Firmware thành công nhưng bypass LittleFS thất bại: " + resultLittlefs);
 											}
 										});
@@ -917,14 +1015,17 @@ if ($Config['contact_info']['user_login']['active']) {
 							}
 							else {
                                 loading('hide');
+                                reportClientError('firmware', 'rejected', ip_address, xhr.status);
                                 show_message("Thất Bại: " + data.message);
                             }
                         } else {
                             loading('hide');
                             try {
                                 var errorData = JSON.parse(xhr.responseText);
+                                reportClientError('firmware', 'rejected', ip_address, xhr.status);
                                 show_message("Tải lên không thành công với trạng thái: " + xhr.status + " - " + errorData.message);
                             } catch (e) {
+                                reportClientError('firmware', 'json', ip_address, xhr.status);
                                 show_message("Tải lên không thành công với trạng thái: " + xhr.status + " - Không thể phân tích phản hồi từ server");
                             }
                         }
@@ -933,11 +1034,13 @@ if ($Config['contact_info']['user_login']['active']) {
                         //Hủy timeout nếu có lỗi mạng
                         clearTimeout(xhrTimeout);
                         loading('hide');
+                        reportClientError('firmware', 'network', ip_address, xhr.status);
                         show_message("Lỗi mạng trong quá trình cập nhật Firmware");
                     };
                     xhr.send('start_upgrade_firmware=1&ip=' + encodeURIComponent(ip_address) + '&url_firmware=' + encodeURIComponent(url_firmware));
                 } else {
                     loading('hide');
+                    reportClientError('firmware', 'rejected', ip_address, 0);
                     show_message('-Lỗi xảy ra trong quá trình bỏ qua xác thực OTA<br/>- Thiết Bị Không Trực Tuyến: ' + result);
                 }
             });
@@ -956,16 +1059,19 @@ if ($Config['contact_info']['user_login']['active']) {
                     if (data.success) {
                         callback(data.message);
                     } else {
+                        reportClientError('firmware', 'rejected', ip_address, xhr.status);
                         show_message("Bỏ qua xác thực OTA thất bại: " + data.message);
                         callback('Error');
                     }
                 } else {
                     var errorData = vbotParseApiResponse(xhr);
+                    reportClientError('firmware', 'rejected', ip_address, xhr.status);
                     show_message((errorData && errorData.message) || ("Yêu cầu bỏ qua xác thực OTA không thành công với trạng thái: " + xhr.status));
                     callback('Error');
                 }
             };
             xhr.onerror = function() {
+                reportClientError('firmware', 'network', ip_address, xhr.status);
                 show_message("Lỗi mạng khi bỏ qua xác thực OTA");
                 callback('Error');
             };
@@ -985,16 +1091,19 @@ if ($Config['contact_info']['user_login']['active']) {
                     if (data.success) {
                         callback(data.message);
                     } else {
+                        reportClientError('littlefs', 'rejected', ip_address, xhr.status);
                         show_message("Bỏ qua xác thực OTA thất bại: " + data.message);
                         callback('Error');
                     }
                 } else {
                     var errorData = vbotParseApiResponse(xhr);
+                    reportClientError('littlefs', 'rejected', ip_address, xhr.status);
                     show_message((errorData && errorData.message) || ("Yêu cầu bỏ qua xác thực OTA không thành công với trạng thái: " + xhr.status));
                     callback('Error');
                 }
             };
             xhr.onerror = function() {
+                reportClientError('littlefs', 'network', ip_address, xhr.status);
                 show_message("Lỗi mạng khi bỏ qua xác thực OTA");
                 callback('Error');
             };
@@ -1027,6 +1136,7 @@ if ($Config['contact_info']['user_login']['active']) {
             var timeoutId = setTimeout(function() {
                 xhr.abort();
                 loading('hide');
+                reportClientError('firmware', 'timeout', ip_address, xhr.status);
                 showMessagePHP("Gián Đoạn, hết thời gian chờ nhận phản hồi khi nâng cấp Firmware, Bạn cần nâng cấp thủ công", 5);
             }, timeoutDuration);
             xhr.onload = function() {
@@ -1039,16 +1149,19 @@ if ($Config['contact_info']['user_login']['active']) {
                         loading_data_client(ip_address, 5000);
                     } else {
                         loading('hide');
+                        reportClientError('firmware', 'rejected', ip_address, xhr.status);
                         showMessagePHP("Lỗi: " + response.message, 5);
                     }
                 } catch (e) {
                     loading('hide');
+                    reportClientError('firmware', 'json', ip_address, xhr.status);
                     showMessagePHP("Lỗi phân tích phản hồi dữ liệu từ Server", 5);
                 }
             };
             xhr.onerror = function() {
                 clearTimeout(timeoutId);
                 loading('hide');
+                reportClientError('firmware', 'network', ip_address, xhr.status);
                 showMessagePHP("Lỗi kết nối trong quá trình nâng cấp firmware", 5);
             };
             xhr.send(formData);
@@ -1088,6 +1201,7 @@ if ($Config['contact_info']['user_login']['active']) {
                 loading('hide');
                 showMessageText('Đã tải lại ' + successCount + '/' + clients.length + ' Client');
             } catch (error) {
+                reportClientError('refresh', error, '', 0);
                 loading('hide');
                 showMessageText('Không thể tải lại danh sách Client: ' + error.message, 5);
             }
@@ -1109,10 +1223,7 @@ if ($Config['contact_info']['user_login']['active']) {
                     signal: controller.signal
                 });
                 clearTimeout(timeoutId);
-                if (!response.ok) {
-                    throw new Error('Không thể kết nối tới server PHP');
-                }
-                const data = await response.json();
+                const data = await clientJson(response);
                 const statusDot = document.getElementById('status-' + index);
                 if (data.success) {
                     if (statusDot) {
@@ -1133,6 +1244,7 @@ if ($Config['contact_info']['user_login']['active']) {
                 }
                 loading('hide');
             } catch (error) {
+                reportClientError('ping', error, ip, 0);
                 const statusDot = document.getElementById('status-' + index);
                 if (statusDot) {
                     statusDot.classList.remove('online');
@@ -1166,6 +1278,7 @@ if ($Config['contact_info']['user_login']['active']) {
                                 displayDeviceData(updatedDevices);
                                 showMessagePHP('Đã xóa Client ' + ip + ' thành công', 5);
                             } else {
+                                reportClientError('delete', 'rejected', ip, 0);
                                 showMessagePHP('Lỗi khi xóa Client ' + ip + ': ' + result.message, 5);
                             }
                             loading('hide');
@@ -1173,6 +1286,7 @@ if ($Config['contact_info']['user_login']['active']) {
                 })
                 .catch(error => {
                     loading('hide');
+                    reportClientError('delete', error, ip, 0);
                     showMessagePHP('Lỗi khi xử lý xóa Client ' + ip + ': ' + error, 5);
                 });
         }
@@ -1192,10 +1306,7 @@ if ($Config['contact_info']['user_login']['active']) {
                     signal: controller.signal
                 })
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Không thể kết nối tới server PHP');
-                    }
-                    return response.json();
+                    return clientJson(response);
                 })
                 .then(data => {
                     clearTimeout(timeoutId);
@@ -1215,6 +1326,7 @@ if ($Config['contact_info']['user_login']['active']) {
                 .catch(error => {
                     clearTimeout(timeoutId);
                     loading('hide');
+                    reportClientError('details', error, ip_address, 0);
                     const message = error && error.name === 'AbortError'
                         ? 'Client không phản hồi trong 12 giây'
                         : 'Lỗi khi lấy dữ liệu JSON: ' + error.message;
