@@ -6,6 +6,18 @@ VBot Assistant là hệ thống loa thông minh tiếng Việt chạy trên Rasp
 
 🌐 **Trang chủ chính thức:** [https://vbot.ap.vn/](https://vbot.ap.vn/) · [https://marion001.github.io/VBot_Offline](https://marion001.github.io/VBot_Offline) — Giới thiệu tổng quan hệ sinh thái VBot Assistant, VBot Client (ESP32 / Phicomm R1 / Amazon Echo), tích hợp Home Assistant, danh sách câu lệnh mẫu và hướng dẫn cài đặt.
 
+## VBot 1.6.11 · 02/01/2027-2
+
+### Tìm loa Multiroom qua VBot Server
+
+Khi quét mDNS trên Echo Build 29 không tìm thấy loa nhận, Echo có thể hỏi máy chủ VBot trong cùng mạng qua cổng HTTP 5002. API `GET /multiroom?discover=1` trả thêm trường `ip_address` cho từng loa khi máy chủ xác định được IPv4.
+
+1. Cập nhật **chương trình VBot Server** và khởi động lại dịch vụ nếu chưa tự khởi động lại.
+2. Bật nhận Multiroom trên loa đích. Trên Echo, mở **Multiroom → Tìm loa qua mDNS và VBot Server**.
+3. Nếu API yêu cầu xác thực, máy chủ dùng cổng khác hoặc danh sách vẫn trống, chọn **Thêm bằng IP**. Chọn loa rồi bấm **Phát Multiroom tới các loa đã chọn**.
+
+Các loa cần liên lạc trực tiếp được trong mạng LAN. Để xem danh sách và trạng thái nhóm trên Home Assistant, dùng [VBot Assistant Custom Component 1.27.0](https://github.com/marion001/VBot_Offline_Custom_Component) cùng Echo Build 29.
+
 ## VBot 1.6.11 · 01/01/2027
 
 **Cập nhật VBot Server trước khi cài [Amazon Echo Build 7](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot).** Trong **Cập nhật chương trình VBot**, chọn cả chương trình và WebUI. Khởi động lại VBot nếu bạn đã tắt tự khởi động lại sau cập nhật.
