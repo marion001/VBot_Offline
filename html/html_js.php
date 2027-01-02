@@ -2084,7 +2084,7 @@ function command_php(command_line, reload_page = null) {
         return;
     }
     if (command_line === 'expand_rootfs_reboot'
-        && !confirm('Tác vụ này sẽ chạy mở rộng dung lượng thẻ nhớ (raspi-config --expand-rootfs) và tự động khởi động lại Raspberry Pi sau 3 giây. Bạn có chắc chắn muốn tiếp tục?')) {
+        && !confirm('Hãy sao lưu dữ liệu và giữ nguồn ổn định. VBot sẽ mở rộng phân vùng gốc trên Armbian hoặc Raspberry Pi OS, có thể cài cloud-guest-utils và sẽ khởi động lại sau 3 giây nếu thành công. Tiếp tục?')) {
         return;
     }
     if (command_line === 'fix_asound_airplay'
