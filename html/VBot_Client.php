@@ -543,6 +543,70 @@ if ($Config['contact_info']['user_login']['active']) {
         }
 
 		//Hiển thị thông in các thiết bị VBot client
+        function clientVersionUrl(value) {
+            if (typeof value !== 'string' || !value.trim()) return '';
+            try {
+                const url = new URL(value.trim());
+                if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '';
+                if (url.origin === location.origin && url.pathname === location.pathname) return '';
+                return url.href;
+            } catch { return ''; }
+        }
+
+        async function checkClientVersion(device, cell) {
+            // Echo manages OTA in its own WebUI. An empty fetch URL reloads this PHP page.
+            const url = clientVersionUrl(device.VBOT_CHECK_API_VERSION) || clientVersionUrl(device.update?.version_url);
+            if (!cell || !url) return;
+            const current = String(device.version || '').trim();
+            const firmware = clientVersionUrl(device.firmware_url) || clientVersionUrl(device.update?.bin_url);
+            try {
+                const response = await vbotFetchWithTimeout(url, {credentials: 'omit'});
+                const raw = await response.text();
+                if (!response.ok) {
+                    if (response.status === 429 || (response.status === 403 && /API rate limit exceeded/i.test(raw))) {
+                        throw Error('GitHub đã giới hạn lượt kiểm tra. Vui lòng thử lại sau.');
+                    }
+                    throw Error('HTTP ' + response.status);
+                }
+                if (/^\s*</.test(raw)) throw Error('Máy chủ trả về HTML. Kiểm tra đường dẫn Version.json.');
+                let meta;
+                try {
+                    meta = JSON.parse(raw);
+                    if (typeof meta?.content === 'string') {
+                        const bytes = Uint8Array.from(atob(meta.content), c => c.charCodeAt(0));
+                        meta = JSON.parse(new TextDecoder().decode(bytes));
+                    }
+                } catch { throw Error('Dữ liệu phiên bản không phải JSON hợp lệ.'); }
+                const latest = String(meta?.build_date || '').trim();
+                if (!latest) throw Error('Thiếu trường build_date trong Version.json.');
+                if (!cell.isConnected) return;
+                const label = document.createElement('span');
+                if (compareVersions(current, latest)) {
+                    label.className = 'latest-version';
+                    label.textContent = ' Đã cập nhật';
+                    cell.append(label);
+                    return;
+                }
+                label.className = 'update-link';
+                label.textContent = ' | Phiên bản trên máy chủ: ' + latest;
+                cell.append(label);
+                if (!firmware) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-primary update-link_upgrade';
+                button.textContent = 'Nâng Cấp ';
+                button.addEventListener('click', () => start_upgrade_firmware(device.ip_address || device.ip || '', firmware));
+                button.insertAdjacentHTML('beforeend', '<i class="bi bi-arrow-up-circle"></i>');
+                cell.append(document.createElement('br'), button);
+            } catch (error) {
+                if (!cell.isConnected) return;
+                const warning = document.createElement('small');
+                warning.className = 'd-block text-warning';
+                warning.textContent = 'Không kiểm tra được phiên bản. ' + error.message;
+                cell.append(warning);
+            }
+        }
+
         function displayDeviceData(data) {
             if (!Array.isArray(data)) {
                 document.getElementById('vbot_Client_Scan_devices').innerHTML = '<center>Dữ liệu không hợp lệ</center>';
@@ -577,8 +641,8 @@ if ($Config['contact_info']['user_login']['active']) {
             data.forEach(function(device, index) {
                 const deviceIpRaw = device.ip_address || device.ip || '';
                 const serverIpRaw = device.server?.vbot_server_ip || device.server?.host || '';
-                const firmwareUrlRaw = device.firmware_url || device.update?.bin_url || '';
-                const versionUrl = device.VBOT_CHECK_API_VERSION || device.update?.version_url;
+                const isEcho = [device.chip?.build_target, device.chip?.update_family].some(v => String(v).toUpperCase() === 'ECHO');
+                const clientPort = (isEcho || String(device.chip?.manufacturer).toLowerCase() === 'phicomm') ? ':8081' : '';
                 const deviceIp = escapeVBotClientHtml(deviceIpRaw);
                 const serverIp = escapeVBotClientHtml(serverIpRaw);
                 const clientSearchText = normalizeVBotClientSearchText([
@@ -593,10 +657,9 @@ if ($Config['contact_info']['user_login']['active']) {
 					'<td style="text-align: center; vertical-align: middle;">' +
 					'<a href="' +
 					'http://' + deviceIp +
-					(((device.chip?.manufacturer || '').toLowerCase() === 'phicomm') ? ':8081' : '') +
+					clientPort +
 					'" target="_blank">' +
 					deviceIp +
-					//(((device.chip?.manufacturer || '').toLowerCase() === 'phicomm') ? ':8081' : '') +
 					' <i class="bi bi-box-arrow-up-right"></i></a></td>' +
 
 					'<td style="text-align: center; vertical-align: middle;"><a href="http://' + serverIp + '" target="_blank" rel="noopener noreferrer">' + escapeVBotClientHtml(device.server?.vbot_server_ip || device.server?.socket) + ' <i class="bi bi-box-arrow-up-right"></i></a></td>' +
@@ -608,60 +671,12 @@ if ($Config['contact_info']['user_login']['active']) {
                     '<button class="btn btn-danger delete-btn" data-ip="' + deviceIp + '" title="Xóa Client: ' + deviceIp + '"><i class="bi bi-trash"></i></button> ' +
                     '</td>' +
                     '</tr>';
-                //Check version
-                vbotFetchWithTimeout(versionUrl)
-                    .then(response => response.json())
-					.then(versionData => {
-						let latestVersion = '';
-						if (versionData.content) {
-							// GitHub API trả Base64
-							const decodedContent = atob(versionData.content);
-							latestVersion = JSON.parse(decodedContent).build_date;
-						} else {
-							// JSON trực tiếp
-							latestVersion = versionData.build_date;
-						}
-						const currentVersion = device.version || '';
-						const versionCell = document.querySelector('#device-version-' + index);
-						versionCell.replaceChildren(document.createTextNode(currentVersion));
-						if (latestVersion && !compareVersions(currentVersion, latestVersion)) {
-							const updateLabel = document.createElement('span');
-							updateLabel.className = 'update-link';
-							updateLabel.title = 'Có phiên bản mới: ' + latestVersion;
-							updateLabel.textContent = ' Có phiên bản mới: ' + latestVersion;
-							const upgradeButton = document.createElement('button');
-							upgradeButton.type = 'button';
-							upgradeButton.className = 'btn btn-primary update-link_upgrade';
-							upgradeButton.textContent = 'Nâng Cấp ';
-							upgradeButton.addEventListener('click', () => start_upgrade_firmware(deviceIpRaw, firmwareUrlRaw));
-							upgradeButton.insertAdjacentHTML('beforeend', '<i class="bi bi-arrow-up-circle"></i>');
-							versionCell.append(updateLabel, document.createElement('br'), upgradeButton);
-						} else {
-							const latestLabel = document.createElement('span');
-							latestLabel.className = 'latest-version';
-							latestLabel.title = 'Phiên bản mới nhất';
-							latestLabel.textContent = ' Đã cập nhật';
-							versionCell.appendChild(latestLabel);
-						}
-					})
-
-                    .catch(error => {
-                        // Kiểm tra lỗi rate limit từ GitHub
-                        if (error.message && error.message.includes("API rate limit exceeded")) {
-                            showMessagePHP('Đã vượt quá giới hạn API GitHub. Vui lòng thử lại sau 1h', 5);
-                            //console.log('Rate limit error:', error);
-                        } else {
-                            // Xử lý các lỗi khác
-                            showMessagePHP('Lỗi kiểm tra phiên bản mới từ GitHub: ' + error.message, 5);
-                            //console.log('Fetch error:', error);
-                        }
-                        document.querySelector('#device-version-' + index).textContent = device.version || '';
-                    });
                 // Ping device initially
                 pingDevice(device.ip_address || device.ip || '', index);
             });
             tableHTML += '</tbody></table>';
             document.getElementById('vbot_Client_Scan_devices').innerHTML = tableHTML;
+            data.forEach((device, index) => checkClientVersion(device, document.getElementById('device-version-' + index)));
             applyVBotClientFilters();
 
             // Gắn sự kiện cho các nút "Xóa"
