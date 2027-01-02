@@ -32,6 +32,7 @@ function vbotRenderRootPartitionAlert()
     if (!preg_match('/^(mmcblk\d+|sd[a-z]+|nvme\d+n\d+)$/D', basename($disk))) return;
     $bytes = vbotRootGrowthBytes($disk, $partition);
     if ($bytes <= 500 * 1024 * 1024) return;
+    $arm = is_file('/etc/armbian-release') && $match[2] === 'ext4';
     $pi = !is_file('/etc/armbian-release') && $match[2] === 'ext4'
         && is_executable('/usr/bin/raspi-config')
         && strpos((string) @file_get_contents('/proc/device-tree/model'), 'Raspberry Pi') === 0;
@@ -43,12 +44,14 @@ function vbotRenderRootPartitionAlert()
       <?php if ($pi): ?>
         Nút bên dưới chạy <code>sudo raspi-config --expand-rootfs</code> và khởi động lại sau khi bạn xác nhận.<br>
         Hoặc chạy <code>sudo raspi-config</code> qua SSH → Advanced Options → Expand Filesystem → OK → Finish → Yes.
+      <?php elseif ($arm): ?>
+        Armbian sẽ kiểm tra phân vùng gốc, sao lưu bảng phân vùng trước khi mở rộng và chạy <code>resize2fs</code>. Hãy sao lưu dữ liệu trước.
       <?php else: ?>
         Phân vùng gốc <code>/dev/<?=htmlspecialchars(basename($partition), ENT_QUOTES, 'UTF-8')?></code> còn có thể mở rộng.
         Hãy kiểm tra bằng <code>lsblk -f</code> và <code>df -hT /</code> qua SSH trước khi thay đổi phân vùng.
       <?php endif; ?>
       <div class="mt-3 d-flex flex-wrap gap-2">
-        <?php if ($pi): ?>
+        <?php if ($pi || $arm): ?>
           <button type="button" class="btn btn-danger" onclick="command_php('expand_rootfs_reboot')">
             <i class="bi bi-arrows-fullscreen"></i> Tự Động Mở Rộng Thẻ Nhớ &amp; Reboot Ngay
           </button>

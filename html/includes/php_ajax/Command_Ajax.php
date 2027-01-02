@@ -261,7 +261,7 @@ $successMessages = [
     'submit_rename_airplay' => 'Đã đổi tên AirPlay.',
     'reset_homekit_pairing' => 'Đã đặt lại dữ liệu ghép đôi HomeKit.',
     'enable_firstboot_resize' => 'Đã bật tự động mở rộng thẻ nhớ ở lần khởi động đầu tiên.',
-    'expand_rootfs_reboot' => 'Đã chạy mở rộng phân vùng thẻ nhớ (raspi-config --expand-rootfs) và lên lịch khởi động lại hệ thống.',
+    'expand_rootfs_reboot' => 'Đã chạy mở rộng phân vùng thẻ nhớ và lên lịch khởi động lại hệ thống.',
 ];
 
 if ($action === 'repair_vbot_scan') {
@@ -465,14 +465,60 @@ if ($action === 'repair_vbot_scan') {
         'label' => "Xem nội dung {$cmdlinePath}",
     ];
 } elseif ($action === 'expand_rootfs_reboot') {
+    $expandScript = <<<'VBOTEXPAND'
+set -euo pipefail
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+fail(){ echo "$*" >&2; exit 1; }
+exec 9>/run/vbot-expand.lock
+flock -n 9 || fail "Đang mở rộng phân vùng"
+if [[ ! -f /etc/armbian-release ]]; then
+  grep -aq '^Raspberry Pi' /proc/device-tree/model && command -v raspi-config >/dev/null || fail "Cần Armbian hoặc Raspberry Pi OS có raspi-config"
+  exec raspi-config --expand-rootfs
+fi
+[[ $(findmnt -n -o FSTYPE --mountpoint /) == ext4 ]] || fail "Chỉ hỗ trợ ext4 trên Armbian"
+node=$(readlink -e "/sys/dev/block/$(findmnt -n -o MAJ:MIN --mountpoint /)")
+[[ -f $node/partition ]] || fail "Phân vùng gốc không phải phân vùng vật lý trực tiếp"
+parent=$(dirname "$node")
+disk=/dev/$(basename "$parent")
+part=/dev/$(basename "$node")
+num=$(cat "$node/partition")
+[[ $disk =~ ^/dev/(mmcblk[0-9]+|sd[a-z]+|nvme[0-9]+n[0-9]+)$ && $num =~ ^[1-9][0-9]*$ && -b $part && -b $disk ]] || fail "Thiết bị không hỗ trợ"
+start=$(cat "$node/start")
+for other in "$parent"/*/partition; do
+  [[ $other == "$node/partition" ]] && continue
+  end=$(cat "$(dirname "$other")/start")
+  size=$(cat "$(dirname "$other")/size")
+  (( end + size <= start )) || fail "Phân vùng gốc phải nằm cuối ổ đĩa"
+done
+command -v resize2fs >/dev/null || fail "Cần cài e2fsprogs"
+if ! command -v growpart >/dev/null; then
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cloud-guest-utils || fail "Hãy chạy sudo apt update && sudo apt install cloud-guest-utils"
+fi
+rc=0
+plan=$(growpart -N "$disk" "$num" 2>&1) || rc=$?
+echo "$plan"
+if (( rc == 0 )); then
+  old=$(cat "$node/size")
+  backup=$(mktemp /root/vbot-partitions.XXXXXXXX.sfdisk)
+  sfdisk --dump "$disk" > "$backup"
+  [[ -s $backup ]] || fail "Sao lưu bảng phân vùng thất bại"
+  echo "Backup $backup"
+  growpart "$disk" "$num"
+  [[ $(cat "$node/start") == "$start" && $(cat "$node/size") -gt $old ]] || fail "Kernel chưa cập nhật phân vùng. Kiểm tra lsblk, khởi động lại rồi chạy lại"
+elif [[ $rc != 1 || $plan != *NOCHANGE* ]]; then
+  fail "Không thể mở rộng phân vùng"
+fi
+resize2fs "$part"
+df -hT /
+VBOTEXPAND;
     $expandJobSuffix = str_replace('.', '-', uniqid('', true));
     $commands[] = [
-        'command' => 'sudo raspi-config --expand-rootfs',
-        'label' => 'Mở rộng phân vùng thẻ nhớ (raspi-config --expand-rootfs)',
+        'command' => '(script=$(echo '.base64_encode(str_replace("\r", "", $expandScript)).' | base64 -d) && test -n "$script" && sudo -n /bin/bash -c "$script")',
+        'label' => 'Mở rộng phân vùng thẻ nhớ',
     ];
     $commands[] = [
         'command' => 'sudo systemd-run --quiet --on-active=3s --unit=vbot-expand-reboot-'.$expandJobSuffix.' /bin/systemctl reboot',
-        'label' => 'Khởi động lại Raspberry Pi để áp dụng dung lượng mới',
+        'label' => 'Khởi động lại thiết bị để áp dụng dung lượng mới',
     ];
 } elseif ($action === 'fix_bluetooth_default') {
     $bluetoothRoot = rtrim($VBot_Offline, '/').'/resource/bluetooth';
